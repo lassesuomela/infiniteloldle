@@ -11,13 +11,16 @@ Jest + ts-jest + supertest. Frontend testing notes are in [frontend/AGENTS.md](.
 ## Running
 
 ```sh
-# unit tests only (no DB)
-npx jest tests/unit
+# unit tests only (no DB); plain `npx jest tests/unit` exits 1 even when all pass
+npm test -- tests/unit
 
 # everything, exactly like CI (MySQL + Redis in Docker)
 # note: replaces a local loldle-mysql container with the same name
 docker compose -f docker-compose.test.yml up --build -d --wait
 docker exec loldle-api npm test
+
+# everything, without touching a local loldle-mysql (from the repo root)
+scripts/agent/agent-stack.sh test
 ```
 
 ## Writing tests

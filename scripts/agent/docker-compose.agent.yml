@@ -1,0 +1,69 @@
+# Throwaway stack for the agentic loop. Use scripts/agent/agent-stack.sh, not this file directly.
+# Container, volume and network names are all prefixed loldle-agent so the developer's loldle-* stack is never touched.
+# The credentials are throwaway and only reachable from 127.0.0.1; agent-stack.sh repeats them.
+name: loldle-agent
+
+networks:
+  loldle-agent-net:
+
+services:
+  loldle-agent-api:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    image: loldle-agent-api:latest
+    container_name: loldle-agent-api
+    restart: "no"
+    # Set explicitly: dotenv never overrides existing variables, so a backend/.env copied into the image can't redirect the tests.
+    environment:
+      NODE_ENV: test
+      DOCKER_APP_PORT: "8080"
+      DB_HOST: loldle-agent-mysql
+      DB_PORT: "3306"
+      DB_USERNAME: root
+      DB_PASSWORD: agent-throwaway
+      DB_DATABASE: loldle
+      DATABASE_URL: mysql://root:agent-throwaway@loldle-agent-mysql:3306/loldle
+      REDIS_HOST: loldle-agent-redis
+      REDIS_PORT: "6379"
+    depends_on:
+      loldle-agent-mysql:
+        condition: service_healthy
+      loldle-agent-redis:
+        condition: service_started
+    networks:
+      - loldle-agent-net
+
+  loldle-agent-mysql:
+    image: mysql:8.0.30
+    container_name: loldle-agent-mysql
+    restart: "no"
+    ports:
+      - "127.0.0.1:3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: agent-throwaway
+      MYSQL_DATABASE: loldle
+    volumes:
+      - ${SEED_SQL:-../../backend/mysql-docker/db.sql}:/docker-entrypoint-initdb.d/db.sql:ro
+      - loldle-agent-mysql-data:/var/lib/mysql
+    healthcheck:
+      # TCP ping fails while the entrypoint's init server (socket only) is still loading the seed.
+      test: mysqladmin ping -h 127.0.0.1 -u root --password=agent-throwaway
+      start_period: 10s
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    networks:
+      - loldle-agent-net
+
+  loldle-agent-redis:
+    image: redis:8.2.0
+    container_name: loldle-agent-redis
+    restart: "no"
+    command: ["redis-server", "--save", "", "--loglevel", "warning"]
+    networks:
+      - loldle-agent-net
+
+volumes:
+  loldle-agent-mysql-data:
+    name: loldle-agent-mysql-data

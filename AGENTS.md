@@ -29,3 +29,10 @@ Read only what your task needs:
 - Writing or running backend tests, or setting up the test DB → [docs/agents/testing.md](docs/agents/testing.md)
 - Touching `.github/`, Docker, nginx or deployment → [docs/agents/deployment.md](docs/agents/deployment.md)
 - Opening a PR or writing a PR description → [docs/agents/pull-requests.md](docs/agents/pull-requests.md)
+- Running or changing the `/implement` agentic loop → [docs/agents/agentic-loop.md](docs/agents/agentic-loop.md)
+
+## Agentic loop
+
+`/implement "<task>"` runs a feature or bugfix through fixed agent roles: plan, plan review, test-first slices with code and security/migration review, docs, and independent verification. `/implement resume <run-id>` continues a run. Run artifacts and evidence logs go to `.agent/runs/<run-id>/` (gitignored), and the work is on a local branch `agent/<run-id>`.
+
+It stops at two human gates: plan approval, and merge. The loop never pushes, opens PRs, merges or touches the production database; merging deploys, so a human does those. It uses a throwaway DB stack (`scripts/agent/agent-stack.sh`, port 3307) instead of your local `loldle-mysql`. Details: [docs/agents/agentic-loop.md](docs/agents/agentic-loop.md).
