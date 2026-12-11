@@ -26,6 +26,9 @@ jobs:
       - run: npm run typecheck
         working-directory: frontend
 
+      - run: npm test
+        working-directory: frontend
+
       # Builds the Vite bundle and the nginx image exactly as production does.
       - name: Build Docker image
         run: docker build -t loldle-frontend:ci frontend
