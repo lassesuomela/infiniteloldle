@@ -18,7 +18,7 @@
 
 Frontend is made with React, TypeScript, Vite, Redux Toolkit and Bootstrap 5 (react-bootstrap). Backend is made with Node.js, Express and TypeScript, using MySQL (through Prisma) and Redis. Nginx serves the frontend build and static images, and acts as a reverse proxy for the backend at `/api`.
 
-Everything is packaged into Docker containers managed by `backend/docker-compose.yml`. GitHub Actions builds and typechecks the frontend, runs the backend tests and typecheck inside Docker, and deploys to a VPS whenever `main` changes.
+Everything is packaged into Docker containers managed by `backend/docker-compose.yml`. GitHub Actions runs the same checks on every PR and on `main`: frontend typecheck and Docker image build, and backend tests and typecheck inside Docker. Pushes to `main` then deploy the tested commit to a VPS.
 
 Champion, skin and ability data and images come from DDragon through the scripts in `backend/cron/scripts`. The Python scripts in `populateDBScripts` are the original, deprecated implementation.
 
@@ -147,7 +147,7 @@ npm test
 Unit tests (`tests/unit`) run without a database. Integration tests (`tests/*.test.ts`) need MySQL; Redis is mocked. To run them the way CI does:
 
 ```sh
-docker-compose -f docker-compose.test.yml up --build -d
+docker compose -f docker-compose.test.yml up --build -d --wait
 docker exec loldle-api npm test
 ```
 

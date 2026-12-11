@@ -15,7 +15,8 @@ Jest + ts-jest + supertest. Frontend testing notes are in [frontend/AGENTS.md](.
 npx jest tests/unit
 
 # everything, exactly like CI (MySQL + Redis in Docker)
-docker-compose -f docker-compose.test.yml up --build -d
+# note: replaces a local loldle-mysql container with the same name
+docker compose -f docker-compose.test.yml up --build -d --wait
 docker exec loldle-api npm test
 ```
 

@@ -4,9 +4,13 @@
 
 ## GitHub Actions (`.github/workflows/`)
 
-- `backend.yml` (PRs to `main`): builds the containers from `docker-compose.test.yml` and runs backend tests and typecheck inside `loldle-api`, and builds and typechecks the frontend.
-- `node.js.yml` (push to `main` touching `backend/` or `frontend/`): frontend `build` + `typecheck`, then backend tests + typecheck in Docker, then deploys over SSH (`git pull` + `backend/restart.sh` on the VPS).
-- `codeql.yml`: CodeQL for JS and Python.
+- `ci.yml` is a reusable workflow holding all checks. It has two parallel jobs:
+  - `frontend`: `npm ci`, typecheck, and a build of the production Docker image, which also runs the Vite build.
+  - `backend`: writes `backend/.env` from `TEST_*` secrets, starts `docker-compose.test.yml` with `--wait`, runs tests and typecheck inside `loldle-api`, and prints the container logs if anything fails.
+- `backend.yml` (PRs to `main`) calls `ci.yml`.
+- `node.js.yml` (push to `main` touching `backend/` or `frontend/`) calls `ci.yml`, then deploys over SSH. The deploy fast-forwards the server checkout to exactly the tested commit (`git merge --ff-only <sha>`) and runs `backend/restart.sh`. Runs are queued (`concurrency: production-deploy`), so deploys never overlap or go out of order.
+
+Put new checks in `ci.yml` so PRs and deploys stay in sync. Workflows use `permissions: contents: read`; widen them per job only when a step needs it.
 
 ## Docker
 
@@ -16,13 +20,14 @@
 - `loldle-mysql`: built from `backend/mysql-docker`
 - `loldle-redis`
 
-`docker-compose.test.yml` is the same stack minus the frontend, used by CI.
+`docker-compose.test.yml` is the same stack minus the frontend, used by CI. It uses the same container names as production and local development, so starting it locally replaces a running `loldle-mysql`.
 
-## Legacy → use instead
+`backend/restart.sh` (used by deploy and `cron.sh`) builds the images first and then runs `up -d`. The old containers keep serving until the new ones are ready, and a failed build leaves the old version running.
 
-| Legacy | Use instead |
-| ------ | ----------- |
-| `actions/checkout@v2`/`v3`, `setup-node@v3`, `codeql-action@v2` | Current major versions |
-| A hand-downloaded `docker-compose` v1 binary in workflows | The preinstalled `docker compose` (v2 plugin) |
-| `version: "3"` in compose files | Omit it, since it's obsolete |
-| `.bak.sql` dumps and TLS keys (`frontend/*.pem`, `*.key`) committed to the repo | Never commit them. Keep secrets on the host or in GitHub secrets |
+The server still uses the standalone `docker-compose` command. Keep using it in the server scripts unless you know the VPS has the `docker compose` plugin.
+
+## Rules
+
+- `.bak.sql` dumps, `.env` files and TLS keys (`*.pem`, `*.key`) stay on disk and gitignored. Never commit them or print them in CI logs.
+- Pin third-party actions that get secrets to a commit SHA. First-party `actions/*` can use a major tag.
+- Don't add `version:` to compose files; it's obsolete.
