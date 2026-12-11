@@ -26,3 +26,4 @@ Read only what your task needs:
 - Changing `prisma/schema.prisma`, migrations or data import → [docs/agents/database.md](docs/agents/database.md)
 - Writing or running backend tests, or setting up the test DB → [docs/agents/testing.md](docs/agents/testing.md)
 - Touching `.github/`, Docker, nginx or deployment → [docs/agents/deployment.md](docs/agents/deployment.md)
+- Opening a PR or writing a PR description → [docs/agents/pull-requests.md](docs/agents/pull-requests.md)
