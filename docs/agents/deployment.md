@@ -4,7 +4,7 @@
 
 ## GitHub Actions (`.github/workflows/`)
 
-- `backend.yml` (PRs to `main`): builds the containers from `docker-compose.test.yml` and runs `npm test` inside `loldle-api`. It does **not** run typecheck or the frontend build. Those only run after merge.
+- `backend.yml` (PRs to `main`): builds the containers from `docker-compose.test.yml` and runs backend tests and typecheck inside `loldle-api`, and builds and typechecks the frontend.
 - `node.js.yml` (push to `main` touching `backend/` or `frontend/`): frontend `build` + `typecheck`, then backend tests + typecheck in Docker, then deploys over SSH (`git pull` + `backend/restart.sh` on the VPS).
 - `codeql.yml`: CodeQL for JS and Python.
 

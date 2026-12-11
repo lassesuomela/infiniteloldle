@@ -2,7 +2,7 @@
 
 Express 4 + TypeScript (compiled to CommonJS), Prisma/MySQL, Redis. The code is partly migrated from plain JS. **Existing code is not a style guide.** Follow this file, and check [Legacy → use instead](#legacy--use-instead) before you copy anything nearby.
 
-Unit tests only (no DB needed): `npx jest --testPathIgnorePatterns /dist/ /node_modules/ tests/unit`. For integration tests and test setup, see [../docs/agents/testing.md](../docs/agents/testing.md).
+Unit tests only (no DB needed): `npx jest tests/unit`. For integration tests and test setup, see [../docs/agents/testing.md](../docs/agents/testing.md).
 
 ## Request flow
 
