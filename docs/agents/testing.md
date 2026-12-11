@@ -12,14 +12,13 @@ Jest + ts-jest + supertest. Frontend testing notes are in [frontend/AGENTS.md](.
 
 ```sh
 # unit tests only (no DB)
-npx jest --testPathIgnorePatterns /dist/ /node_modules/ tests/unit
+npx jest tests/unit
 
 # everything, exactly like CI (MySQL + Redis in Docker)
-docker-compose -f docker-compose.test.yml up --build -d
+# note: replaces a local loldle-mysql container with the same name
+docker compose -f docker-compose.test.yml up --build -d --wait
 docker exec loldle-api npm test
 ```
-
-`jest.config.ts` doesn't ignore `dist/`. After `npm run build`, a plain `npm test` or `npx jest` also runs the compiled copies in `dist/tests/`, so pass `--testPathIgnorePatterns` as shown above or delete `dist/`.
 
 ## Writing tests
 

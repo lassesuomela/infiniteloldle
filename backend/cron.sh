@@ -18,6 +18,4 @@ for s in "${scripts[@]}"; do
   DATABASE_URL="$DATABASE_URL_CRON" node "$s" || exit 1
 done
 
-cd "$BASE_DIR/"
-docker-compose down --remove-orphans
-docker-compose up --build -d
+"$BASE_DIR/restart.sh"

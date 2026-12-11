@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+        working-directory: frontend
+
+      - run: npm run typecheck
+        working-directory: frontend
+
+      # Builds the Vite bundle and the nginx image exactly as production does.
+      - name: Build Docker image
+        run: docker build -t loldle-frontend:ci frontend
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create env file
+        env:
+          DB_HOST: ${{ secrets.TEST_DB_HOST }}
+          DB_USERNAME: ${{ secrets.TEST_DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+          DB_DATABASE: ${{ secrets.TEST_DB_DATABASE }}
+          NODE_ENV: ${{ secrets.TEST_NODE_ENV }}
+          DATABASE_URL: ${{ secrets.TEST_DB_URL }}
+          REDIS_HOST: ${{ secrets.TEST_REDIS_HOST }}
+          REDIS_PORT: ${{ secrets.TEST_REDIS_PORT }}
+        run: |
+          {
+            echo "DB_HOST=$DB_HOST"
+            echo "DB_USERNAME=$DB_USERNAME"
+            echo "DB_PASSWORD=$DB_PASSWORD"
+            echo "DB_DATABASE=$DB_DATABASE"
+            echo "NODE_ENV=$NODE_ENV"
+            echo "DATABASE_URL=$DATABASE_URL"
+            echo "REDIS_HOST=$REDIS_HOST"
+            echo "REDIS_PORT=$REDIS_PORT"
+          } > backend/.env
+
+      - name: Start containers
+        run: docker compose -f backend/docker-compose.test.yml up --build -d --wait --wait-timeout 120
+
+      - name: Run tests
+        run: docker exec loldle-api npm test
+
+      - name: Run typecheck
+        run: docker exec loldle-api npm run typecheck
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose -f backend/docker-compose.test.yml logs --no-color
