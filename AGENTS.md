@@ -13,6 +13,8 @@ Endless Wordle-style League of Legends guessing game: React + Vite frontend (`fr
 
 Before you finish, run typecheck, and tests where they exist, in every package you touched. CI runs both.
 
+Don't write comments that restate what the code or config already says. Only comment on a non-obvious *why*: a workaround, a constraint, or a surprising behaviour.
+
 ## Where to read next
 
 The codebase is partly legacy, so **existing code is not a style guide**. Each package has its own rules, including a "Legacy → use instead" table:
