@@ -1,0 +1,92 @@
+# Backend
+
+Express 4 + TypeScript (compiled to CommonJS), Prisma/MySQL, Redis. The code is partly migrated from plain JS. **Existing code is not a style guide.** Follow this file, and check [Legacy → use instead](#legacy--use-instead) before you copy anything nearby.
+
+Unit tests only (no DB needed): `npx jest --testPathIgnorePatterns /dist/ /node_modules/ tests/unit`. For integration tests and test setup, see [../docs/agents/testing.md](../docs/agents/testing.md).
+
+## Request flow
+
+`app.ts` applies middleware in this order: `ipParser` → rate limit → cors/helmet/json/morgan → `waf` → `requestTracker`. Every route is mounted under `/api`.
+
+- **Public routes** (mounted before `token`): `createUserRoutes`, `scoreboardRoutes`, `gameRoutes`, `statsRoutes`
+- **Authenticated routes** (mounted after `token`): `userRoutes`, `guessRoutes`
+
+`middleware/token.ts` only checks that a `Bearer <token>` header is present and puts it on `req.token`. Controllers currently resolve the user themselves (legacy, see below).
+
+## Layers
+
+**Today** the controllers are fat: `championController.ts` is about 1,100 lines and `userController.ts` about 500. They mix HTTP handling, validation, game rules, Redis and DB access, and the guess and prestige flow is copied for every game mode.
+
+**Target**: refactor step by step toward the layers below. New code follows this structure. When you change an existing handler, move the logic you touch into a service. Don't rewrite whole controllers unless you're asked to.
+
+| Layer | Folder | Responsibility | Must not |
+| ----- | ------ | -------------- | -------- |
+| Routes | `routes/` | Map paths to controller functions and attach middleware | Contain logic |
+| Controllers | `controllers/` | Validate `req` (zod), call one service, map the result or error to a response | Call Prisma or Redis, or contain game rules |
+| Services | `services/` (new) | Game rules and use cases (guess, clue, reroll, prestige, stats), shared across game modes through a game-type parameter | Touch `req`/`res` |
+| Repositories | `models/v2/` (Prisma) | Data access only | Contain business rules |
+
+- Services take plain typed arguments and return plain data or throw typed errors. This means they can be unit tested by mocking the repositories, without supertest or a database.
+- Guess comparison (match/partial/no match) is in `helpers/compare.ts`. Clue configuration is in `configs/clues.ts`.
+- Adding or changing a game mode? See [../docs/agents/game-modes.md](../docs/agents/game-modes.md).
+
+## Validation
+
+Use **zod** to validate requests. It isn't installed yet, so add it the first time you need it.
+
+- Define one schema for each request's `body`, `query` and `params`, next to the controller or in `schemas/`. Validate in the controller before calling a service.
+- Get the TypeScript types from the schemas with `z.infer<typeof schema>` instead of writing interfaces that duplicate them.
+- If validation fails, respond with 400 and `{ status: "error", message }`.
+
+## Responses and errors
+
+- The response body is always `{ status: "success", ... }` or `{ status: "error", message }`. The frontend reads `status`, so keep this shape.
+- Use the correct HTTP status (400/401/404/500), not 200 with `status: "error"`.
+- Services throw typed errors (e.g. `ValidationError`, `NotFoundError`). One error middleware maps them to a status and body. Express 4 doesn't forward rejected promises, so async handlers need a wrapper until the upgrade to Express 5.
+
+## Redis
+
+- Access Redis through the `cache/cache.ts` singleton. Don't create new `ioredis` clients.
+- Build keys with `helpers/redisKeys.ts`. Add new key builders there instead of writing key strings inline.
+- Per-game guess counts live in Redis only until a correct guess. They're then saved to MySQL and the key is deleted.
+
+## Game tracking
+
+Record every guess with `models/v2/gameTracking.recordGuess(...)` using `gameTracking.GameTypes`. A daily job in `app.ts` marks abandoned rounds.
+
+## Images
+
+Sprites are read from disk and returned as base64 (cropped/processed with `sharp`) from `images/champions/{splash,abilities}` and `old_items/`. `npm run build` copies them into `dist/`. They're not in git; see [../docs/agents/database.md](../docs/agents/database.md#data-population) for how to populate them.
+
+## Environment
+
+`DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` are for the legacy mysql2 pool. `DATABASE_URL` is for Prisma. The rest are `REDIS_HOST`, `REDIS_PORT`, `NODE_ENV` (`dev`/`test` disables the WAF; `test` disables request tracking) and `DOCKER_APP_PORT` (default 8081). Never hard-code secrets or DSNs. The Sentry DSN in `app.ts` is still hard-coded; move it to an env var if you work there.
+
+## Legacy → use instead
+
+Don't add more of the left column. When you touch it, migrate it.
+
+| Legacy | Use instead |
+| ------ | ----------- |
+| Fat controllers mixing HTTP, validation, game rules, Redis and DB | The [layers](#layers) above |
+| Guess, prestige and clue flow copied for each game mode | One shared game service parameterized by game type |
+| Every controller calls `userV2.findByToken(req.token)` | Auth middleware resolves the user once, attaches `req.user` and rejects unknown tokens with 401 |
+| Manual checks such as `if (!guess) return res.json(...)` | zod schemas (see [Validation](#validation)) |
+| `try/catch` + `res.json` error in every handler | Typed errors + one error middleware (see [Responses and errors](#responses-and-errors)) |
+| `models/*Model.ts`: raw SQL through the `mysql2` pool (`configs/db.ts`) with callbacks | `models/v2/*.ts` (Prisma, `async`/`await`) |
+| Multi-statement SQL strings (`multipleStatements: true`, e.g. `statsModel.getAll`) | Separate Prisma queries, run with `Promise.all` if needed |
+| `new PrismaClient()` in every `models/v2/*.ts` file (7 connection pools) | One shared client module that every repository imports |
+| `dotenv` + `process.env[...]` read across many files | One typed config module, validated with zod at startup |
+| In-process `node-cache` (`middleware/cache.ts`) | Redis via `cache/cache.ts` |
+| `require()` / `module.exports` | ES `import`/`export` (still compiled to CommonJS) |
+| `strict: false`, untyped params, `any` | Explicit types on new and changed code |
+| Plain JS cron scripts (`cron/scripts/*.js`) | Keep using them; convert to TypeScript when rewriting |
+
+Database, migration and data-import legacy is covered in [../docs/agents/database.md](../docs/agents/database.md).
+
+Dependencies:
+- `jsonwebtoken` is unused, so remove it.
+- `mysql2` and `node-cache` go away together with the legacy models and in-memory cache.
+- `helmet` 5 and `express` 4 are a major version behind.
+
+Don't build new code on any of these.

@@ -16,13 +16,11 @@
 
 [Wordle](https://www.nytimes.com/games/wordle/index.html) like site where users can guess League of Legends champions endlessly. Inspiration taken greatly from another worlde clone that focuses on LoL [loldle.net](https://loldle.net).
 
-Frontend is made with React and Bootstrap 5. Backend is made with Node.js and Express.js framework. Database is MySQL. Nginx is used as a webserver to serve frontend files, images etc and also to act as a reverse proxy for the backend.
+Frontend is made with React, TypeScript, Vite, Redux Toolkit and Bootstrap 5 (react-bootstrap). Backend is made with Node.js, Express and TypeScript, using MySQL (through Prisma) and Redis. Nginx serves the frontend build and static images, and acts as a reverse proxy for the backend at `/api`.
 
-Everything is packaged into Docker containers and those are managed with docker-compose.yml file in the backend directory. Created basic CI/CD pipeline with GitHub actions that builds docker images and runs tests on them and also builds frontend and deploys them to VPS.
+Everything is packaged into Docker containers managed by `backend/docker-compose.yml`. GitHub Actions builds and typechecks the frontend, runs the backend tests and typecheck inside Docker, and deploys to a VPS whenever `main` changes.
 
-Python was used gather champion data via web scraping and doing API requests to DDragon.
-
-Jest was used to make some tests to backend.
+Champion, skin and ability data and images come from DDragon through the scripts in `backend/cron/scripts`. The Python scripts in `populateDBScripts` are the original, deprecated implementation.
 
 ## Demo
 
@@ -30,73 +28,138 @@ Demo of this repository will be available at [https://www.infiniteloldle.com](ht
 
 ---
 
+## Requirements
+
+- Node.js 24
+- Docker + Docker Compose (the easiest way to get MySQL and Redis)
+
 ## How to run backend
 
-- `cd ./backend`
-- run `npm i`
-- install sql scheme with `*.sql` file
-- create ".env" file and populate it with your credentials
+```sh
+cd backend
+npm ci
+```
 
-      DB_HOST=loldle-mysql
-      DB_USERNAME=root
-      DB_PASSWORD=root
-      DB_DATABASE=loldle
-      TOKEN=some_secret_token_for_jwt_auth # used only for importing data to database
-      NODE_ENV=dev # used only for importing data to database otherwise use production
-      ENV=dev # used only for importing data to database otherwise use production
+Create `backend/.env`:
 
-- run `npm start` and the backend is running at [http://localhost:8081](http://localhost:8081)
+```sh
+DB_HOST=localhost
+DB_USERNAME=root
+DB_PASSWORD=root
+DB_DATABASE=loldle
+DATABASE_URL=mysql://root:root@localhost:3306/loldle   # used by Prisma
+REDIS_HOST=localhost
+REDIS_PORT=6379
+NODE_ENV=dev   # dev disables the WAF; use production in prod
+```
+
+Start MySQL and Redis, for example with only those services from the compose file. The MySQL image is seeded from `mysql-docker/db.sql`:
+
+```sh
+docker-compose up -d loldle-mysql loldle-redis
+```
+
+Then:
+
+```sh
+npm run db:gen   # generate the Prisma client into generated/prisma
+npm run dev      # tsx watch, http://localhost:8081
+```
+
+For production-style runs, use `npm run build && npm start` (runs `dist/server.js`).
+
+| Script              | Purpose                                     |
+| ------------------- | ------------------------------------------- |
+| `npm run dev`       | Run with reload on change                   |
+| `npm run build`     | Compile to `dist/` and copy images and the Prisma client |
+| `npm start`         | Run the compiled build                      |
+| `npm test`          | Jest tests (integration tests need MySQL)   |
+| `npm run typecheck` | `tsc --noEmit`                              |
+| `npm run db:gen`    | Generate the Prisma client                  |
+| `npm run db:migrate`| Create and apply a Prisma migration         |
+| `npm run db:push`   | Push the schema without creating a migration |
 
 ---
 
-## Prepare images for frontend
+## Images
 
-All images should be in webp format (excluding favicon). You can use scripts in populateDBScripts folder to get all images that you need. They might need some tinkering.
+All images should be webp (except the favicon). Image folders aren't fully committed, so a fresh clone needs them populated.
 
-Folder structure should look like this:
+Use the scripts in `backend/cron/scripts`. They fetch new champions, skins and abilities from DDragon, save them to the database through Prisma, and download the images to `backend/images/champions/{icons,splash,abilities}` and `backend/images/40_40/champions`, converting them to webp. Run them from `backend/`, since the output paths are relative to it, with `DATABASE_URL` set:
 
-    └── frontend/
-      └── public/
-          ├── champions # champion icons ie. Aatrox.webp
-          ├── items # item icons ie. 1001.webp
-          ├── old_items # old item icons ie. Abyssal_Scepter.webp
-          └── splash_arts # champion splash arts ie. Aatrox_0.webp # 0 indicates the splash art id
+```sh
+cd backend
+node cron/scripts/saveNewChampions.js
+node cron/scripts/saveNewSkins.js
+node cron/scripts/saveNewAbilities.js
+```
+
+In production, `backend/cron.sh` runs the champion and skin scripts and then rebuilds the containers. The scripts don't handle item or old item images.
+
+`populateDBScripts/` (Python) is the original, **deprecated** implementation. Don't use or extend it.
+
+Frontend (served by nginx):
+
+    frontend/public/
+    ├── champions    # champion icons, e.g. Aatrox.webp
+    ├── items        # item icons, e.g. 1001.webp
+    ├── old_items    # old item icons, e.g. Abyssal_Scepter.webp
+    ├── abilities    # ability icons
+    └── splash_arts  # splash arts, e.g. Aatrox_0.webp (0 = skin id)
+
+Backend (read from disk and returned as base64 sprites):
+
+    backend/
+    ├── images/champions/splash
+    ├── images/champions/abilities
+    └── old_items
 
 ## How to run frontend
 
-- `cd ./frontend`
-- run `npm i`
-- run `npm start` and the frontend is running at [http://localhost:3000](http://localhost:3000)
+```sh
+cd frontend
+npm ci
+echo "VITE_API_URL=http://localhost:8081/api" > .env.local   # otherwise the production API is used
+npm run dev   # Vite dev server
+```
 
-Frontend API config is in \frontend\src\configs\config.js
+Other scripts: `npm run build` (outputs to `build/`), `npm run preview`, `npm test` (Vitest), `npm run typecheck`.
+
+API config is in `frontend/src/configs/config.ts`.
 
 ---
 
 ## Redis keys
 
-`userId:${userId}:champion:guessCount`
+Generated in `backend/helpers/redisKeys.ts`:
 
-`userId:${userId}:splash:guessCount`
-
-`userId:${userId}:item:guessCount`
-
-`userId:${userId}:oldItem:guessCount`
-
-`userId:${userId}:ability:guessCount`
+`userId:${userId}:{champion|splash|item|oldItem|ability}:guessCount`
 
 ---
 
-## How to run tests
+## Tests
 
-- `cd ./backend`
-- run `npm test`
+```sh
+cd backend
+npm test
+```
 
-## Tests & development
+Unit tests (`tests/unit`) run without a database. Integration tests (`tests/*.test.ts`) need MySQL; Redis is mocked. To run them the way CI does:
 
-Incase database has been changed and there is a desire for the CI/CD pipeline to pass the tests the mysql-docker/db.sql should be updated with new tables. Couple options here:
+```sh
+docker-compose -f docker-compose.test.yml up --build -d
+docker exec loldle-api npm test
+```
 
-- make CI/CD run migrations (soon)
-- dump current local db with mysqldump and then copy over new tables from that to the db.sql file.
+## Database changes
+
+1. Edit `backend/prisma/schema.prisma`.
+2. Run `npm run db:migrate` and commit the generated migration.
+3. Update `backend/mysql-docker/db.sql`. CI builds its test database from this file, so the tests fail if it's out of date.
+
+> **Note:** Step 3 is a workaround, not best practice. Keeping a hand-maintained schema dump in sync with Prisma migrations is error-prone, and the two can silently drift apart. In the future, CI and new environments should build the database by applying the migrations (`npx prisma migrate deploy`) to an empty database, with seed data defined separately (for example a Prisma seed script). Then `db.sql` can be removed.
+
+The hand-written SQL in `backend/migrations/` is legacy. Use Prisma migrations for new changes.
 
 ## Code coverage
 

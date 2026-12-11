@@ -1,0 +1,53 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "permissions": {
+    "allow": [
+      "Bash(npm run typecheck)",
+      "Bash(npm run build)",
+      "Bash(npm test)",
+      "Bash(npm run test)",
+      "Bash(npm run db:gen)",
+      "Bash(npx jest *)",
+      "Bash(npx vitest *)",
+      "Bash(npx tsc --noEmit*)",
+      "Bash(npx prisma generate*)",
+      "Bash(npx prisma validate*)",
+      "Bash(npx prisma format*)",
+      "Bash(docker exec loldle-api npm test)",
+      "Bash(docker exec loldle-api npm run typecheck)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git branch*)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(npm install*)",
+      "Bash(npm i *)",
+      "Bash(npm uninstall*)",
+      "Bash(npm run db:migrate*)",
+      "Bash(npm run db:push*)",
+      "Bash(npx prisma migrate*)",
+      "Bash(npx prisma db *)",
+      "Bash(node cron/scripts/*)",
+      "Bash(./cron.sh*)",
+      "Bash(./restart.sh*)",
+      "Bash(docker-compose *)",
+      "Bash(docker compose *)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*bak.sql)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)"
+    ]
+  }
+}
