@@ -1,0 +1,28 @@
+# Infiniteloldle
+
+Endless Wordle-style League of Legends guessing game: React + Vite frontend (`frontend/`) and Express + Prisma/MySQL + Redis backend (`backend/`). Each folder is a separate npm package with no root workspace, so run commands inside the package you're changing.
+
+## Commands
+
+| Task      | Backend (`cd backend`)                        | Frontend (`cd frontend`) |
+| --------- | --------------------------------------------- | ------------------------ |
+| Dev       | `npm run dev` (tsx watch)                     | `npm run dev` (Vite)     |
+| Typecheck | `npm run typecheck`                           | `npm run typecheck`      |
+| Test      | `npm test` (integration tests need MySQL)     | `npm test` (Vitest)      |
+| Build     | `npm run build` (required before `npm start`) | `npm run build`          |
+
+Before you finish, run typecheck, and tests where they exist, in every package you touched. CI runs both.
+
+## Where to read next
+
+The codebase is partly legacy, so **existing code is not a style guide**. Each package has its own rules, including a "Legacy → use instead" table:
+
+- Changing anything in `backend/` → [backend/AGENTS.md](backend/AGENTS.md)
+- Changing anything in `frontend/` → [frontend/AGENTS.md](frontend/AGENTS.md)
+
+Read only what your task needs:
+
+- Adding or changing a game mode across the stack → [docs/agents/game-modes.md](docs/agents/game-modes.md)
+- Changing `prisma/schema.prisma`, migrations or data import → [docs/agents/database.md](docs/agents/database.md)
+- Writing or running backend tests, or setting up the test DB → [docs/agents/testing.md](docs/agents/testing.md)
+- Touching `.github/`, Docker, nginx or deployment → [docs/agents/deployment.md](docs/agents/deployment.md)
