@@ -2,8 +2,8 @@ const app = require("../app");
 const request = require("supertest");
 const user = require("../models/v2/user");
 const champion = require("../models/v2/champion");
-const redisCache = require("../cache/cache");
-const clueConfig = require("../configs/clues");
+import redisCache from "../cache/cache";
+import clueConfig from "../configs/clues";
 
 jest.mock("sharp", () => {
   return jest.fn(() => ({

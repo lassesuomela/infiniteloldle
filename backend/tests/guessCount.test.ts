@@ -2,7 +2,7 @@ const app = require("../app");
 const request = require("supertest");
 const user = require("../models/v2/user");
 const champion = require("../models/v2/champion");
-const redisCache = require("../cache/cache");
+import redisCache from "../cache/cache";
 const { GuessCountKeys } = require("../helpers/redisKeys");
 const { PrismaClient } = require("../generated/prisma");
 
