@@ -1,56 +1,56 @@
-const { prisma } = require("./prismaClient");
+import { Prisma } from "../../generated/prisma";
+import { prisma } from "./prismaClient";
 
-const item = {
-  async findById(id) {
-    return prisma.items.findUnique({ where: { id } });
-  },
+export async function findById(id: number) {
+  return prisma.items.findUnique({ where: { id } });
+}
 
-  async findByItemId(itemId) {
-    return prisma.items.findUnique({ where: { itemId } });
-  },
+export async function findByItemId(itemId: number) {
+  return prisma.items.findUnique({ where: { itemId } });
+}
 
-  async findByName(name) {
-    return prisma.items.findUnique({ where: { name } });
-  },
+export async function findByName(name: string) {
+  return prisma.items.findUnique({ where: { name } });
+}
 
-  async findAll() {
-    return prisma.items.findMany();
-  },
+export async function findAll() {
+  return prisma.items.findMany();
+}
 
-  async findAllIds() {
-    const items = await prisma.items.findMany({ select: { id: true } });
-    return items.map((item) => item.id);
-  },
+export async function findAllIds() {
+  const items = await prisma.items.findMany({ select: { id: true } });
+  return items.map((item) => item.id);
+}
 
-  async findAllItemIds() {
-    const items = await prisma.items.findMany({ select: { itemId: true } });
-    return items.map((item) => item.itemId);
-  },
+export async function findAllItemIds() {
+  const items = await prisma.items.findMany({ select: { itemId: true } });
+  return items.map((item) => item.itemId);
+}
 
-  async findAllNames() {
-    const items = await prisma.items.findMany({ select: { name: true } });
-    return items.map((item) => item.name);
-  },
+export async function findAllNames() {
+  const items = await prisma.items.findMany({ select: { name: true } });
+  return items.map((item) => item.name);
+}
 
-  async create(data) {
-    return prisma.items.create({ data });
-  },
+export async function create(data: Prisma.itemsUncheckedCreateInput) {
+  return prisma.items.create({ data });
+}
 
-  async updateById(id, data) {
-    return prisma.items.update({ where: { id }, data });
-  },
+export async function updateById(id: number, data: Prisma.itemsUpdateInput) {
+  return prisma.items.update({ where: { id }, data });
+}
 
-  async updateByItemId(itemId, data) {
-    return prisma.items.update({ where: { itemId }, data });
-  },
+export async function updateByItemId(
+  itemId: number,
+  data: Prisma.itemsUpdateInput,
+) {
+  return prisma.items.update({ where: { itemId }, data });
+}
 
-  async deleteById(id) {
-    return prisma.items.delete({ where: { id } });
-  },
+export async function deleteById(id: number) {
+  return prisma.items.delete({ where: { id } });
+}
 
-  async deleteByItemId(itemId) {
-    return prisma.items.delete({ where: { itemId } });
-  },
-};
-
-module.exports = item;
+export async function deleteByItemId(itemId: number) {
+  return prisma.items.delete({ where: { itemId } });
+}
