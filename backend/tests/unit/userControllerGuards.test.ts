@@ -2,6 +2,9 @@ import type { RowDataPacket } from "mysql2";
 import type { skins, users } from "../../generated/prisma";
 import * as userController from "../../controllers/userController";
 import * as userModel from "../../models/userModel";
+import * as championModel from "../../models/championModel";
+import * as itemModel from "../../models/itemModel";
+import * as oldItemModel from "../../models/oldItemModel";
 import * as nodeCache from "../../middleware/cache";
 import * as userV2 from "../../models/v2/user";
 import * as championV2 from "../../models/v2/champion";
@@ -27,6 +30,9 @@ jest.mock("../../models/v2/gameTracking");
 jest.mock("../../cache/cache");
 
 const mockedUserModel = jest.mocked(userModel);
+const mockedChampionModel = jest.mocked(championModel);
+const mockedItemModel = jest.mocked(itemModel);
+const mockedOldItemModel = jest.mocked(oldItemModel);
 const mockedNodeCache = jest.mocked(nodeCache);
 const mockedUser = jest.mocked(userV2);
 const mockedChampion = jest.mocked(championV2);
@@ -449,5 +455,151 @@ describe.each(guessChangeCases)("$name", (testCase) => {
     expect(mockedUser.updateById).not.toHaveBeenCalled();
     expect(mockedTracking.startRound).not.toHaveBeenCalled();
     expect(mockedRedis.delete).not.toHaveBeenCalled();
+  });
+});
+
+const CHAMPION_ROWS = [row({ id: 1 })];
+const ITEM_ROWS = [row({ itemId: 3001 })];
+const OLD_ITEM_ROWS = [row({ id: 12 })];
+const SPLASH_SKIN: skins = { id: 40, championId: 1, name: "Default", key: "0" };
+
+interface CreatePools {
+  champions?: RowDataPacket[];
+  items?: RowDataPacket[];
+  oldItems?: RowDataPacket[];
+  abilityIds?: number[];
+}
+
+const arrangeCreate = ({
+  champions = CHAMPION_ROWS,
+  items = ITEM_ROWS,
+  oldItems = OLD_ITEM_ROWS,
+  abilityIds = [5],
+}: CreatePools): void => {
+  mockedChampionModel.getAllIds.mockImplementation((cb) => {
+    cb(null, champions, []);
+  });
+  mockedItemModel.getAllIds.mockImplementation((cb) => {
+    cb(null, items, []);
+  });
+  mockedOldItemModel.getAllIds.mockImplementation((cb) => {
+    cb(null, oldItems, []);
+  });
+  mockedSkin.findByChampionId.mockResolvedValue([SPLASH_SKIN]);
+  mockedAbility.findAllIds.mockResolvedValue(abilityIds);
+  mockedUser.create.mockResolvedValue(user());
+};
+
+// Create answers from nested mysql2 and crypto callbacks, so wait for res.json
+// instead of the handler's return value, then leave room for a second answer.
+const invokeCreate = async (req: FakeRequest): Promise<FakeResponse> => {
+  const res = fakeResponse();
+  let timer: NodeJS.Timeout | undefined;
+  const answered = new Promise<void>((resolve) => {
+    res.json.mockImplementation(() => {
+      resolve();
+      return res;
+    });
+    timer = setTimeout(resolve, 2000);
+  });
+  userController.Create(req as never, res as never);
+  await answered;
+  clearTimeout(timer);
+  await new Promise<void>((resolve) => setTimeout(resolve, 50));
+  return res;
+};
+
+const createdUser = {
+  nickname: "Teemo",
+  token: expect.any(String),
+  currentChampion: 1,
+  timestamp: expect.any(String),
+  country: "FI",
+  currentItemId: 3001,
+  currentOldItemId: 12,
+  currentSplashSkinId: SPLASH_SKIN.id,
+  currentAbilityId: 5,
+};
+
+describe("Create", () => {
+  it("creates the user from the fetched rows and answers its token", async () => {
+    arrangeCreate({});
+
+    const res = await invokeCreate(fakeRequest(undefined, { nickname: "Teemo" }));
+
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "success",
+      token: expect.any(String),
+    });
+    expect(res.status).not.toHaveBeenCalled();
+    expect(mockedSkin.findByChampionId).toHaveBeenCalledWith(1);
+    expect(mockedUser.create).toHaveBeenCalledTimes(1);
+    expect(mockedUser.create).toHaveBeenCalledWith(createdUser);
+    const [[body]] = res.json.mock.calls as [[{ token: string }]];
+    expect(mockedUser.create.mock.calls[0]?.[0].token).toBe(body.token);
+  });
+
+  it("answers 500 Error on creating user without fetching items when the champion list is empty", async () => {
+    arrangeCreate({ champions: [] });
+
+    const res = await invokeCreate(fakeRequest(undefined, { nickname: "Teemo" }));
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "error",
+      message: "Error on creating user",
+    });
+    expect(mockedItemModel.getAllIds).not.toHaveBeenCalled();
+    expect(mockedUser.create).not.toHaveBeenCalled();
+  });
+
+  it("answers 500 Error on fetching item ids without a skin lookup when the item list is empty", async () => {
+    arrangeCreate({ items: [] });
+
+    const res = await invokeCreate(fakeRequest(undefined, { nickname: "Teemo" }));
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "error",
+      message: "Error on fetching item ids",
+    });
+    expect(mockedSkin.findByChampionId).not.toHaveBeenCalled();
+    expect(mockedUser.create).not.toHaveBeenCalled();
+  });
+
+  it("answers 500 Error on creating user without creating one when the old item list is empty", async () => {
+    arrangeCreate({ oldItems: [] });
+
+    const res = await invokeCreate(fakeRequest(undefined, { nickname: "Teemo" }));
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "error",
+      message: "Error on creating user",
+    });
+    expect(mockedUser.create).not.toHaveBeenCalled();
+  });
+
+  it("still creates the user without a current ability when the ability list is empty", async () => {
+    arrangeCreate({ abilityIds: [] });
+
+    const res = await invokeCreate(fakeRequest(undefined, { nickname: "Teemo" }));
+
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "success",
+      token: expect.any(String),
+    });
+    expect(res.status).not.toHaveBeenCalled();
+    expect(mockedUser.create).toHaveBeenCalledTimes(1);
+    expect(mockedUser.create).toHaveBeenCalledWith({
+      ...createdUser,
+      currentAbilityId: undefined,
+    });
+    expect(mockedUser.create.mock.calls[0]?.[0].currentAbilityId).toBeUndefined();
   });
 });
