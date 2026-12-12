@@ -8,7 +8,6 @@ app.listen(port, "0.0.0.0", (err?: Error) => {
   if (err) {
     console.error(err);
     process.exit(1);
-    return;
   }
   console.log(`Listening at http://localhost:${port}`);
 });
