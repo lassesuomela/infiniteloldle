@@ -1,3 +1,5 @@
+import { promises as fsp } from "fs";
+import path from "path";
 import type { QueryError, RowDataPacket } from "mysql2";
 import type {
   abilities,
@@ -160,7 +162,12 @@ const ahriQ: AbilityWithChampion = {
   champion: ahri,
 };
 
-type ComparedField = "position" | "rangeType" | "region" | "genre" | "damageType";
+type ComparedField =
+  | "position"
+  | "rangeType"
+  | "region"
+  | "genre"
+  | "damageType";
 
 const comparedFields: ComparedField[] = [
   "position",
@@ -170,7 +177,7 @@ const comparedFields: ComparedField[] = [
   "damageType",
 ];
 
-const prismaNullIdError =(): Error =>
+const prismaNullIdError = (): Error =>
   new Error("Argument `id` must not be null.");
 
 const row = (values: Record<string, unknown>): RowDataPacket =>
@@ -693,6 +700,41 @@ describe("GetSplashArt", () => {
       result: "c3BsYXNo",
     });
   });
+
+  it("reads the splash from disk and re-caches it when the cache entry has no TTL", async () => {
+    const file = Buffer.from("splash-file");
+    const readFile = jest.spyOn(fsp, "readFile").mockResolvedValue(file);
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedSkin.findById.mockResolvedValue(ahriSkin);
+    mockedNodeCache.checkCache.mockReturnValue(true);
+    mockedNodeCache.getCache.mockReturnValue("c3BsYXNo");
+    mockedNodeCache.getTtl.mockReturnValue(undefined);
+
+    try {
+      const res = await invoke(
+        championController.GetSplashArt,
+        fakeRequest(TOKEN, undefined),
+      );
+
+      expect(res.set).not.toHaveBeenCalledWith("X-CACHE", "HIT");
+      expect(readFile).toHaveBeenCalledTimes(1);
+      expect(readFile).toHaveBeenCalledWith(
+        path.join(__dirname, "../../images/champions/splash", "Ahri_27.webp"),
+      );
+      expect(mockedNodeCache.saveCache).toHaveBeenCalledWith(
+        "Ahri_27.webp",
+        file.toString("base64"),
+      );
+      expect(res.status).not.toHaveBeenCalled();
+      expect(res.json).toHaveBeenCalledTimes(1);
+      expect(res.json).toHaveBeenCalledWith({
+        status: "success",
+        result: file.toString("base64"),
+      });
+    } finally {
+      readFile.mockRestore();
+    }
+  });
 });
 
 describe("GuessAbility", () => {
@@ -841,6 +883,45 @@ describe("GetAbilitySprite", () => {
       status: "success",
       result: "c3ByaXRl",
     });
+  });
+
+  it("reads the sprite from disk and re-caches it when the cache entry has no TTL", async () => {
+    const file = Buffer.from("sprite-file");
+    const readFile = jest.spyOn(fsp, "readFile").mockResolvedValue(file);
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedAbility.findById.mockResolvedValue(ahriQ);
+    mockedNodeCache.checkCache.mockReturnValue(true);
+    mockedNodeCache.getCache.mockReturnValue("c3BsYXNo");
+    mockedNodeCache.getTtl.mockReturnValue(undefined);
+
+    try {
+      const res = await invoke(
+        championController.GetAbilitySprite,
+        fakeRequest(TOKEN, undefined),
+      );
+
+      expect(res.set).not.toHaveBeenCalledWith("X-CACHE", "HIT");
+      expect(readFile).toHaveBeenCalledTimes(1);
+      expect(readFile).toHaveBeenCalledWith(
+        path.join(
+          __dirname,
+          "../../images/champions/abilities",
+          "Ahri_Q.webp",
+        ),
+      );
+      expect(mockedNodeCache.saveCache).toHaveBeenCalledWith(
+        "Ahri_Q.webp",
+        file.toString("base64"),
+      );
+      expect(res.status).not.toHaveBeenCalled();
+      expect(res.json).toHaveBeenCalledTimes(1);
+      expect(res.json).toHaveBeenCalledWith({
+        status: "success",
+        result: file.toString("base64"),
+      });
+    } finally {
+      readFile.mockRestore();
+    }
   });
 
   it("answers 500 Internal server error and assigns no ability when the ability pool is empty", async () => {
