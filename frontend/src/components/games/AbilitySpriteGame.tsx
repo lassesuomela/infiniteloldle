@@ -1,9 +1,19 @@
 import axios from "axios";
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type FormEvent,
+} from "react";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import Select from "react-select";
 import Config from "../../configs/config";
 import { useAppSelector } from "../../store/hooks";
+import type {
+  ChampionsResponse,
+  AbilityGuessResponse,
+  AbilitySpriteResponse,
+} from "../../types/api";
 import { Reroll } from "../../utils/reroll";
 import {
   saveFirstTries,
@@ -15,6 +25,8 @@ import {
   clearAbilityHistory,
   getAbilityGuessHistory,
 } from "../history";
+import type { ChampionResult } from "../history";
+import { type ChampionOption, toChampionOptions } from "./championOptions";
 import ChampionImg from "./components/ChampionImg";
 import ClueBox from "./components/ClueBox";
 import Victory from "./components/Victory";
@@ -25,13 +37,12 @@ import {
 } from "./styles/selectStyles";
 
 export default function AbilityGuessingGame() {
-  const [validGuesses, setValidGuesses] = useState([]);
-  const [champions, setChampions] = useState([]);
-  const [guesses, setGuesses] = useState([]);
-  const [currentGuess, setGuess] = useState(validGuesses[0]);
+  const [validGuesses, setValidGuesses] = useState<ChampionOption[]>([]);
+  const [champions, setChampions] = useState<ChampionResult[]>([]);
+  const [guesses, setGuesses] = useState<string[]>([]);
+  const [currentGuess, setGuess] = useState("");
   const [correctGuess, setCorrectGuess] = useState(false);
   const [sprite, setSprite] = useState("");
-  const [title, setTitle] = useState("");
   const [guessCount, setGuessCount] = useState(0);
   const [clueBoxKey, setClueBoxKey] = useState(0);
 
@@ -65,24 +76,15 @@ export default function AbilityGuessingGame() {
 
   const FetchChampions = () => {
     axios
-      .get(Config.url + "/champions")
+      .get<ChampionsResponse>(Config.url + "/champions")
       .then((response) => {
         if (response.data.status === "success") {
-          const data = response.data.champions;
-          data.sort((a, b) => a.value.localeCompare(b.value));
-
-          const guessChampionKeys = new Set(
-            getAbilityGuessHistory().map((champ) => champ.key),
+          setValidGuesses(
+            toChampionOptions(
+              response.data.champions,
+              getAbilityGuessHistory().map((champ) => champ.key),
+            ),
           );
-
-          const transformedData = data
-            .filter((champion) => !guessChampionKeys.has(champion.value))
-            .map((champion) => ({
-              value: champion.value,
-              label: champion.value,
-              image: champion.image,
-            }));
-          setValidGuesses(transformedData);
         }
       })
       .catch((error) => {
@@ -92,7 +94,7 @@ export default function AbilityGuessingGame() {
 
   const fetchAbilityImage = () => {
     axios
-      .get(Config.url + "/ability", {
+      .get<AbilitySpriteResponse>(Config.url + "/ability", {
         headers: { authorization: "Bearer " + localStorage.getItem("token") },
       })
       .then((response) => {
@@ -107,7 +109,7 @@ export default function AbilityGuessingGame() {
       });
   };
 
-  const guess = (e) => {
+  const guess = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!currentGuess) {
@@ -122,7 +124,7 @@ export default function AbilityGuessingGame() {
     setGuesses((guesses) => [...guesses, currentGuess]);
 
     axios
-      .post(
+      .post<AbilityGuessResponse>(
         Config.url + "/ability",
         { guess: currentGuess },
         {
@@ -136,13 +138,9 @@ export default function AbilityGuessingGame() {
         saveTries(1);
 
         const isCorrect = response.data.correctGuess;
-        const key = response.data.championKey;
-        const name = response.data.name;
-        const currentGuessCount = response.data.guessCount;
-
-        if (currentGuessCount !== undefined) {
-          setGuessCount(currentGuessCount);
-        }
+        const key = response.data.championKey ?? "";
+        const name = response.data.name ?? "";
+        setGuessCount(response.data.guessCount);
 
         setChampions((champions) => [{ key, isCorrect, name }, ...champions]);
         addToAbilityGuessHistory({ key, isCorrect, name });
@@ -156,7 +154,6 @@ export default function AbilityGuessingGame() {
           saveGamesPlayed();
           setCorrectGuess(true);
           clearAbilityHistory();
-          setTitle(response.data.title);
 
           if (abilityImgEl) abilityImgEl.style.filter = "";
         } else {
@@ -170,7 +167,7 @@ export default function AbilityGuessingGame() {
   };
 
   const applyBlur = useCallback(
-    (_guessCount) => {
+    (_guessCount: number) => {
       const abilityImgEl = document.getElementById("abilityImg");
       if (!abilityImgEl) return;
 
@@ -242,10 +239,12 @@ export default function AbilityGuessingGame() {
           onSubmit={guess}
           id="guess-form"
         >
-          <Select
+          <Select<ChampionOption>
             className="select"
             options={validGuesses}
-            onChange={(selectedOption) => setGuess(selectedOption.value)}
+            onChange={(selectedOption) => {
+              if (selectedOption) setGuess(selectedOption.value);
+            }}
             isDisabled={correctGuess}
             styles={SelectStyles}
             placeholder="Type champion name"
@@ -318,10 +317,9 @@ export default function AbilityGuessingGame() {
 
       {correctGuess ? (
         <Victory
-          championKey={champions[0].key}
+          championKey={champions[0]?.key ?? ""}
           champion={currentGuess}
           tries={guessCount}
-          title={title}
         />
       ) : (
         ""
