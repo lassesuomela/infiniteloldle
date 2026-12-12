@@ -1,52 +1,100 @@
-const champion = require("../models/championModel");
-const userV2 = require("../models/v2/user");
-const championV2 = require("../models/v2/champion");
-const ability = require("../models/v2/ability");
-const cache = require("../middleware/cache");
+import type { Request, Response } from "express";
+import { promises as fsp } from "fs";
+import path from "path";
+import sharp from "sharp";
+import * as champion from "../models/championModel";
+import * as userV2 from "../models/v2/user";
+import * as championV2 from "../models/v2/champion";
+import * as ability from "../models/v2/ability";
+import * as cache from "../middleware/cache";
 import redisCache from "../cache/cache";
 import { GuessCountKeys } from "../helpers/redisKeys";
-const path = require("path");
-const sharp = require("sharp");
 import { GetPartialSimilarites } from "../helpers/compare";
-const skin = require("../models/v2/skin");
-const fsp = require("fs").promises;
+import * as skin from "../models/v2/skin";
 import clueConfig from "../configs/clues";
-const gameTracking = require("../models/v2/gameTracking");
+import * as gameTracking from "../models/v2/gameTracking";
+import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
 
-const GetAllChampions = (req, res) => {
+type GuessRequestBody = { guess?: string } | undefined;
+type ChampionListBody =
+  | ApiErrorBody
+  | { status: "error"; error: unknown }
+  | ApiSuccessBody<{
+      champions: { value: string | null; image: string | null }[];
+    }>;
+type ChampionGuessBody =
+  | ApiErrorBody
+  | ApiSuccessBody<{
+      correctGuess: boolean;
+      properties: unknown[];
+      guessCount: number;
+      title?: string | null;
+    }>;
+type SplashGuessBody =
+  | ApiErrorBody
+  | ApiSuccessBody<{
+      correctGuess: boolean;
+      championKey: string | null;
+      name?: string | null;
+      title?: string | null;
+      guessCount: number;
+    }>;
+type AbilityGuessBody =
+  | ApiErrorBody
+  | ApiSuccessBody<{
+      correctGuess: boolean;
+      championKey: string | null;
+      name: string | null;
+      abilityName?: string;
+      guessCount: number;
+    }>;
+type SpriteBody = ApiErrorBody | ApiSuccessBody<{ result: string }>;
+
+const GetAllChampions = (
+  req: Request<object, ChampionListBody>,
+  res: Response<ChampionListBody>,
+) => {
   const key = req.path;
   if (cache.checkCache(key)) {
     res.set("X-CACHE", "HIT");
-    return res.json(cache.getCache(key));
+    return res.json(cache.getCache(key) as ChampionListBody);
   }
-  champion.getAllNamesAndKeys((err, result) => {
+  return champion.getAllNamesAndKeys((err, result) => {
     if (err) {
       return res.json({ status: "error", error: err });
     }
 
-    const champions = [];
+    const champions: { value: string | null; image: string | null }[] = [];
     result.forEach((champ) => {
       champions.push({
-        value: champ["name"],
-        image: champ["championKey"],
+        value: champ["name"] ?? null,
+        image: champ["championKey"] ?? null,
       });
     });
 
-    const response = { status: "success", champions: champions };
+    const response: ChampionListBody = {
+      status: "success",
+      champions: champions,
+    };
     cache.saveCache(key, response);
     cache.changeTTL(key, 3600 * 24);
     res.set("X-CACHE", "MISS");
-    res.json(response);
+    return res.json(response);
   });
 };
 
-const Guess = async (req, res) => {
+const Guess = async (
+  req: Request<object, ChampionGuessBody, GuessRequestBody>,
+  res: Response<ChampionGuessBody>,
+) => {
   try {
     const { guess } = req.body ?? {};
     if (!guess)
       return res.json({ status: "error", message: "Guess is required" });
 
     const token = req.token;
+    if (!token)
+      return res.json({ status: "error", message: "Token is invalid" });
     const user = await userV2.findByToken(token);
     if (!user)
       return res.json({ status: "error", message: "Token is invalid" });
@@ -68,6 +116,8 @@ const Guess = async (req, res) => {
     const guessCountKey = GuessCountKeys.champion(user.id);
     await redisCache.increment(guessCountKey);
     const isCorrectGuess = guess === correctChampion.name;
+    const correctReleased = correctChampion.released ?? "";
+    const guessReleased = guessChampion.released ?? "";
 
     await gameTracking.recordGuess({
       userId: user.id,
@@ -94,30 +144,30 @@ const Guess = async (req, res) => {
       sameResource: guessChampion.resource === correctChampion.resource,
       sameGender: guessChampion.gender === correctChampion.gender,
       sameReleaseYear:
-        correctChampion.released === guessChampion.released
+        correctReleased === guessReleased
           ? "="
-          : correctChampion.released > guessChampion.released
+          : correctReleased > guessReleased
             ? ">"
             : "<",
       samePosition: GetPartialSimilarites(
-        guessChampion.position,
-        correctChampion.position,
+        guessChampion.position ?? "",
+        correctChampion.position ?? "",
       ),
       sameRangeType: GetPartialSimilarites(
-        guessChampion.rangeType,
-        correctChampion.rangeType,
+        guessChampion.rangeType ?? "",
+        correctChampion.rangeType ?? "",
       ),
       sameRegion: GetPartialSimilarites(
-        guessChampion.region,
-        correctChampion.region,
+        guessChampion.region ?? "",
+        correctChampion.region ?? "",
       ),
       sameGenre: GetPartialSimilarites(
-        guessChampion.genre,
-        correctChampion.genre,
+        guessChampion.genre ?? "",
+        correctChampion.genre ?? "",
       ),
       sameDamageType: GetPartialSimilarites(
-        guessChampion.damageType,
-        correctChampion.damageType,
+        guessChampion.damageType ?? "",
+        correctChampion.damageType ?? "",
       ),
     };
     if (!isCorrectGuess) {
@@ -167,6 +217,9 @@ const Guess = async (req, res) => {
     );
     const newChampionId =
       unsolvedIds[Math.floor(Math.random() * unsolvedIds.length)];
+    if (newChampionId === undefined) {
+      throw new Error("No unsolved champion available");
+    }
     // Update user
     await userV2.updateById(user.id, {
       currentChampion: newChampionId,
@@ -181,7 +234,7 @@ const Guess = async (req, res) => {
 
     cache.deleteCache("/user:" + token);
 
-    res.json({
+    return res.json({
       status: "success",
       correctGuess: true,
       properties: [champData, similarites],
@@ -196,7 +249,10 @@ const Guess = async (req, res) => {
   }
 };
 
-const GuessSplash = async (req, res) => {
+const GuessSplash = async (
+  req: Request<object, SplashGuessBody, GuessRequestBody>,
+  res: Response<SplashGuessBody>,
+) => {
   try {
     const { guess } = req.body ?? {};
     if (!guess) {
@@ -204,12 +260,18 @@ const GuessSplash = async (req, res) => {
     }
 
     const token = req.token;
+    if (!token) {
+      return res.json({ status: "error", message: "Token is invalid" });
+    }
     const userObj = await userV2.findByToken(token);
     if (!userObj) {
       return res.json({ status: "error", message: "Token is invalid" });
     }
 
     // Get the correct champion for the user's current splash
+    if (userObj.currentSplashSkinId === null) {
+      throw new Error("User has no current splash");
+    }
     const correctSkinData = await skin.findById(userObj.currentSplashSkinId);
     if (!correctSkinData) {
       return res.json({ status: "error", message: "Token is invalid" });
@@ -256,7 +318,7 @@ const GuessSplash = async (req, res) => {
     const guessCount = await redisCache.getGuessCount(guessCountKey);
 
     const allIds = await championV2.findAllIds();
-    let solvedIds = await userV2.getSolvedSplashChampionIds(userObj.id);
+    const solvedIds = await userV2.getSolvedSplashChampionIds(userObj.id);
 
     // Add the just-solved splash if not already present
     if (!solvedIds.includes(correctSkinData.champion.id)) {
@@ -284,6 +346,9 @@ const GuessSplash = async (req, res) => {
     const unsolvedIds = allIds.filter((id) => !solvedChamps.includes(id));
     const newChampionId =
       unsolvedIds[Math.floor(Math.random() * unsolvedIds.length)];
+    if (newChampionId === undefined) {
+      throw new Error("No unsolved champion available");
+    }
 
     // Pick a random splash sprite
 
@@ -299,6 +364,9 @@ const GuessSplash = async (req, res) => {
 
     const randomSkinIndex = Math.floor(Math.random() * skins.length);
     const randomSkin = skins[randomSkinIndex];
+    if (!randomSkin) {
+      throw new Error("No skin selected");
+    }
 
     // Update user splash info
     await userV2.updateById(userObj.id, {
@@ -315,7 +383,7 @@ const GuessSplash = async (req, res) => {
 
     cache.deleteCache("/user:" + token);
 
-    res.json({
+    return res.json({
       status: "success",
       correctGuess: true,
       championKey: guessChampion.championKey,
@@ -330,8 +398,14 @@ const GuessSplash = async (req, res) => {
   }
 };
 
-const GetSplashArt = async (req, res) => {
+const GetSplashArt = async (
+  req: Request<object, SpriteBody>,
+  res: Response<SpriteBody>,
+) => {
   const token = req.token;
+  if (!token) {
+    return res.json({ status: "error", message: "Token is invalid" });
+  }
   try {
     const userObj = await userV2.findByToken(token);
     if (!userObj) {
@@ -363,11 +437,11 @@ const GetSplashArt = async (req, res) => {
       res.set("X-CACHE", "HIT");
       res.set(
         "X-CACHE-REMAINING",
-        new Date(cache.getTtl(imageName)).toISOString(),
+        new Date(cache.getTtl(imageName) ?? Date.now()).toISOString(),
       );
       return res.json({
         status: "success",
-        result: data,
+        result: String(data),
       });
     }
 
@@ -402,7 +476,10 @@ const GetSplashArt = async (req, res) => {
   }
 };
 
-const GuessAbility = async (req, res) => {
+const GuessAbility = async (
+  req: Request<object, AbilityGuessBody, GuessRequestBody>,
+  res: Response<AbilityGuessBody>,
+) => {
   try {
     const { guess } = req.body ?? {};
     if (!guess) {
@@ -410,15 +487,19 @@ const GuessAbility = async (req, res) => {
     }
 
     const token = req.token;
+    if (!token) {
+      return res.json({ status: "error", message: "Token is invalid" });
+    }
     const userObj = await userV2.findByToken(token);
     if (!userObj) {
       return res.json({ status: "error", message: "Token is invalid" });
     }
 
     // Get the correct ability
-    const correctAbility = await ability.findById(userObj.currentAbilityId, {
-      include: { champion: true },
-    });
+    if (userObj.currentAbilityId === null) {
+      throw new Error("User has no current ability");
+    }
+    const correctAbility = await ability.findById(userObj.currentAbilityId);
     if (!correctAbility) {
       return res.json({ status: "error", message: "Token is invalid" });
     }
@@ -436,7 +517,7 @@ const GuessAbility = async (req, res) => {
     const guessCountKey = GuessCountKeys.ability(userObj.id);
     await redisCache.increment(guessCountKey);
     const isCorrectGuess =
-      guess.toLowerCase() === correctAbility.champion.name.toLowerCase();
+      guess.toLowerCase() === correctAbility.champion.name?.toLowerCase();
 
     await gameTracking.recordGuess({
       userId: userObj.id,
@@ -465,7 +546,7 @@ const GuessAbility = async (req, res) => {
 
     // Get all ability IDs
     const allIds = await ability.findAllIds();
-    let solvedIds = await userV2.getSolvedAbilityIds(userObj.id);
+    const solvedIds = await userV2.getSolvedAbilityIds(userObj.id);
 
     // Add the just-solved ability if not already present
     if (!solvedIds.includes(correctAbility.id)) {
@@ -489,6 +570,9 @@ const GuessAbility = async (req, res) => {
     const unsolvedIds = allIds.filter((id) => !solved.includes(id));
     const newAbilityId =
       unsolvedIds[Math.floor(Math.random() * unsolvedIds.length)];
+    if (newAbilityId === undefined) {
+      throw new Error("No unsolved ability available");
+    }
 
     // Update user
     await userV2.updateById(userObj.id, {
@@ -504,7 +588,7 @@ const GuessAbility = async (req, res) => {
 
     cache.deleteCache("/user:" + token);
 
-    res.json({
+    return res.json({
       status: "success",
       correctGuess: true,
       abilityName: correctAbility.name,
@@ -520,8 +604,14 @@ const GuessAbility = async (req, res) => {
   }
 };
 
-const GetAbilitySprite = async (req, res) => {
+const GetAbilitySprite = async (
+  req: Request<object, SpriteBody>,
+  res: Response<SpriteBody>,
+) => {
   const token = req.token;
+  if (!token) {
+    return res.json({ status: "error", message: "Token is invalid" });
+  }
   try {
     let userObj = await userV2.findByToken(token);
     if (!userObj) {
@@ -534,6 +624,9 @@ const GetAbilitySprite = async (req, res) => {
       const abilityIds = await ability.findAllIds();
       const randomAbilityId =
         abilityIds[Math.floor(Math.random() * abilityIds.length)];
+      if (randomAbilityId === undefined) {
+        throw new Error("No abilities available");
+      }
 
       userObj = await userV2.updateById(userObj.id, {
         currentAbilityId: randomAbilityId,
@@ -545,9 +638,10 @@ const GetAbilitySprite = async (req, res) => {
       });
     }
 
-    const abilityData = await ability.findById(userObj.currentAbilityId, {
-      include: { champion: true },
-    });
+    if (userObj.currentAbilityId === null) {
+      throw new Error("User has no current ability");
+    }
+    const abilityData = await ability.findById(userObj.currentAbilityId);
     if (!abilityData) {
       return res.json({
         status: "error",
@@ -563,11 +657,11 @@ const GetAbilitySprite = async (req, res) => {
       res.set("X-CACHE", "HIT");
       res.set(
         "X-CACHE-REMAINING",
-        new Date(cache.getTtl(imageName)).toISOString(),
+        new Date(cache.getTtl(imageName) ?? Date.now()).toISOString(),
       );
       return res.json({
         status: "success",
-        result: data,
+        result: String(data),
       });
     }
 
@@ -997,9 +1091,7 @@ const GetSplashClueForAbilityGame = async (req, res) => {
       });
     }
 
-    const abilityData = await ability.findById(currentAbilityId, {
-      include: { champion: true },
-    });
+    const abilityData = await ability.findById(currentAbilityId);
     if (!abilityData) {
       return res.json({
         status: "error",
@@ -1114,7 +1206,7 @@ const GetClueConfig = async (_req, res) => {
   }
 };
 
-module.exports = {
+export {
   GetAllChampions,
   Guess,
   GuessSplash,
