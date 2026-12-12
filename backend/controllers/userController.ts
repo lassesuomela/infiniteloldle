@@ -75,7 +75,7 @@ const Create = (
       if (!currentChampion || !currentSplashChampion) {
         return void res.status(500).json({
           status: "error",
-          message: "Error on fetching champion ids",
+          message: "Error on creating user",
         });
       }
 
@@ -140,7 +140,7 @@ const Create = (
             const randomAbilityId =
               abilityIds[Math.floor(Math.random() * abilityIds.length)];
 
-            if (!currentOldItemId || randomAbilityId === undefined) {
+            if (!currentOldItemId) {
               return void res.status(500).json({
                 status: "error",
                 message: "Error on creating user",
