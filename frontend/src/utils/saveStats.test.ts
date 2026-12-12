@@ -148,4 +148,24 @@ describe("saveStats", () => {
     saveGamesPlayed();
     expect(read("gamesPlayed")).toEqual({ [TODAY]: { value: 1 } });
   });
+
+  it("saveStats with undefined data on an existing key stores the string 'undefined'", () => {
+    store("triesPerDay", { [TODAY]: { value: 2 } });
+    saveStats("triesPerDay", undefined);
+    expect(localStorage.getItem("triesPerDay")).toBe("undefined");
+  });
+
+  it.each([
+    ["saveTries", "triesPerDay", () => saveTries(3)],
+    ["saveFirstTries", "firstTriesPerDay", () => saveFirstTries()],
+    ["saveScore", "scorePerDay", () => saveScore(5)],
+    ["saveGamesPlayed", "gamesPlayed", () => saveGamesPlayed()],
+  ])(
+    "%s with an empty-string value stores the string 'undefined'",
+    (_name, key, run) => {
+      localStorage.setItem(key, "");
+      run();
+      expect(localStorage.getItem(key)).toBe("undefined");
+    },
+  );
 });
