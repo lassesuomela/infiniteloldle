@@ -39,8 +39,11 @@ const GuessItem = async (
       return res.json({ status: "error", message: "Token is invalid" });
     }
     const user = await userV2.findByToken(token);
-    if (!user || user.currentOldItemId === null) {
+    if (!user) {
       return res.json({ status: "error", message: "Token is invalid" });
+    }
+    if (user.currentOldItemId === null) {
+      throw new Error("User has no current item");
     }
 
     const correctOldItem = await oldItemV2.findById(user.currentOldItemId);
@@ -96,7 +99,7 @@ const GuessItem = async (
     await redisCache.delete(guessCountKey);
 
     // Prestige logic
-    let prestige = user.prestige ?? 0;
+    let prestige = user.prestige;
     let solvedItems = solvedIds;
     if (solvedIds.length >= allIds.length) {
       await userV2.clearSolvedOldItems(user.id);
