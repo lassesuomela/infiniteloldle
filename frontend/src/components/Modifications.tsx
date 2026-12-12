@@ -54,8 +54,8 @@ export default function Modifications() {
         data-tooltip-content="Modifications"
       >
         <span className="material-symbols-outlined">build</span>
-        <Tooltip id="modifications-tooltip" />
       </button>
+      <Tooltip id="modifications-tooltip" />
 
       <Modal
         show={isShown}
@@ -117,8 +117,8 @@ export default function Modifications() {
                     data-tooltip-content="Splash art, item and legacy item games icons are black and white"
                   >
                     Monochrome
-                    <Tooltip id="monochrome-tooltip" />
                   </button>
+                  <Tooltip id="monochrome-tooltip" />
                   <button
                     className={
                       randomRotate ? "btn btn-dark" : "btn btn-outline-dark"
@@ -128,8 +128,8 @@ export default function Modifications() {
                     data-tooltip-content="Splash art, item and legacy item games icons are rotated"
                   >
                     Rotate
-                    <Tooltip id="rotate-tooltip" />
                   </button>
+                  <Tooltip id="rotate-tooltip" />
                   <button
                     className={
                       hideResource ? "btn btn-dark" : "btn btn-outline-dark"
@@ -139,8 +139,8 @@ export default function Modifications() {
                     data-tooltip-content="Champions game resource is limited to mana or manaless"
                   >
                     Simplify resource
-                    <Tooltip id="resource-tooltip" />
                   </button>
+                  <Tooltip id="resource-tooltip" />
                 </div>
                 <div className="pt-2 pb-3">
                   <h5>Colorblind mode</h5>
@@ -153,8 +153,8 @@ export default function Modifications() {
                     data-tooltip-content="Toggle colorblind mode to help differientiate colors"
                   >
                     {isColorBlindMode ? "On" : "Off"}
-                    <Tooltip id="cb-tooltip" />
                   </button>
+                  <Tooltip id="cb-tooltip" />
                 </div>
               </div>
             </div>
