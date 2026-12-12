@@ -212,6 +212,15 @@ describe("frontend type hygiene", () => {
     ).toEqual(EMPTY);
   });
 
+  it("SplashArtGame and AbilitySpriteGame are strict-clean", () => {
+    expect(
+      check([
+        "src/components/games/SplashArtGame.tsx",
+        "src/components/games/AbilitySpriteGame.tsx",
+      ]),
+    ).toEqual(EMPTY);
+  });
+
   it("only store/hooks.ts imports useSelector or useDispatch from react-redux", () => {
     const importRe =
       /import\s*(?:type\s*)?\{[^}]*\b(?:useSelector|useDispatch)\b[^}]*\}\s*from\s*["']react-redux["']/;
