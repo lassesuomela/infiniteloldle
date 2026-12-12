@@ -1,32 +1,26 @@
-const { PrismaClient } = require("../../generated/prisma");
+import { prisma } from "./prismaClient";
 
-const prisma = new PrismaClient();
+export async function findById(id: number) {
+  return prisma.skins.findUnique({
+    where: { id },
+    include: {
+      champion: true,
+    },
+  });
+}
 
-const skin = {
-  async findById(id) {
-    return prisma.skins.findUnique({
-      where: { id },
-      include: {
-        champion: true,
-      },
-    });
-  },
+export async function findByName(name: string) {
+  return prisma.skins.findFirst({ where: { name } });
+}
 
-  async findByName(name) {
-    return prisma.skins.findUnique({ where: { name } });
-  },
+export async function findByChampionId(championId: number) {
+  return prisma.skins.findMany({ where: { championId } });
+}
 
-  async findByChampionId(championId) {
-    return prisma.skins.findMany({ where: { championId } });
-  },
+export async function findByChampionIdAndKey(championId: number, key: string) {
+  return prisma.skins.findFirst({ where: { championId, key } });
+}
 
-  async findByChampionIdAndKey(championId, key) {
-    return prisma.skins.findFirst({ where: { championId, key } });
-  },
-
-  async findAll() {
-    return prisma.skins.findMany();
-  },
-};
-
-module.exports = skin;
+export async function findAll() {
+  return prisma.skins.findMany();
+}

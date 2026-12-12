@@ -1,6 +1,4 @@
-const { PrismaClient } = require("../../generated/prisma");
-
-const prisma = new PrismaClient();
+const { prisma } = require("./prismaClient");
 
 const champion = {
   async findById(id) {
