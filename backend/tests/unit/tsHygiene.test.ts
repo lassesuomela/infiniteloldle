@@ -109,4 +109,39 @@ describe("strict ES module hygiene", () => {
       ]),
     ).toEqual(clean);
   });
+
+  it(
+    "shared Prisma client and user, skin, ability repositories are strict-clean ES modules",
+    () => {
+      expect(
+        check([
+          "models/v2/prismaClient.ts",
+          "models/v2/user.ts",
+          "models/v2/skin.ts",
+          "models/v2/ability.ts",
+        ]),
+      ).toEqual(clean);
+    },
+  );
+
+  it("creates exactly one PrismaClient, in models/v2/prismaClient.ts", () => {
+    const constructing: string[] = [];
+    for (const fileName of program.getRootFileNames()) {
+      const sf = program.getSourceFile(fileName);
+      if (!sf) {
+        continue;
+      }
+      const visit = (node: ts.Node): void => {
+        if (
+          ts.isNewExpression(node) &&
+          node.expression.getText(sf) === "PrismaClient"
+        ) {
+          constructing.push(relative(root, sf.fileName));
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(sf);
+    }
+    expect(constructing.sort()).toEqual(["models/v2/prismaClient.ts"]);
+  });
 });
