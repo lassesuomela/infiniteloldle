@@ -1,8 +1,11 @@
 import { useState } from "react";
 import Modal from "react-bootstrap/Modal";
-import { useDispatch } from "react-redux";
 import { Tooltip } from "react-tooltip";
-import { useAppSelector } from "../store/hooks";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { toggleColorBlind } from "../store/colorBlindSlice";
+import { toggleHideResource as toggleHideResourceAction } from "../store/hideResourceSlice";
+import { toggleMonochrome as toggleMonochromeAction } from "../store/monochromeSlice";
+import { toggleRandomRotate as toggleRandomRotateAction } from "../store/randomRotateSlice";
 
 export default function Modifications() {
   const [isShown, setIsShown] = useState(false);
@@ -20,13 +23,13 @@ export default function Modifications() {
   const randomRotate = useAppSelector(
     (state) => state.randomRotateReducer.randomRotate,
   );
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const toggleColorBlindMode = () => {
-    dispatch({ type: "TOGGLE_COLOR_BLIND" });
+    dispatch(toggleColorBlind());
     localStorage.setItem("isColorBlindMode", String(!isColorBlindMode));
   };
   const toggleHideResource = () => {
-    dispatch({ type: "TOGGLE_HIDE_RESOURCE" });
+    dispatch(toggleHideResourceAction());
     localStorage.setItem("hideResource", String(!hideResource));
   };
   /* const changeBlurMode = (type) => {
@@ -37,11 +40,11 @@ export default function Modifications() {
     );
   }; */
   const toggleMonochrome = () => {
-    dispatch({ type: "TOGGLE_MONOCHROME" });
+    dispatch(toggleMonochromeAction());
     localStorage.setItem("isMonochrome", String(!isMonochrome));
   };
   const toggleRandomRotate = () => {
-    dispatch({ type: "TOGGLE_RANDOM_ROTATE" });
+    dispatch(toggleRandomRotateAction());
     localStorage.setItem("randomRotate", String(!randomRotate));
   };
 

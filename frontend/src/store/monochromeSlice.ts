@@ -1,12 +1,21 @@
+import { createSlice } from "@reduxjs/toolkit";
+import { getBooleanFromLocalStorage } from "../utils/localStorage";
+
 type State = { isMonochrome: boolean };
-type Action = { type: string };
 
-export const toggleMonochrome = (): Action => {
-  throw new Error("not implemented");
+const initialState: State = {
+  isMonochrome: getBooleanFromLocalStorage("isMonochrome"),
 };
 
-const reducer = (state: State | undefined, action: Action): State => {
-  throw new Error("not implemented");
-};
+const slice = createSlice({
+  name: "monochrome",
+  initialState,
+  reducers: {
+    toggleMonochrome: (state) => {
+      state.isMonochrome = !state.isMonochrome;
+    },
+  },
+});
 
-export default reducer;
+export const { toggleMonochrome } = slice.actions;
+export default slice.reducer;

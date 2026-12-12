@@ -1,12 +1,21 @@
+import { createSlice } from "@reduxjs/toolkit";
+import { getBooleanFromLocalStorage } from "../utils/localStorage";
+
 type State = { hideResource: boolean };
-type Action = { type: string };
 
-export const toggleHideResource = (): Action => {
-  throw new Error("not implemented");
+const initialState: State = {
+  hideResource: getBooleanFromLocalStorage("hideResource"),
 };
 
-const reducer = (state: State | undefined, action: Action): State => {
-  throw new Error("not implemented");
-};
+const slice = createSlice({
+  name: "hideResource",
+  initialState,
+  reducers: {
+    toggleHideResource: (state) => {
+      state.hideResource = !state.hideResource;
+    },
+  },
+});
 
-export default reducer;
+export const { toggleHideResource } = slice.actions;
+export default slice.reducer;

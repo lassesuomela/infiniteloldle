@@ -1,12 +1,21 @@
+import { createSlice } from "@reduxjs/toolkit";
+import { getBooleanFromLocalStorage } from "../utils/localStorage";
+
 type State = { randomRotate: boolean };
-type Action = { type: string };
 
-export const toggleRandomRotate = (): Action => {
-  throw new Error("not implemented");
+const initialState: State = {
+  randomRotate: getBooleanFromLocalStorage("randomRotate"),
 };
 
-const reducer = (state: State | undefined, action: Action): State => {
-  throw new Error("not implemented");
-};
+const slice = createSlice({
+  name: "randomRotate",
+  initialState,
+  reducers: {
+    toggleRandomRotate: (state) => {
+      state.randomRotate = !state.randomRotate;
+    },
+  },
+});
 
-export default reducer;
+export const { toggleRandomRotate } = slice.actions;
+export default slice.reducer;

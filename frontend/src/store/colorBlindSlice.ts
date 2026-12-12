@@ -1,12 +1,21 @@
+import { createSlice } from "@reduxjs/toolkit";
+import { getBooleanFromLocalStorage } from "../utils/localStorage";
+
 type State = { isColorBlindMode: boolean };
-type Action = { type: string };
 
-export const toggleColorBlind = (): Action => {
-  throw new Error("not implemented");
+const initialState: State = {
+  isColorBlindMode: getBooleanFromLocalStorage("isColorBlindMode"),
 };
 
-const reducer = (state: State | undefined, action: Action): State => {
-  throw new Error("not implemented");
-};
+const slice = createSlice({
+  name: "colorBlind",
+  initialState,
+  reducers: {
+    toggleColorBlind: (state) => {
+      state.isColorBlindMode = !state.isColorBlindMode;
+    },
+  },
+});
 
-export default reducer;
+export const { toggleColorBlind } = slice.actions;
+export default slice.reducer;

@@ -1,8 +1,8 @@
 import axios from "axios";
 import { useCallback, useEffect, useState } from "react";
 import { LazyLoadImage } from "react-lazy-load-image-component";
-import { useSelector } from "react-redux";
 import Select from "react-select";
+import { useAppSelector } from "../../store/hooks";
 import Config from "../../configs/config";
 import { Reroll } from "../../utils/reroll";
 import {
@@ -24,12 +24,6 @@ import {
   SelectTheme,
 } from "./styles/selectStyles";
 
-type SplashArtGameState = {
-  colorBlindReducer: { isColorBlindMode: boolean };
-  monochromeReducer: { isMonochrome: boolean };
-  randomRotateReducer: { randomRotate: boolean };
-};
-
 export default function SplashArtGame() {
   const [validGuesses, setValidGuesses] = useState([]);
   const [champions, setChampions] = useState([]);
@@ -41,16 +35,16 @@ export default function SplashArtGame() {
   const [guessCount, setGuessCount] = useState(0);
   const [clueBoxKey, setClueBoxKey] = useState(0);
 
-  const isColorBlindMode = useSelector(
-    (state: SplashArtGameState) => state.colorBlindReducer.isColorBlindMode,
+  const isColorBlindMode = useAppSelector(
+    (state) => state.colorBlindReducer.isColorBlindMode,
   );
 
-  const isMonochrome = useSelector(
-    (state: SplashArtGameState) => state.monochromeReducer.isMonochrome,
+  const isMonochrome = useAppSelector(
+    (state) => state.monochromeReducer.isMonochrome,
   );
 
-  const randomRotate = useSelector(
-    (state: SplashArtGameState) => state.randomRotateReducer.randomRotate,
+  const randomRotate = useAppSelector(
+    (state) => state.randomRotateReducer.randomRotate,
   );
 
   useEffect(() => {

@@ -1,16 +1,23 @@
+import { createSlice } from "@reduxjs/toolkit";
+
 type State = { blurMode: string };
-type Action = { type: string };
 
-export const setDefaultBlur = (): Action => {
-  throw new Error("not implemented");
+const initialState: State = {
+  blurMode: localStorage.getItem("blurMode") ?? "default",
 };
 
-export const setBlockyBlur = (): Action => {
-  throw new Error("not implemented");
-};
+const slice = createSlice({
+  name: "blurMode",
+  initialState,
+  reducers: {
+    setDefaultBlur: (state) => {
+      state.blurMode = "default";
+    },
+    setBlockyBlur: (state) => {
+      state.blurMode = "blocky";
+    },
+  },
+});
 
-const reducer = (state: State | undefined, action: Action): State => {
-  throw new Error("not implemented");
-};
-
-export default reducer;
+export const { setDefaultBlur, setBlockyBlur } = slice.actions;
+export default slice.reducer;
