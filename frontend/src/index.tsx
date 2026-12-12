@@ -8,7 +8,7 @@ import NewUser from "./utils/NewUser";
 NewUser();
 
 const root = ReactDOM.createRoot(
-  (globalThis as any).document.getElementById("root"),
+  document.getElementById("root") as HTMLElement,
 );
 root.render(
   <React.StrictMode>
