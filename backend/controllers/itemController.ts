@@ -1,7 +1,7 @@
 const item = require("../models/itemModel");
 const cache = require("../middleware/cache");
-const redisCache = require("../cache/cache");
-const { GuessCountKeys } = require("../helpers/redisKeys");
+import redisCache from "../cache/cache";
+import { GuessCountKeys } from "../helpers/redisKeys";
 const itemV2 = require("../models/v2/item");
 const userV2 = require("../models/v2/user");
 const gameTracking = require("../models/v2/gameTracking");

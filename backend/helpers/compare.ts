@@ -1,4 +1,7 @@
-const GetPartialSimilarites = (currentGuess, correctChampion) => {
+export const GetPartialSimilarites = (
+  currentGuess: string,
+  correctChampion: string,
+): boolean | "partial" => {
   const guessPos = currentGuess.split(",").sort();
   const correctPos = correctChampion.split(",").sort();
 
@@ -29,8 +32,4 @@ const GetPartialSimilarites = (currentGuess, correctChampion) => {
 
   // no matches at all
   return false;
-};
-
-module.exports = {
-  GetPartialSimilarites,
 };

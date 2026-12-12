@@ -3,18 +3,20 @@
  * Centralizes key generation logic for easier maintenance
  */
 
-const generateGuessCountKey = (userId, gameType) => {
+const generateGuessCountKey = (
+  userId: string | number,
+  gameType: string,
+): string => {
   return `userId:${userId}:${gameType}:guessCount`;
 };
 
-const GuessCountKeys = {
-  champion: (userId) => generateGuessCountKey(userId, "champion"),
-  splash: (userId) => generateGuessCountKey(userId, "splash"),
-  item: (userId) => generateGuessCountKey(userId, "item"),
-  oldItem: (userId) => generateGuessCountKey(userId, "oldItem"),
-  ability: (userId) => generateGuessCountKey(userId, "ability"),
-};
-
-module.exports = {
-  GuessCountKeys,
+export const GuessCountKeys = {
+  champion: (userId: string | number) =>
+    generateGuessCountKey(userId, "champion"),
+  splash: (userId: string | number) => generateGuessCountKey(userId, "splash"),
+  item: (userId: string | number) => generateGuessCountKey(userId, "item"),
+  oldItem: (userId: string | number) =>
+    generateGuessCountKey(userId, "oldItem"),
+  ability: (userId: string | number) =>
+    generateGuessCountKey(userId, "ability"),
 };

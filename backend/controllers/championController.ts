@@ -3,15 +3,14 @@ const userV2 = require("../models/v2/user");
 const championV2 = require("../models/v2/champion");
 const ability = require("../models/v2/ability");
 const cache = require("../middleware/cache");
-const redisCache = require("../cache/cache");
-const { GuessCountKeys } = require("../helpers/redisKeys");
+import redisCache from "../cache/cache";
+import { GuessCountKeys } from "../helpers/redisKeys";
 const path = require("path");
 const sharp = require("sharp");
-const GetPartialSimilarites =
-  require("../helpers/compare").GetPartialSimilarites;
+import { GetPartialSimilarites } from "../helpers/compare";
 const skin = require("../models/v2/skin");
 const fsp = require("fs").promises;
-const clueConfig = require("../configs/clues");
+import clueConfig from "../configs/clues";
 const gameTracking = require("../models/v2/gameTracking");
 
 const GetAllChampions = (req, res) => {

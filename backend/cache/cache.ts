@@ -1,11 +1,11 @@
-const Redis = require("ioredis");
+import Redis from "ioredis";
 
 class Cache {
-  redis: any;
+  redis: Redis;
   constructor() {
     this.redis = new Redis({
       host: process.env["REDIS_HOST"] || "localhost",
-      port: parseInt(process.env["REDIS_PORT"], 10) || 6379,
+      port: parseInt(process.env["REDIS_PORT"] ?? "", 10) || 6379,
       connectTimeout: 500,
     });
 
@@ -17,7 +17,7 @@ class Cache {
       console.log("🔄 Redis connection is ready to use");
     });
 
-    this.redis.on("error", (err) => {
+    this.redis.on("error", (err: Error) => {
       console.error("❌ Redis connection error:", err);
     });
 
@@ -30,7 +30,7 @@ class Cache {
     });
   }
 
-  async set(key, value, ttlInSeconds = 3600) {
+  async set(key: string, value: unknown, ttlInSeconds = 3600): Promise<void> {
     try {
       const stringValue =
         typeof value === "string" ? value : JSON.stringify(value);
@@ -40,9 +40,10 @@ class Cache {
     }
   }
 
-  async get(key) {
+  async get(key: string): Promise<unknown> {
     try {
       const value = await this.redis.get(key);
+      if (value === null) return null;
       try {
         return JSON.parse(value);
       } catch {
@@ -54,7 +55,7 @@ class Cache {
     }
   }
 
-  async delete(key) {
+  async delete(key: string): Promise<void> {
     try {
       await this.redis.del(key);
     } catch (err) {
@@ -62,7 +63,7 @@ class Cache {
     }
   }
 
-  async has(key) {
+  async has(key: string): Promise<boolean> {
     try {
       const exists = await this.redis.exists(key);
       return exists === 1;
@@ -72,7 +73,7 @@ class Cache {
     }
   }
 
-  async flush() {
+  async flush(): Promise<void> {
     try {
       await this.redis.flushall();
     } catch (err) {
@@ -80,7 +81,7 @@ class Cache {
     }
   }
 
-  async updateTTL(key, ttlInSeconds) {
+  async updateTTL(key: string, ttlInSeconds: number): Promise<boolean> {
     try {
       const updated = await this.redis.expire(key, ttlInSeconds);
       return updated === 1;
@@ -90,7 +91,7 @@ class Cache {
     }
   }
 
-  async sadd(key, member) {
+  async sadd(key: string, member: string | number): Promise<number | false> {
     try {
       return await this.redis.sadd(key, member);
     } catch (err) {
@@ -99,7 +100,10 @@ class Cache {
     }
   }
 
-  async increment(key, ttlInSeconds = null) {
+  async increment(
+    key: string,
+    ttlInSeconds: number | null = null,
+  ): Promise<number | null> {
     try {
       const value = await this.redis.incr(key);
       if (ttlInSeconds) {
@@ -112,7 +116,7 @@ class Cache {
     }
   }
 
-  async getGuessCount(key) {
+  async getGuessCount(key: string): Promise<number> {
     try {
       const value = await this.redis.get(key);
       return value ? parseInt(value, 10) : 0;
@@ -122,9 +126,9 @@ class Cache {
     }
   }
 
-  quit() {
+  quit(): void {
     this.redis.quit();
   }
 }
 
-module.exports = new Cache();
+export default new Cache();
