@@ -34,7 +34,7 @@ export default function StatsData() {
     const firstTriesPerDayData = localStorage.getItem("firstTriesPerDay");
     const scoresPerDayData = localStorage.getItem("scorePerDay");
 
-    const today = new Date().toISOString().split("T")[0];
+    const today = new Date().toISOString().split("T")[0] ?? "";
 
     if (
       gamesPlayedData === null ||
@@ -102,7 +102,7 @@ export default function StatsData() {
     payload?: Array<{ payload: StatPoint }>;
   }) => {
     if (active && payload && payload.length) {
-      const { Dates, Value } = payload[0].payload;
+      const { Dates, Value } = payload[0]?.payload ?? { Dates: "", Value: 0 };
       return (
         <div
           style={{

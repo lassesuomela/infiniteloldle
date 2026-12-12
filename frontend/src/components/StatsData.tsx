@@ -22,37 +22,40 @@ import {
 } from "./styles/tooltipStyles";
 
 type ChartPayload = {
-  payload: Record<string, any>;
+  payload: Record<string, string | number>;
   dataKey?: string;
-  value?: any;
+  value?: string | number;
 };
 type TooltipProps = {
   active?: boolean;
   payload?: ChartPayload[];
-  label?: any;
+  label?: string;
 };
+type UserDataPoint = { date: string; users: number; players: number };
+type DailyStat = { date: string; dau: number; requests: number };
+type ChartRow = Record<string, string | number>;
 type OtherStats = {
   register_count: number;
   player_count: number;
   item_count: number;
   champion_count: number;
   global_skin_count: number;
-  player_stats: any[];
+  player_stats: Record<string, string | number>[];
   todays_player_count: number;
   yesterdays_player_count: number;
-  user_data: any[];
+  user_data: UserDataPoint[];
   dau: number;
   mau: number;
   old_item_count: number;
-  score_count_graph: any[];
+  score_count_graph: Record<string, string | number>[];
 };
 
 export default function StatsData() {
   const [otherStat, setOtherStat] = useState<OtherStats | null>(null);
-  const [newPlayers, setNewPlayers] = useState([]);
-  const [playerCountries, setPlayerCountries] = useState([]);
-  const [userData, setUserData] = useState([]);
-  const [data, setData] = useState([]);
+  const [newPlayers, setNewPlayers] = useState<ChartRow[]>([]);
+  const [playerCountries, setPlayerCountries] = useState<ChartRow[]>([]);
+  const [userData, setUserData] = useState<ChartRow[]>([]);
+  const [data, setData] = useState<ChartRow[]>([]);
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
@@ -62,7 +65,7 @@ export default function StatsData() {
         setNewPlayers(response.data.todays_players);
         setPlayerCountries(response.data.top_countries);
 
-        const otherStats = {
+        const otherStats: OtherStats = {
           register_count: response.data.register_count,
           player_count: response.data.player_count,
           item_count: response.data.item_count,
@@ -80,7 +83,7 @@ export default function StatsData() {
 
         setOtherStat(otherStats);
 
-        const data = response.data.stats.reverse().map((stat) => {
+        const data = response.data.stats.reverse().map((stat: DailyStat) => {
           return {
             date: new Date(stat.date).toLocaleDateString(undefined, {
               month: "numeric",
@@ -93,7 +96,7 @@ export default function StatsData() {
 
         setData(data);
 
-        const userData = otherStats.user_data.map((stat) => {
+        const userData = otherStats.user_data.map((stat: UserDataPoint) => {
           return {
             date: new Date(stat.date).toLocaleDateString(undefined, {
               month: "numeric",
@@ -124,10 +127,10 @@ export default function StatsData() {
 
   const PlayerCountryTooltip = ({ active, payload }: TooltipProps) => {
     if (active && payload && payload.length) {
-      const { Country, Players } = payload[0].payload;
+      const { Country, Players } = payload[0]?.payload ?? {};
       return (
         <div style={tooltipContainerStyle}>
-          <p style={tooltipTextStyle}>{getCountryName(Country)}</p>
+          <p style={tooltipTextStyle}>{getCountryName(String(Country))}</p>
           <p style={tooltipTextStyle}>Players: {Players}</p>
         </div>
       );
@@ -137,7 +140,7 @@ export default function StatsData() {
 
   const ScoreDistrTooltip = ({ active, payload }: TooltipProps) => {
     if (active && payload && payload.length) {
-      const { score_range, Players } = payload[0].payload;
+      const { score_range, Players } = payload[0]?.payload ?? {};
       return (
         <div style={tooltipContainerStyle}>
           <p style={tooltipTextStyle}>Scores: {score_range}</p>
@@ -150,7 +153,7 @@ export default function StatsData() {
 
   const PlayerTooltip = ({ active, payload }: TooltipProps) => {
     if (active && payload && payload.length) {
-      const { nickname, score } = payload[0].payload;
+      const { nickname, score } = payload[0]?.payload ?? {};
 
       return (
         <div style={tooltipContainerStyle}>
