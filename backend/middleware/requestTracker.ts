@@ -15,7 +15,11 @@ const trackRequests = async (_req, _res, next) => {
   try {
     let requests = await redisCache.get(REQUESTS_KEY);
     if (!requests) requests = 0;
-    await redisCache.set(REQUESTS_KEY, parseInt(String(requests), 10) + 1, 24 * 3600);
+    await redisCache.set(
+      REQUESTS_KEY,
+      parseInt(String(requests), 10) + 1,
+      24 * 3600,
+    );
   } catch (e) {
     console.error("Error incrementing requests", e);
   }
@@ -53,7 +57,8 @@ const saveStats = async () => {
   console.log("Saving to db");
 
   try {
-    const requests = parseInt(String(await redisCache.get(REQUESTS_KEY)), 10) || 0;
+    const requests =
+      parseInt(String(await redisCache.get(REQUESTS_KEY)), 10) || 0;
     const dau = parseInt(String(await redisCache.get(DAU_KEY)), 10) || 0;
 
     // Clear tokens Redis set (unique users)
