@@ -23,6 +23,7 @@
     "noFallthroughCasesInSwitch": true,
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitAny": false,
+    "esModuleInterop": true,
 
     // Recommended Options
     // TODO: Enable strict mode when we have migrated all JS files to TS
