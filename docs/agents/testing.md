@@ -23,6 +23,17 @@ docker exec loldle-api npm test
 scripts/agent/agent-stack.sh test
 ```
 
+## Hygiene tests
+
+Both packages have a test that compiles the source under `--strict --noImplicitAny` and fails on type errors, explicit `any`, and (backend) CommonJS `require`/`module.exports`.
+
+| Package | File | Asserts | Run |
+|---------|------|---------|-----|
+| backend | `tests/unit/tsHygiene.test.ts` | Listed modules (helpers, cache, Prisma client, repositories) exist and are strict-clean ES modules with no `any` | `npm test -- tests/unit/tsHygiene` |
+| frontend | `src/typeHygiene.test.ts` | Runs `tsc --noEmit --strict` and checks per-area files (store, utils, components, views, game components) have no diagnostics or `any`; only `store/hooks.ts` imports `useSelector`/`useDispatch`; switch reducers are gone; `tsconfig.json` has `strict: true` | `npm test -- typeHygiene` |
+
+The module lists in these tests are explicit, so a new file is not covered until it is added there.
+
 ## Writing tests
 
 Use `async`/`await` with supertest, not the `done` callback the existing tests use.
