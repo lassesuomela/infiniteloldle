@@ -124,6 +124,20 @@ describe("strict ES module hygiene", () => {
     },
   );
 
+  it(
+    "champion, item, oldItem and gameTracking repositories are strict-clean ES modules",
+    () => {
+      expect(
+        check([
+          "models/v2/champion.ts",
+          "models/v2/item.ts",
+          "models/v2/oldItem.ts",
+          "models/v2/gameTracking.ts",
+        ]),
+      ).toEqual(clean);
+    },
+  );
+
   it("creates exactly one PrismaClient, in models/v2/prismaClient.ts", () => {
     const constructing: string[] = [];
     for (const fileName of program.getRootFileNames()) {
