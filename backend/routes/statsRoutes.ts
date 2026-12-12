@@ -1,9 +1,8 @@
-const express = require("express");
+import express from "express";
+import * as statsController from "../controllers/statsController";
 
 const router = express.Router();
 
-const statsController = require("../controllers/statsController");
-
 router.get("/stats", statsController.GetAll);
 
-module.exports = router;
+export default router;

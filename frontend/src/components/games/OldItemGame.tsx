@@ -1,8 +1,13 @@
 import axios from "axios";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Select from "react-select";
 import Config from "../../configs/config";
 import { useAppSelector } from "../../store/hooks";
+import type {
+  ItemsResponse,
+  OldItemGuessResponse,
+  OldItemSpriteResponse,
+} from "../../types/api";
 import { Reroll } from "../../utils/reroll";
 import {
   saveFirstTries,
@@ -22,10 +27,13 @@ import {
   SelectTheme,
 } from "./styles/selectStyles";
 
+type GuessOption = { value: string; label: string };
+type OldItemResult = ReturnType<typeof getOldItemGuessHistory>[number];
+
 export default function OldItemGame() {
-  const [validGuesses, setValidGuesses] = useState([]);
-  const [items, setItems] = useState([]);
-  const [guesses, setGuesses] = useState([]);
+  const [validGuesses, setValidGuesses] = useState<GuessOption[]>([]);
+  const [items, setItems] = useState<OldItemResult[]>([]);
+  const [guesses, setGuesses] = useState<string[]>([]);
   const [currentGuess, setGuess] = useState("");
   const [correctGuess, setCorrectGuess] = useState(false);
   const [sprite, setSprite] = useState("");
@@ -60,7 +68,7 @@ export default function OldItemGame() {
 
   const FetchItems = () => {
     axios
-      .get(Config.url + "/oldItems")
+      .get<ItemsResponse>(Config.url + "/oldItems")
       .then((response) => {
         if (response.data.status === "success") {
           const data = response.data.items;
@@ -89,7 +97,7 @@ export default function OldItemGame() {
   };
 
   const ApplyBlur = useCallback(
-    (_guessCount) => {
+    (_guessCount: number) => {
       const spriteImg = document.getElementById("spriteImg");
       if (!spriteImg) return;
 
@@ -115,7 +123,7 @@ export default function OldItemGame() {
 
   const FetchItemImage = () => {
     axios
-      .get(Config.url + "/oldItem", {
+      .get<OldItemSpriteResponse>(Config.url + "/oldItem", {
         headers: { authorization: "Bearer " + localStorage.getItem("token") },
       })
       .then((response) => {
@@ -130,7 +138,7 @@ export default function OldItemGame() {
       });
   };
 
-  const Guess = (e) => {
+  const Guess = (e: FormEvent) => {
     e.preventDefault();
 
     if (!currentGuess) {
@@ -145,7 +153,7 @@ export default function OldItemGame() {
     setGuesses((guesses) => [...guesses, currentGuess]);
 
     axios
-      .post(
+      .post<OldItemGuessResponse>(
         Config.url + "/oldItem",
         { guess: currentGuess },
         {
@@ -160,7 +168,7 @@ export default function OldItemGame() {
         saveTries(1);
 
         const isCorrect = response.data.correctGuess;
-        const itemId = response.data.itemId;
+        const itemId = response.data.itemId ?? "";
         const name = response.data.name;
         const currentGuessCount = response.data.guessCount;
 
@@ -180,7 +188,7 @@ export default function OldItemGame() {
           }
           saveGamesPlayed();
           setCorrectGuess(true);
-          spriteImg.style.filter = "";
+          if (spriteImg) spriteImg.style.filter = "";
           clearOldItemHistory();
         } else {
           ApplyBlur(guesses.length + 1);
@@ -242,7 +250,9 @@ export default function OldItemGame() {
         >
           <Select
             options={validGuesses}
-            onChange={(selectedOption) => setGuess(selectedOption.value)}
+            onChange={(selectedOption) => {
+              if (selectedOption) setGuess(selectedOption.value);
+            }}
             isDisabled={correctGuess}
             placeholder="Type items name"
             filterOption={customFilterOptionItems}
@@ -297,7 +307,7 @@ export default function OldItemGame() {
 
       {correctGuess ? (
         <Victory
-          championKey={items[0]?.id}
+          championKey={items[0]?.id ?? ""}
           champion={currentGuess}
           tries={guessCount}
           isOldItem={true}

@@ -1,11 +1,13 @@
+import type { NextFunction, Request, Response } from "express";
+
 /**
- * Middleware to parse the real IP address of the user when behind Cloudflare.
- * Attaches the real from headers "cf-connecting-ip" that nginx attaches as x-real-ip
- * Bind the IP to req.ip.
+ * Sets req.clientIp from the X-Real-IP header, falling back to req.ip.
+ * Node lowercases header names, so the "X-Real-IP" lookup never matches and req.ip is what gets used.
  */
-const ipParser = (req, _res, next) => {
-  req.clientIp = req.headers["X-Real-IP"] || req.ip;
+const ipParser = (req: Request, _res: Response, next: NextFunction): void => {
+  const realIp = req.headers["X-Real-IP"];
+  req.clientIp = (typeof realIp === "string" ? realIp : undefined) || req.ip;
   next();
 };
 
-module.exports = ipParser;
+export default ipParser;

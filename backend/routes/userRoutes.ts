@@ -1,8 +1,7 @@
-const express = require("express");
+import express from "express";
+import * as userController from "../controllers/userController";
 
 const router = express.Router();
-
-const userController = require("../controllers/userController");
 
 router.get("/user", userController.CheckToken);
 
@@ -16,4 +15,4 @@ router.put("/user/ability", userController.ChangeAbilityGuess);
 
 router.delete("/user", userController.DeleteUser);
 
-module.exports = router;
+export default router;

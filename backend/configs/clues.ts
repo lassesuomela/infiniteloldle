@@ -16,4 +16,4 @@ const clueConfig = {
   },
 };
 
-module.exports = clueConfig;
+export default clueConfig;

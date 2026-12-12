@@ -1,7 +1,8 @@
-require("dotenv").config();
-const Parser = require("ua-parser-js");
+import "dotenv/config";
+import type { NextFunction, Request, Response } from "express";
+import { UAParser } from "ua-parser-js";
 
-const checkRequest = (req, res, next) => {
+const checkRequest = (req: Request, res: Response, next: NextFunction) => {
   if (process.env["NODE_ENV"] === "dev" || process.env["NODE_ENV"] === "test") {
     next();
     return;
@@ -19,11 +20,11 @@ const checkRequest = (req, res, next) => {
     return next();
   }
 
-  const parsedUA = new Parser(ua).getResult();
+  const parsedUA = new UAParser(ua).getResult();
   if (parsedUA.browser.name === undefined) {
     return res.status(444);
   }
   next();
 };
 
-module.exports = { checkRequest };
+export { checkRequest };

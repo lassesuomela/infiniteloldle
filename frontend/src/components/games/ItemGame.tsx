@@ -1,8 +1,13 @@
 import axios from "axios";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Select from "react-select";
 import Config from "../../configs/config";
 import { useAppSelector } from "../../store/hooks";
+import type {
+  ItemGuessResponse,
+  ItemSpriteResponse,
+  ItemsResponse,
+} from "../../types/api";
 import { Reroll } from "../../utils/reroll";
 import {
   saveFirstTries,
@@ -22,11 +27,14 @@ import {
   SelectTheme,
 } from "./styles/selectStyles";
 
+type GuessOption = { value: string; label: string };
+type ItemResult = ReturnType<typeof getItemGuessHistory>[number];
+
 export default function ItemGame() {
-  const [validGuesses, setValidGuesses] = useState([]);
-  const [items, setItems] = useState([]);
-  const [guesses, setGuesses] = useState([]);
-  const [currentGuess, setGuess] = useState(validGuesses[0]);
+  const [validGuesses, setValidGuesses] = useState<GuessOption[]>([]);
+  const [items, setItems] = useState<ItemResult[]>([]);
+  const [guesses, setGuesses] = useState<string[]>([]);
+  const [currentGuess, setGuess] = useState("");
   const [correctGuess, setCorrectGuess] = useState(false);
   const [spriteUrl, setSpriteUrl] = useState("");
   const [guessCount, setGuessCount] = useState(0);
@@ -50,7 +58,7 @@ export default function ItemGame() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ApplyBlur = useCallback(
-    (_guessCount) => {
+    (_guessCount: number) => {
       const spriteImg = document.getElementById("spriteImg");
       if (!spriteImg) return;
 
@@ -84,14 +92,14 @@ export default function ItemGame() {
 
   const FetchItems = () => {
     axios
-      .get(Config.url + "/items")
+      .get<ItemsResponse>(Config.url + "/items")
       .then((response) => {
         if (response.data.status === "success") {
           const data = response.data.items;
           data.sort((a, b) => a.value.localeCompare(b.value));
 
           const guessHistoryNames = new Set(
-            getItemGuessHistory().map((item) =>  item.name),
+            getItemGuessHistory().map((item) => item.name),
           );
 
           const transformedData = data
@@ -110,7 +118,7 @@ export default function ItemGame() {
 
   const FetchItemImage = () => {
     axios
-      .get(Config.url + "/item", {
+      .get<ItemSpriteResponse>(Config.url + "/item", {
         headers: { authorization: "Bearer " + localStorage.getItem("token") },
       })
       .then((response) => {
@@ -126,7 +134,7 @@ export default function ItemGame() {
       });
   };
 
-  const Guess = (e) => {
+  const Guess = (e: FormEvent) => {
     e.preventDefault();
 
     if (!currentGuess) {
@@ -141,7 +149,7 @@ export default function ItemGame() {
     setGuesses((guesses) => [...guesses, currentGuess]);
 
     axios
-      .post(
+      .post<ItemGuessResponse>(
         Config.url + "/item",
         { guess: currentGuess },
         {
@@ -176,7 +184,7 @@ export default function ItemGame() {
           saveGamesPlayed();
           setCorrectGuess(true);
           clearItemHistory();
-          spriteImg.style.filter = "";
+          if (spriteImg) spriteImg.style.filter = "";
         } else {
           ApplyBlur(guesses.length + 1);
         }
@@ -236,7 +244,9 @@ export default function ItemGame() {
         >
           <Select
             options={validGuesses}
-            onChange={(selectedOption) => setGuess(selectedOption.value)}
+            onChange={(selectedOption) => {
+              if (selectedOption) setGuess(selectedOption.value);
+            }}
             isDisabled={correctGuess}
             placeholder="Type items name"
             filterOption={customFilterOptionItems}
@@ -291,7 +301,7 @@ export default function ItemGame() {
 
       {correctGuess ? (
         <Victory
-          championKey={items[0]?.itemId}
+          championKey={String(items[0]?.itemId ?? "")}
           champion={currentGuess}
           tries={guessCount}
           isItem={true}

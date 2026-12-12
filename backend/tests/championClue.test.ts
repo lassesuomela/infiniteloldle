@@ -1,9 +1,10 @@
-const app = require("../app");
-const request = require("supertest");
-const user = require("../models/v2/user");
-const champion = require("../models/v2/champion");
-const redisCache = require("../cache/cache");
-const clueConfig = require("../configs/clues");
+import app from "../app";
+import { defined } from "./helpers/defined";
+import request from "supertest";
+import * as user from "../models/v2/user";
+import * as champion from "../models/v2/champion";
+import redisCache from "../cache/cache";
+import clueConfig from "../configs/clues";
 
 jest.mock("sharp", () => {
   return jest.fn(() => ({
@@ -66,13 +67,17 @@ describe("Testing champion clue functionality", () => {
   });
 
   it("Should increment guess count and return it in response", async () => {
-    const userObj = await user.findByToken(token);
-    const correctChampion = await champion.findById(userObj.currentChampion);
+    const userObj = defined(await user.findByToken(token));
+    const correctChampion = defined(
+      await champion.findById(userObj.currentChampion),
+    );
 
     // Get a different champion to guess wrongly
     const allChampions = await champion.findAllIds();
-    const wrongChampion = await champion.findById(
-      allChampions.find((id) => id !== correctChampion.id),
+    const wrongChampion = defined(
+      await champion.findById(
+        defined(allChampions.find((id) => id !== correctChampion.id)),
+      ),
     );
 
     const body = {
@@ -91,11 +96,15 @@ describe("Testing champion clue functionality", () => {
   });
 
   it(`Should still not return splash clue after ${clueConfig.champion.abilityClueThreshold} guesses but should return ability clue at threshold`, async () => {
-    const userObj = await user.findByToken(token);
-    const correctChampion = await champion.findById(userObj.currentChampion);
+    const userObj = defined(await user.findByToken(token));
+    const correctChampion = defined(
+      await champion.findById(userObj.currentChampion),
+    );
     const allChampions = await champion.findAllIds();
-    const wrongChampion = await champion.findById(
-      allChampions.find((id) => id !== correctChampion.id),
+    const wrongChampion = defined(
+      await champion.findById(
+        defined(allChampions.find((id) => id !== correctChampion.id)),
+      ),
     );
 
     // Make enough wrong guesses to reach ability threshold (total will be abilityClueThreshold)
@@ -126,11 +135,15 @@ describe("Testing champion clue functionality", () => {
   });
 
   it(`Should return splash art clue after ${clueConfig.champion.splashClueThreshold}th guess`, async () => {
-    const userObj = await user.findByToken(token);
-    const correctChampion = await champion.findById(userObj.currentChampion);
+    const userObj = defined(await user.findByToken(token));
+    const correctChampion = defined(
+      await champion.findById(userObj.currentChampion),
+    );
     const allChampions = await champion.findAllIds();
-    const wrongChampion = await champion.findById(
-      allChampions.find((id) => id !== correctChampion.id),
+    const wrongChampion = defined(
+      await champion.findById(
+        defined(allChampions.find((id) => id !== correctChampion.id)),
+      ),
     );
 
     // Make enough more wrong guesses to reach splash threshold
@@ -154,6 +167,19 @@ describe("Testing champion clue functionality", () => {
     expect(res.body.clue.type).toBe("splash_art");
     expect(res.body.clue.data).toBeDefined();
     expect(typeof res.body.clue.data).toBe("string"); // base64 string
+  });
+
+  it("Fetching clue config without a token returns the default clue config.", async () => {
+    const res = await request(app).get("/api/config");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      status: "success",
+      config: { clue: clueConfig },
+    });
+    expect(typeof res.body.config.clue.champion.abilityClueThreshold).toBe(
+      "number",
+    );
   });
 
   it("Should return the same clue on subsequent requests", async () => {

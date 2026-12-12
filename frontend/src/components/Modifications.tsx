@@ -1,13 +1,16 @@
 import { useState } from "react";
 import Modal from "react-bootstrap/Modal";
-import { useDispatch } from "react-redux";
 import { Tooltip } from "react-tooltip";
-import { useAppSelector } from "../store/hooks";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { toggleColorBlind } from "../store/colorBlindSlice";
+import { toggleHideResource as toggleHideResourceAction } from "../store/hideResourceSlice";
+import { toggleMonochrome as toggleMonochromeAction } from "../store/monochromeSlice";
+import { toggleRandomRotate as toggleRandomRotateAction } from "../store/randomRotateSlice";
 
 export default function Modifications() {
   const [isShown, setIsShown] = useState(false);
 
-  /*   const blurMode = useSelector((state) => state.blurModeReducer.blurMode);*/
+  /*   const blurMode = useAppSelector((state) => state.blurModeReducer.blurMode);*/
   const isColorBlindMode = useAppSelector(
     (state) => state.colorBlindReducer.isColorBlindMode,
   );
@@ -20,28 +23,25 @@ export default function Modifications() {
   const randomRotate = useAppSelector(
     (state) => state.randomRotateReducer.randomRotate,
   );
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const toggleColorBlindMode = () => {
-    dispatch({ type: "TOGGLE_COLOR_BLIND" });
+    dispatch(toggleColorBlind());
     localStorage.setItem("isColorBlindMode", String(!isColorBlindMode));
   };
   const toggleHideResource = () => {
-    dispatch({ type: "TOGGLE_HIDE_RESOURCE" });
+    dispatch(toggleHideResourceAction());
     localStorage.setItem("hideResource", String(!hideResource));
   };
-  /* const changeBlurMode = (type) => {
-    dispatch({ type: type });
-    localStorage.setItem(
-      "blurMode",
-      type === "DEFAULT_BLUR" ? "default" : "blocky"
-    );
+  /* const changeBlurMode = (mode: "default" | "blocky") => {
+    dispatch(mode === "default" ? setDefaultBlur() : setBlockyBlur());
+    localStorage.setItem("blurMode", mode);
   }; */
   const toggleMonochrome = () => {
-    dispatch({ type: "TOGGLE_MONOCHROME" });
+    dispatch(toggleMonochromeAction());
     localStorage.setItem("isMonochrome", String(!isMonochrome));
   };
   const toggleRandomRotate = () => {
-    dispatch({ type: "TOGGLE_RANDOM_ROTATE" });
+    dispatch(toggleRandomRotateAction());
     localStorage.setItem("randomRotate", String(!randomRotate));
   };
 
@@ -54,8 +54,8 @@ export default function Modifications() {
         data-tooltip-content="Modifications"
       >
         <span className="material-symbols-outlined">build</span>
-        <Tooltip id="modifications-tooltip" />
       </button>
+      <Tooltip id="modifications-tooltip" />
 
       <Modal
         show={isShown}
@@ -84,7 +84,7 @@ export default function Modifications() {
                   ? "btn btn-dark"
                   : "btn btn-outline-dark"
                   }
-                  onClick={() => changeBlurMode("DEFAULT_BLUR")}
+                  onClick={() => changeBlurMode("default")}
                   data-tooltip-id="blur-tooltip"
                   data-tooltip-content="Change blur mode of splash art, item and legacy item to be default"
                   >
@@ -97,7 +97,7 @@ export default function Modifications() {
                     ? "btn btn-dark"
                     : "btn btn-outline-dark"
                     }
-                    onClick={() => changeBlurMode("BLOCKY_BLUR")}
+                    onClick={() => changeBlurMode("blocky")}
                     data-tooltip-id="blur-tooltip"
                     data-tooltip-content="Change blur mode of splash art, item and legacy item to be pixelated"
                     >
@@ -117,8 +117,8 @@ export default function Modifications() {
                     data-tooltip-content="Splash art, item and legacy item games icons are black and white"
                   >
                     Monochrome
-                    <Tooltip id="monochrome-tooltip" />
                   </button>
+                  <Tooltip id="monochrome-tooltip" />
                   <button
                     className={
                       randomRotate ? "btn btn-dark" : "btn btn-outline-dark"
@@ -128,8 +128,8 @@ export default function Modifications() {
                     data-tooltip-content="Splash art, item and legacy item games icons are rotated"
                   >
                     Rotate
-                    <Tooltip id="rotate-tooltip" />
                   </button>
+                  <Tooltip id="rotate-tooltip" />
                   <button
                     className={
                       hideResource ? "btn btn-dark" : "btn btn-outline-dark"
@@ -139,8 +139,8 @@ export default function Modifications() {
                     data-tooltip-content="Champions game resource is limited to mana or manaless"
                   >
                     Simplify resource
-                    <Tooltip id="resource-tooltip" />
                   </button>
+                  <Tooltip id="resource-tooltip" />
                 </div>
                 <div className="pt-2 pb-3">
                   <h5>Colorblind mode</h5>
@@ -153,8 +153,8 @@ export default function Modifications() {
                     data-tooltip-content="Toggle colorblind mode to help differientiate colors"
                   >
                     {isColorBlindMode ? "On" : "Off"}
-                    <Tooltip id="cb-tooltip" />
                   </button>
+                  <Tooltip id="cb-tooltip" />
                 </div>
               </div>
             </div>

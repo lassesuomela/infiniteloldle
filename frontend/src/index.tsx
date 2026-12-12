@@ -7,9 +7,11 @@ import NewUser from "./utils/NewUser";
 
 NewUser();
 
-const root = ReactDOM.createRoot(
-  (globalThis as any).document.getElementById("root"),
-);
+const rootElement = document.getElementById("root");
+if (!rootElement) {
+  throw new Error("#root not found");
+}
+const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
     <BrowserRouter>

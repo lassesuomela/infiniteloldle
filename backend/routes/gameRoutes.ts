@@ -1,14 +1,13 @@
-const express = require("express");
+import express from "express";
+import * as championController from "../controllers/championController";
+import * as itemController from "../controllers/itemController";
+import * as oldItemController from "../controllers/oldItemController";
 
 const router = express.Router();
-
-const championController = require("../controllers/championController");
-const itemController = require("../controllers/itemController");
-const oldItemController = require("../controllers/oldItemController");
 
 router.get("/champions", championController.GetAllChampions);
 router.get("/items", itemController.GetAllItems);
 router.get("/oldItems", oldItemController.GetAllItems);
 router.get("/config", championController.GetClueConfig);
 
-module.exports = router;
+export default router;

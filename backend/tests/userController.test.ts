@@ -1,6 +1,7 @@
-const app = require("../app");
-const request = require("supertest");
-const user = require("../models/v2/user");
+import app from "../app";
+import { defined } from "./helpers/defined";
+import request from "supertest";
+import * as user from "../models/v2/user";
 
 describe("Testing userController routes", () => {
   let token = "";
@@ -128,7 +129,7 @@ describe("Testing userController routes", () => {
   });
 
   it("Change champion guess", async () => {
-    const userData = await user.findByToken(token);
+    const userData = defined(await user.findByToken(token));
     const res = await request(app)
       .put("/api/user/champion")
       .set("Authorization", "Bearer " + token);
@@ -136,12 +137,12 @@ describe("Testing userController routes", () => {
     expect(res.body.status).toBe("success");
     expect(res.body.message).toMatch(/Changed guess to champion game/);
 
-    const newUserData = await user.findByToken(token);
+    const newUserData = defined(await user.findByToken(token));
     expect(newUserData.currentChampion).not.toEqual(userData.currentChampion);
   });
 
   it("Change champion splash guess", async () => {
-    const userData = await user.findByToken(token);
+    const userData = defined(await user.findByToken(token));
 
     const res = await request(app)
       .put("/api/user/splash")
@@ -150,14 +151,14 @@ describe("Testing userController routes", () => {
     expect(res.body.status).toBe("success");
     expect(res.body.message).toMatch(/Changed splash guess/);
 
-    const newUserData = await user.findByToken(token);
+    const newUserData = defined(await user.findByToken(token));
     expect(newUserData.currentSplashSkinId).not.toEqual(
-      userData.currentSplashSkinId
+      userData.currentSplashSkinId,
     );
   });
 
   it("Change champion item guess", async () => {
-    const userData = await user.findByToken(token);
+    const userData = defined(await user.findByToken(token));
 
     const res = await request(app)
       .put("/api/user/item")
@@ -166,12 +167,12 @@ describe("Testing userController routes", () => {
     expect(res.body.status).toBe("success");
     expect(res.body.message).toMatch(/Changed item guess/);
 
-    const newUserData = await user.findByToken(token);
+    const newUserData = defined(await user.findByToken(token));
     expect(newUserData.currentItemId).not.toEqual(userData.currentItemId);
   });
 
   it("Change old item guess", async () => {
-    const userData = await user.findByToken(token);
+    const userData = defined(await user.findByToken(token));
 
     const res = await request(app)
       .put("/api/user/oldItem")
@@ -180,12 +181,12 @@ describe("Testing userController routes", () => {
     expect(res.body.status).toBe("success");
     expect(res.body.message).toMatch(/Changed old item guess/);
 
-    const newUserData = await user.findByToken(token);
+    const newUserData = defined(await user.findByToken(token));
     expect(newUserData.currentOldItemId).not.toEqual(userData.currentOldItemId);
   });
 
   it("Change ability guess", async () => {
-    const userData = await user.findByToken(token);
+    const userData = defined(await user.findByToken(token));
 
     const res = await request(app)
       .put("/api/user/ability")
@@ -194,7 +195,7 @@ describe("Testing userController routes", () => {
     expect(res.body.status).toBe("success");
     expect(res.body.message).toMatch(/Changed ability guess/);
 
-    const newUserData = await user.findByToken(token);
+    const newUserData = defined(await user.findByToken(token));
     expect(newUserData.currentAbilityId).not.toEqual(userData.currentAbilityId);
   });
 

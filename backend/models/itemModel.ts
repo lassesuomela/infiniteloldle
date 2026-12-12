@@ -1,25 +1,16 @@
-const db = require("../configs/db");
+import type { QueryCallback } from "../configs/db";
+import db from "../configs/db";
 
-const item = {
-  getAllIds: (cb) => {
-    db.query("SELECT itemId FROM items", cb);
-  },
-  getAllNames: (cb) => {
-    db.query("SELECT name FROM items", cb);
-  },
-  getItemByToken: (token, cb) => {
-    db.query(
-      "SELECT itemId, name FROM items JOIN users ON items.itemId = users.currentItemId WHERE users.token = ?",
-      [token],
-      cb
-    );
-  },
-  getIdByName: (name, cb) => {
-    db.query("SELECT itemId FROM items WHERE name = ?", [name], cb);
-  },
-  getNameById: (id, cb) => {
-    db.query("SELECT name FROM items WHERE itemId = ?", [id], cb);
-  },
+export const getAllIds = (cb: QueryCallback) => {
+  db.query("SELECT itemId FROM items", cb);
 };
-
-module.exports = item;
+export const getAllNames = (cb: QueryCallback) => {
+  db.query("SELECT name FROM items", cb);
+};
+export const getItemByToken = (token: string, cb: QueryCallback) => {
+  db.query(
+    "SELECT itemId, name FROM items JOIN users ON items.itemId = users.currentItemId WHERE users.token = ?",
+    [token],
+    cb,
+  );
+};

@@ -1,7 +1,8 @@
-const app = require("../app");
-const request = require("supertest");
-const user = require("../models/v2/user");
-const champion = require("../models/v2/champion");
+import app from "../app";
+import { defined } from "./helpers/defined";
+import request from "supertest";
+import * as user from "../models/v2/user";
+import * as champion from "../models/v2/champion";
 
 describe("Testing guessing champs correctly and prestige", () => {
   let token = "";
@@ -23,8 +24,8 @@ describe("Testing guessing champs correctly and prestige", () => {
       });
   });
 
-  let score,
-    prestige = 0;
+  let score = 0;
+  let prestige = 0;
 
   it("Get user data", (done) => {
     request(app)
@@ -41,19 +42,19 @@ describe("Testing guessing champs correctly and prestige", () => {
   it("Guessing champion correctly.", async () => {
     const championIds = await champion.findAllIds();
 
-    const guessId = championIds.shift();
+    const guessId = defined(championIds.shift());
     const guessedIds = championIds;
 
-    const championData = await champion.findById(guessId);
+    const championData = defined(await champion.findById(guessId));
     const guess = championData.name;
 
-    const userObj = await user.findByToken(token);
+    const userObj = defined(await user.findByToken(token));
 
     await user.addSolvedChampions(
       guessedIds.map((championId) => ({
         userId: userObj.id,
         championId,
-      }))
+      })),
     );
 
     await user.updateById(userObj.id, { currentChampion: guessId });

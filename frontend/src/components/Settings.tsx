@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { CopyToClipboard } from "react-copy-to-clipboard";
 import { Tooltip } from "react-tooltip";
@@ -19,7 +19,7 @@ export default function Settings() {
   const [newNickname, setNewNickname] = useState("");
   const [newToken, setNewToken] = useState("");
   const [isCopied, setIsCopied] = useState(false);
-  const [isValidToken, setIsValidToken] = useState(null);
+  const [isValidToken, setIsValidToken] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (localStorage.getItem("userDeleted") && !localStorage.getItem("token")) {
@@ -34,7 +34,7 @@ export default function Settings() {
     setIsShown(!isShown);
   };
 
-  const ChangeNickname = (e) => {
+  const ChangeNickname = (e: FormEvent) => {
     e.preventDefault();
 
     if (!newNickname) {
@@ -149,8 +149,8 @@ export default function Settings() {
         data-tooltip-content="Settings"
       >
         <span className="material-symbols-outlined">settings</span>
-        <Tooltip id="settings-tooltip" />
       </button>
+      <Tooltip id="settings-tooltip" />
 
       <Modal
         show={isShown}
@@ -258,7 +258,7 @@ export default function Settings() {
                       {exportMode ? (
                         <>
                           <p>Copy token</p>
-                          <CopyToClipboard text={localStorage.getItem("token")}>
+                          <CopyToClipboard text={localStorage.getItem("token") ?? ""}>
                             <button
                               className="btn btn-dark"
                               onClick={() => setIsCopied(true)}

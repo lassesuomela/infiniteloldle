@@ -1,7 +1,8 @@
-const app = require("../app");
-const request = require("supertest");
-const item = require("../models/v2/item");
-const user = require("../models/v2/user");
+import app from "../app";
+import { defined } from "./helpers/defined";
+import request from "supertest";
+import * as item from "../models/v2/item";
+import * as user from "../models/v2/user";
 
 describe("Testing guessing item correctly and prestige", () => {
   let token = "";
@@ -24,8 +25,8 @@ describe("Testing guessing item correctly and prestige", () => {
       });
   });
 
-  let score,
-    prestige = 0;
+  let score = 0;
+  let prestige = 0;
 
   it("Get user data", (done) => {
     request(app)
@@ -44,21 +45,21 @@ describe("Testing guessing item correctly and prestige", () => {
     const items = await item.findAllItemIds();
 
     const idList = items;
-    const guessId = idList.shift();
+    const guessId = defined(idList.shift());
     const guessedIds = idList;
 
     // Get item name by id
-    const result = await item.findByItemId(guessId);
+    const result = defined(await item.findByItemId(guessId));
     const guess = result.name;
 
     // Get user from token using the new user model
-    const userObj = await user.findByToken(token);
+    const userObj = defined(await user.findByToken(token));
 
     await user.addSolvedItems(
       guessedIds.map((itemId) => ({
         userId: userObj.id,
         itemId,
-      }))
+      })),
     );
 
     // Set currentItemId to the missing one using the new user model

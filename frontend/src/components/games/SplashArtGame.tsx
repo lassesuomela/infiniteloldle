@@ -1,8 +1,18 @@
 import axios from "axios";
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type FormEvent,
+} from "react";
 import { LazyLoadImage } from "react-lazy-load-image-component";
-import { useSelector } from "react-redux";
 import Select from "react-select";
+import { useAppSelector } from "../../store/hooks";
+import type {
+  ChampionsResponse,
+  SplashGuessResponse,
+  SplashSpriteResponse,
+} from "../../types/api";
 import Config from "../../configs/config";
 import { Reroll } from "../../utils/reroll";
 import {
@@ -15,6 +25,8 @@ import {
   clearSkinHistory,
   getSkinGuessHistory,
 } from "../history";
+import type { ChampionResult } from "../history";
+import { type ChampionOption, toChampionOptions } from "./championOptions";
 import ChampionImg from "./components/ChampionImg";
 import ClueBox from "./components/ClueBox";
 import Victory from "./components/Victory";
@@ -24,33 +36,27 @@ import {
   SelectTheme,
 } from "./styles/selectStyles";
 
-type SplashArtGameState = {
-  colorBlindReducer: { isColorBlindMode: boolean };
-  monochromeReducer: { isMonochrome: boolean };
-  randomRotateReducer: { randomRotate: boolean };
-};
-
 export default function SplashArtGame() {
-  const [validGuesses, setValidGuesses] = useState([]);
-  const [champions, setChampions] = useState([]);
-  const [guesses, setGuesses] = useState([]);
-  const [currentGuess, setGuess] = useState(validGuesses[0]);
+  const [validGuesses, setValidGuesses] = useState<ChampionOption[]>([]);
+  const [champions, setChampions] = useState<ChampionResult[]>([]);
+  const [guesses, setGuesses] = useState<string[]>([]);
+  const [currentGuess, setGuess] = useState("");
   const [correctGuess, setCorrectGuess] = useState(false);
   const [sprite, setSprite] = useState("");
   const [title, setTitle] = useState("");
   const [guessCount, setGuessCount] = useState(0);
   const [clueBoxKey, setClueBoxKey] = useState(0);
 
-  const isColorBlindMode = useSelector(
-    (state: SplashArtGameState) => state.colorBlindReducer.isColorBlindMode,
+  const isColorBlindMode = useAppSelector(
+    (state) => state.colorBlindReducer.isColorBlindMode,
   );
 
-  const isMonochrome = useSelector(
-    (state: SplashArtGameState) => state.monochromeReducer.isMonochrome,
+  const isMonochrome = useAppSelector(
+    (state) => state.monochromeReducer.isMonochrome,
   );
 
-  const randomRotate = useSelector(
-    (state: SplashArtGameState) => state.randomRotateReducer.randomRotate,
+  const randomRotate = useAppSelector(
+    (state) => state.randomRotateReducer.randomRotate,
   );
 
   useEffect(() => {
@@ -71,24 +77,15 @@ export default function SplashArtGame() {
 
   const FetchChampions = () => {
     axios
-      .get(Config.url + "/champions")
+      .get<ChampionsResponse>(Config.url + "/champions")
       .then((response) => {
         if (response.data.status === "success") {
-          const data = response.data.champions;
-          data.sort((a, b) => a.value.localeCompare(b.value));
-
-          const guessChampionKeys = new Set(
-            getSkinGuessHistory().map((champ) => champ.key),
+          setValidGuesses(
+            toChampionOptions(
+              response.data.champions,
+              getSkinGuessHistory().map((champ) => champ.key),
+            ),
           );
-
-          const transformedData = data
-            .filter((champion) => !guessChampionKeys.has(champion.value))
-            .map((champion) => ({
-              value: champion.value,
-              label: champion.value,
-              image: champion.image,
-            }));
-          setValidGuesses(transformedData);
         }
       })
       .catch((error) => {
@@ -98,7 +95,7 @@ export default function SplashArtGame() {
 
   const FetchSplashArt = () => {
     axios
-      .get(Config.url + "/splash", {
+      .get<SplashSpriteResponse>(Config.url + "/splash", {
         headers: { authorization: "Bearer " + localStorage.getItem("token") },
       })
       .then((response) => {
@@ -113,7 +110,7 @@ export default function SplashArtGame() {
       });
   };
 
-  const Guess = (e) => {
+  const Guess = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!currentGuess) {
@@ -128,7 +125,7 @@ export default function SplashArtGame() {
     setGuesses((guesses) => [...guesses, currentGuess]);
 
     axios
-      .post(
+      .post<SplashGuessResponse>(
         Config.url + "/splash",
         { guess: currentGuess },
         {
@@ -142,14 +139,10 @@ export default function SplashArtGame() {
         saveTries(1);
 
         const isCorrect = response.data.correctGuess;
-        const key = response.data.championKey;
+        const key = response.data.championKey ?? "";
 
-        const name = response.data.name;
-        const currentGuessCount = response.data.guessCount;
-
-        if (currentGuessCount !== undefined) {
-          setGuessCount(currentGuessCount);
-        }
+        const name = response.data.name ?? "";
+        setGuessCount(response.data.guessCount);
         // Use object instead of tuple
         setChampions((champions) => [{ key, isCorrect, name }, ...champions]);
         addToSkinGuessHistory({ key, isCorrect, name });
@@ -163,9 +156,9 @@ export default function SplashArtGame() {
           saveGamesPlayed();
           setCorrectGuess(true);
           clearSkinHistory();
-          setTitle(response.data.title);
+          setTitle(response.data.title ?? "");
 
-          spriteImg.style.filter = "";
+          if (spriteImg) spriteImg.style.filter = "";
         } else {
           ApplyBlur(guesses.length + 1);
         }
@@ -177,7 +170,7 @@ export default function SplashArtGame() {
   };
 
   const ApplyBlur = useCallback(
-    (guessCount) => {
+    (guessCount: number) => {
       const spriteImg = document.getElementById("spriteImg");
       if (!spriteImg) return;
 
@@ -249,10 +242,12 @@ export default function SplashArtGame() {
           onSubmit={Guess}
           id="guess-form"
         >
-          <Select
+          <Select<ChampionOption>
             className="select"
             options={validGuesses}
-            onChange={(selectedOption) => setGuess(selectedOption.value)}
+            onChange={(selectedOption) => {
+              if (selectedOption) setGuess(selectedOption.value);
+            }}
             isDisabled={correctGuess}
             styles={SelectStyles}
             placeholder="Type champions name"
@@ -325,7 +320,7 @@ export default function SplashArtGame() {
 
       {correctGuess ? (
         <Victory
-          championKey={champions[0].key}
+          championKey={champions[0]?.key ?? ""}
           champion={currentGuess}
           tries={guessCount}
           title={title}

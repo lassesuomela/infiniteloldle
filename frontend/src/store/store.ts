@@ -1,18 +1,21 @@
 import { configureStore } from "@reduxjs/toolkit";
-import colorBlindReducer from "./colorBlindReducer";
-import blurModeReducer from "./blurModeReducer";
-import hideResourceReducer from "./hideResourceReducer";
-import monochromeReducer from "./monochromeReducer";
-import randomRotateReducer from "./randomRotateReducer";
-import { combineReducers } from "redux";
+import blurModeReducer from "./blurModeSlice";
+import colorBlindReducer from "./colorBlindSlice";
+import hideResourceReducer from "./hideResourceSlice";
+import monochromeReducer from "./monochromeSlice";
+import randomRotateReducer from "./randomRotateSlice";
 
-const reducer = combineReducers({
-  colorBlindReducer,
-  blurModeReducer,
-  hideResourceReducer,
-  monochromeReducer,
-  randomRotateReducer,
+const store = configureStore({
+  reducer: {
+    colorBlindReducer,
+    blurModeReducer,
+    hideResourceReducer,
+    monochromeReducer,
+    randomRotateReducer,
+  },
 });
-const store = configureStore({ reducer });
+
+export type RootState = ReturnType<typeof store.getState>;
+export type AppDispatch = typeof store.dispatch;
 
 export default store;

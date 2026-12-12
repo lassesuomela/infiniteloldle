@@ -1,3 +1,5 @@
+import type { ChampionComparison } from "../types/api";
+
 type ChampionResult = {
   key: string;
   isCorrect: boolean;
@@ -18,17 +20,6 @@ type ChampionInfo = {
   releaseYear: string;
   genre: string;
   damageType: string;
-};
-
-type ChampionComparison = {
-  sameResource: boolean;
-  sameGender: boolean;
-  sameReleaseYear: string;
-  samePosition: boolean;
-  sameRangeType: boolean;
-  sameRegion: boolean;
-  sameGenre: boolean;
-  sameDamageType: boolean;
 };
 
 type ChampionComparisonResult = [ChampionInfo, ChampionComparison];
@@ -79,25 +70,24 @@ const getAbilityGuessHistory = (): AbilityGuessHistory => {
   return history ? history : [];
 };
 
-const addToChampionGuessHistory = (guess) => {
+const addToChampionGuessHistory = (guess: ChampionComparisonResult) => {
   const history = getChampionGuessHistory();
-  history.push(guess);
-  setLocalStorage("championGuessHistory", history);
+  setLocalStorage("championGuessHistory", [...history, guess]);
 };
 
-const addToSkinGuessHistory = (guess) => {
+const addToSkinGuessHistory = (guess: ChampionResult) => {
   const history = getSkinGuessHistory();
   history.push(guess);
   setLocalStorage("skinGuessHistory", history);
 };
 
-const addToItemGuessHistory = (guess) => {
+const addToItemGuessHistory = (guess: ItemResult) => {
   const history = getItemGuessHistory();
   history.push(guess);
   setLocalStorage("itemGuessHistory", history);
 };
 
-const addToOldItemGuessHistory = (guess) => {
+const addToOldItemGuessHistory = (guess: OldItemResult) => {
   const history = getOldItemGuessHistory();
   history.push(guess);
   setLocalStorage("oldItemGuessHistory", history);
@@ -119,7 +109,7 @@ const clearSkinHistory = () => {
   setLocalStorage("skinGuessHistory", []);
 };
 
-const addToAbilityGuessHistory = (guess) => {
+const addToAbilityGuessHistory = (guess: ChampionResult) => {
   const history = getAbilityGuessHistory();
   history.push(guess);
   setLocalStorage("abilityGuessHistory", history);
@@ -127,6 +117,16 @@ const addToAbilityGuessHistory = (guess) => {
 
 const clearAbilityHistory = () => {
   setLocalStorage("abilityGuessHistory", []);
+};
+
+export type {
+  ChampionResult,
+  ChampionInfo,
+  ChampionComparison,
+  ChampionComparisonResult,
+  ChampionGuessHistory,
+  ItemResult,
+  OldItemResult,
 };
 
 export {

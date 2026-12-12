@@ -1,24 +1,49 @@
-const oldItemModel = require("../models/oldItemModel");
-const cache = require("../middleware/cache");
-const redisCache = require("../cache/cache");
-const { GuessCountKeys } = require("../helpers/redisKeys");
-const fs = require("fs");
-const path = require("path");
-const oldItemV2 = require("../models/v2/oldItem");
-const userV2 = require("../models/v2/user");
-const gameTracking = require("../models/v2/gameTracking");
+import type { Request, Response } from "express";
+import * as oldItemModel from "../models/oldItemModel";
+import * as cache from "../middleware/cache";
+import redisCache from "../cache/cache";
+import { GuessCountKeys } from "../helpers/redisKeys";
+import fs from "fs";
+import path from "path";
+import * as oldItemV2 from "../models/v2/oldItem";
+import * as userV2 from "../models/v2/user";
+import * as gameTracking from "../models/v2/gameTracking";
+import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
 
-const GuessItem = async (req, res) => {
+type GuessItemRequestBody = { guess?: string } | undefined;
+type GuessItemBody =
+  | ApiErrorBody
+  | ApiSuccessBody<{
+      correctGuess: boolean;
+      itemId: string | null;
+      name: string;
+      guessCount: number;
+    }>;
+type ItemSpriteBody = ApiErrorBody | ApiSuccessBody<{ result: unknown }>;
+type AllItemsBody =
+  | { status: "error"; error: unknown }
+  | ApiSuccessBody<{ items: { value: string }[] }>;
+
+const GuessItem = async (
+  req: Request<object, GuessItemBody, GuessItemRequestBody>,
+  res: Response<GuessItemBody>,
+): Promise<Response | void> => {
   try {
-    const { guess } = req.body;
+    const { guess } = req.body ?? {};
     if (!guess) {
       return res.json({ status: "error", message: "Guess is required" });
     }
 
     const token = req.token;
+    if (!token) {
+      return res.json({ status: "error", message: "Token is invalid" });
+    }
     const user = await userV2.findByToken(token);
     if (!user) {
       return res.json({ status: "error", message: "Token is invalid" });
+    }
+    if (user.currentOldItemId === null) {
+      throw new Error("User has no current item");
     }
 
     const correctOldItem = await oldItemV2.findById(user.currentOldItemId);
@@ -86,6 +111,9 @@ const GuessItem = async (req, res) => {
     const unsolvedIds = allIds.filter((id) => !solvedItems.includes(id));
     const newOldItemId =
       unsolvedIds[Math.floor(Math.random() * unsolvedIds.length)];
+    if (newOldItemId === undefined) {
+      throw new Error("No unsolved items available");
+    }
     await userV2.updateById(user.id, {
       currentOldItemId: newOldItemId,
       prestige,
@@ -114,23 +142,33 @@ const GuessItem = async (req, res) => {
   }
 };
 
-const GetItemSprite = (req, res) => {
+const GetItemSprite = (
+  req: Request,
+  res: Response<ItemSpriteBody>,
+): Response | void => {
   const token = req.token;
+  if (!token) {
+    return res.json({
+      status: "error",
+      message: "Item was not found for that token",
+    });
+  }
 
-  oldItemModel.getItemByToken(token, (err, result) => {
+  oldItemModel.getItemByToken(token, (err, result): Response | void => {
     if (err) {
       console.log(err);
       return res.json({ status: "error", message: "Error on fetching item" });
     }
 
-    if (result.length === 0) {
+    const row = result[0];
+    if (!row) {
       return res.json({
         status: "error",
         message: "Item was not found for that token",
       });
     }
 
-    const imageName = result[0]["old_item_key"] + ".webp";
+    const imageName = row["old_item_key"] + ".webp";
 
     if (cache.checkCache(imageName)) {
       const data = cache.getCache(imageName);
@@ -143,7 +181,7 @@ const GetItemSprite = (req, res) => {
 
     const imagePath = path.join(__dirname, "../old_items", imageName);
 
-    fs.readFile(imagePath, (err, data) => {
+    fs.readFile(imagePath, (err, data): Response | void => {
       if (err) {
         console.log(`FATAL: Image is missing for: ${imageName}`);
         return res.status(404).json({
@@ -166,24 +204,30 @@ const GetItemSprite = (req, res) => {
   });
 };
 
-const GetAllItems = (req, res) => {
+const GetAllItems = (
+  req: Request,
+  res: Response<AllItemsBody>,
+): Response | void => {
   const key = req.path;
   if (cache.checkCache(key)) {
     res.set("X-CACHE", "HIT");
-    res.set("X-CACHE-REMAINING", new Date(cache.getTtl(key)).toISOString());
-    return res.json(cache.getCache(key));
+    res.set(
+      "X-CACHE-REMAINING",
+      new Date(cache.getTtl(key) ?? 0).toISOString(),
+    );
+    return res.json(cache.getCache(key) as AllItemsBody);
   }
-  oldItemModel.getAllNames((err, result) => {
+  oldItemModel.getAllNames((err, result): Response | void => {
     if (err) {
       return res.json({ status: "error", error: err });
     }
 
-    const items = [];
+    const items: { value: string }[] = [];
     result.forEach((item) => {
       items.push({ value: item["name"] });
     });
 
-    const response = { status: "success", items: items };
+    const response: AllItemsBody = { status: "success", items: items };
     cache.saveCache(key, response);
     cache.changeTTL(key, 3600 * 6);
 
@@ -191,8 +235,4 @@ const GetAllItems = (req, res) => {
   });
 };
 
-module.exports = {
-  GuessItem,
-  GetItemSprite,
-  GetAllItems,
-};
+export { GuessItem, GetItemSprite, GetAllItems };

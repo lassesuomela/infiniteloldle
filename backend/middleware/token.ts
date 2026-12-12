@@ -1,26 +1,31 @@
-const token = (req, res, next) => {
-  let authorization = req.headers.authorization;
+import type { NextFunction, Request, Response } from "express";
 
-  if (!authorization) {
-    return res.json({
+const token = (req: Request, res: Response, next: NextFunction): void => {
+  const header = req.headers.authorization;
+
+  if (!header) {
+    res.json({
       status: "error",
       message: "No authorization header found",
     });
+    return;
   }
 
-  if (authorization.split(" ").length !== 2) {
-    return res.json({
+  if (header.split(" ").length !== 2) {
+    res.json({
       status: "error",
       message: "Malformed authorization header",
     });
+    return;
   }
-  authorization = authorization.split(" ")[1];
-  if (!authorization || authorization === null || authorization.length < 10) {
-    return res.json({ status: "error", message: "Token is required" });
+  const authorization = header.split(" ")[1];
+  if (!authorization || authorization.length < 10) {
+    res.json({ status: "error", message: "Token is required" });
+    return;
   }
 
   req.token = authorization;
   next();
 };
 
-module.exports = token;
+export default token;

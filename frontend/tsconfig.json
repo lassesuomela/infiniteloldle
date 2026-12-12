@@ -22,21 +22,15 @@
     // "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noPropertyAccessFromIndexSignature": true,
-    "noImplicitAny": false,
 
     // Recommended Options
-    // TODO: Enable strict mode when we have migrated all JS files to TS
-    "strict": false,
+    "strict": true,
     "jsx": "react-jsx",
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
-    "skipLibCheck": true,
-
-    // TODO: Remove these when we have migrated all JS files to TS
-    "allowJs": true,
-    "checkJs": false
+    "skipLibCheck": true
   },
   "include": ["src"]
 }

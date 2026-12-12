@@ -23,6 +23,10 @@ docker exec loldle-api npm test
 scripts/agent/agent-stack.sh test
 ```
 
+## Type checking
+
+Backend tests are part of `tsconfig.json`, so `npm run typecheck` checks them with the same strict settings as the source. `npm run build` compiles with `tsconfig.build.json`, which excludes `tests/`. ts-jest only transpiles, so a type error never fails `npm test`; only typecheck catches it.
+
 ## Writing tests
 
-Use `async`/`await` with supertest, not the `done` callback the existing tests use.
+Use `async`/`await` with supertest, not the `done` callback the existing tests use. Import modules with `import`, not `require`, so they're typed. Wrap repository lookups the test relies on in `defined()` from `tests/helpers/defined.ts` instead of using `!`.

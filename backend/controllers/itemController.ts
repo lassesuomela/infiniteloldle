@@ -1,23 +1,48 @@
-const item = require("../models/itemModel");
-const cache = require("../middleware/cache");
-const redisCache = require("../cache/cache");
-const { GuessCountKeys } = require("../helpers/redisKeys");
-const itemV2 = require("../models/v2/item");
-const userV2 = require("../models/v2/user");
-const gameTracking = require("../models/v2/gameTracking");
+import type { Request, Response } from "express";
+import * as item from "../models/itemModel";
+import * as cache from "../middleware/cache";
+import redisCache from "../cache/cache";
+import { GuessCountKeys } from "../helpers/redisKeys";
+import * as itemV2 from "../models/v2/item";
+import * as userV2 from "../models/v2/user";
+import * as gameTracking from "../models/v2/gameTracking";
+import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
 
-const GuessItem = async (req, res) => {
+type GuessItemRequestBody = { guess?: string } | undefined;
+type GuessItemBody =
+  | ApiErrorBody
+  | ApiSuccessBody<{
+      correctGuess: boolean;
+      itemId: number;
+      name: string;
+      guessCount: number;
+    }>;
+type ItemSpriteBody = ApiErrorBody | ApiSuccessBody<{ result: unknown }>;
+type AllItemsBody =
+  | { status: "error"; error: unknown }
+  | ApiSuccessBody<{ items: { value: string }[] }>;
+
+const GuessItem = async (
+  req: Request<object, GuessItemBody, GuessItemRequestBody>,
+  res: Response<GuessItemBody>,
+): Promise<Response | void> => {
   try {
-    const { guess } = req.body;
+    const { guess } = req.body ?? {};
 
     if (!guess) {
       return res.json({ status: "error", message: "Guess is required" });
     }
 
     const token = req.token;
+    if (!token) {
+      return res.json({ status: "error", message: "Token is invalid" });
+    }
     const user = await userV2.findByToken(token);
     if (!user) {
       return res.json({ status: "error", message: "Token is invalid" });
+    }
+    if (user.currentItemId === null) {
+      throw new Error("User has no current item");
     }
 
     const correctItem = await itemV2.findByItemId(user.currentItemId);
@@ -86,6 +111,9 @@ const GuessItem = async (req, res) => {
     const unsolvedIds = allIds.filter((id) => !solvedItems.includes(id));
     const newItemId =
       unsolvedIds[Math.floor(Math.random() * unsolvedIds.length)];
+    if (newItemId === undefined) {
+      throw new Error("No unsolved items available");
+    }
     await userV2.updateById(user.id, {
       currentItemId: newItemId,
       prestige,
@@ -114,43 +142,56 @@ const GuessItem = async (req, res) => {
   }
 };
 
-const GetItemSprite = (req, res) => {
+const GetItemSprite = (
+  req: Request,
+  res: Response<ItemSpriteBody>,
+): Response | void => {
   const token = req.token;
+  if (!token) {
+    return res.json({
+      status: "error",
+      message: "Item was not found for that token",
+    });
+  }
 
-  item.getItemByToken(token, (err, result) => {
+  item.getItemByToken(token, (err, result): Response | void => {
     if (err) {
       console.log(err);
       return res.json({ status: "error", message: "Error on fetching item" });
     }
 
-    if (result.length === 0) {
+    const row = result[0];
+    if (!row) {
       return res.json({
         status: "error",
         message: "Item was not found for that token",
       });
     }
 
-    res.json({ status: "success", result: result[0]["itemId"] });
+    res.json({ status: "success", result: row["itemId"] });
   });
 };
 
-const GetAllItems = (req, res) => {
+const GetAllItems = (
+  req: Request,
+  res: Response<AllItemsBody>,
+): Response | void => {
   const key = req.path;
   if (cache.checkCache(key)) {
     res.set("X-CACHE", "HIT");
-    return res.json(cache.getCache(key));
+    return res.json(cache.getCache(key) as AllItemsBody);
   }
-  item.getAllNames((err, result) => {
+  item.getAllNames((err, result): Response | void => {
     if (err) {
       return res.json({ status: "error", error: err });
     }
 
-    const items = [];
+    const items: { value: string }[] = [];
     result.forEach((item) => {
       items.push({ value: item["name"] });
     });
 
-    const response = { status: "success", items: items };
+    const response: AllItemsBody = { status: "success", items: items };
     cache.saveCache(key, response);
     cache.changeTTL(key, 3600 * 24);
     res.set("X-CACHE", "MISS");
@@ -159,8 +200,4 @@ const GetAllItems = (req, res) => {
   });
 };
 
-module.exports = {
-  GuessItem,
-  GetItemSprite,
-  GetAllItems,
-};
+export { GuessItem, GetItemSprite, GetAllItems };

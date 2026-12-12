@@ -1,13 +1,13 @@
-const statsModel = require("../models/statsModel");
-const cache = require("./cache");
-
-const redisCache = require("../cache/cache");
+import type { NextFunction, Request, Response } from "express";
+import redisCache from "../cache/cache";
+import * as statsModel from "../models/statsModel";
+import * as cache from "./cache";
 
 const REQUESTS_KEY = "stats:requests";
 const DAU_KEY = "stats:dau";
 const TOKENS_KEY = "stats:tokens";
 
-const trackRequests = async (_req, _res, next) => {
+const trackRequests = async (_req: Request, _res: Response, next: NextFunction) => {
   if (process.env["NODE_ENV"] === "test") {
     next();
     return;
@@ -15,14 +15,18 @@ const trackRequests = async (_req, _res, next) => {
   try {
     let requests = await redisCache.get(REQUESTS_KEY);
     if (!requests) requests = 0;
-    await redisCache.set(REQUESTS_KEY, parseInt(requests, 10) + 1, 24 * 3600);
+    await redisCache.set(
+      REQUESTS_KEY,
+      parseInt(String(requests), 10) + 1,
+      24 * 3600,
+    );
   } catch (e) {
     console.error("Error incrementing requests", e);
   }
   next();
 };
 
-const trackDAU = async (req, _res, next) => {
+const trackDAU = async (req: Request, _res: Response, next: NextFunction) => {
   if (process.env["NODE_ENV"] === "test") {
     next();
     return;
@@ -35,7 +39,7 @@ const trackDAU = async (req, _res, next) => {
     if (added === 1) {
       let dau = await redisCache.get(DAU_KEY);
       if (!dau) dau = 0;
-      await redisCache.set(DAU_KEY, parseInt(dau, 10) + 1, 24 * 3600);
+      await redisCache.set(DAU_KEY, parseInt(String(dau), 10) + 1, 24 * 3600);
     }
     await redisCache.updateTTL(TOKENS_KEY, 24 * 3600);
   } catch (e) {
@@ -53,8 +57,9 @@ const saveStats = async () => {
   console.log("Saving to db");
 
   try {
-    const requests = parseInt(await redisCache.get(REQUESTS_KEY), 10) || 0;
-    const dau = parseInt(await redisCache.get(DAU_KEY), 10) || 0;
+    const requests =
+      parseInt(String(await redisCache.get(REQUESTS_KEY)), 10) || 0;
+    const dau = parseInt(String(await redisCache.get(DAU_KEY)), 10) || 0;
 
     // Clear tokens Redis set (unique users)
     await redisCache.delete(TOKENS_KEY);
@@ -68,8 +73,8 @@ const saveStats = async () => {
           dau,
           requests,
           mostActiveUsers: [].join(", ").toString(),
-          users: data[0][0].user_count,
-          players: data[1][0].player_count,
+          users: data[0]?.[0]?.["user_count"] ?? 0,
+          players: data[1]?.[0]?.["player_count"] ?? 0,
         };
 
         statsModel.create(payload, async (err, result) => {
@@ -92,4 +97,4 @@ const saveStats = async () => {
   }
 };
 
-module.exports = { trackRequests, saveStats, trackDAU };
+export { trackRequests, saveStats, trackDAU };

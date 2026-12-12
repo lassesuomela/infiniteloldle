@@ -1,42 +1,54 @@
+import type { CSSObjectWithLabel, Theme } from "react-select";
+
+interface FilterOption {
+  label: string;
+}
+
 export const SelectStyles = {
-  singleValue: (provided) => ({
+  singleValue: (provided: CSSObjectWithLabel) => ({
     ...provided,
     marginTop: "0.4em",
     marginBottom: "0.4em",
   }),
-  option: (styles, state) => ({
+  option: (styles: CSSObjectWithLabel) => ({
     ...styles,
     cursor: "pointer",
   }),
-  control: (styles) => ({
+  control: (styles: CSSObjectWithLabel) => ({
     ...styles,
     cursor: "pointer",
   }),
 };
 
 export const HoverSelectStyles = {
-  option: (styles, state) => ({
+  option: (styles: CSSObjectWithLabel) => ({
     ...styles,
     cursor: "pointer",
   }),
-  control: (styles) => ({
+  control: (styles: CSSObjectWithLabel) => ({
     ...styles,
     cursor: "pointer",
   }),
 };
 
-export const customFilterOptionChamps = (option, inputValue) => {
-  const normalize = (str) =>
+export const customFilterOptionChamps = (
+  option: FilterOption,
+  inputValue: string,
+) => {
+  const normalize = (str: string) =>
     str.toLowerCase().replace(/'/g, "").replace(/\./g, "");
   return normalize(option.label).startsWith(normalize(inputValue));
 };
 
-export const customFilterOptionItems = (option, inputValue) => {
-  const normalize = (str) => str.toLowerCase().replace(/'/g, "");
+export const customFilterOptionItems = (
+  option: FilterOption,
+  inputValue: string,
+) => {
+  const normalize = (str: string) => str.toLowerCase().replace(/'/g, "");
   return normalize(option.label).includes(normalize(inputValue));
 };
 
-export const SelectTheme = (theme) => ({
+export const SelectTheme = (theme: Theme) => ({
   ...theme,
   colors: {
     ...theme.colors,

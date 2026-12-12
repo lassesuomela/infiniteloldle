@@ -1,6 +1,6 @@
 # Backend
 
-Express 4 + TypeScript (compiled to CommonJS), Prisma/MySQL, Redis. The code is partly migrated from plain JS. **Existing code is not a style guide.** Follow this file, and check [Legacy → use instead](#legacy--use-instead) before you copy anything nearby.
+Express 5 + TypeScript in `strict` mode (compiled to CommonJS), Prisma/MySQL, Redis. The code is partly migrated from plain JS. **Existing code is not a style guide.** Follow this file, and check [Legacy → use instead](#legacy--use-instead) before you copy anything nearby.
 
 Unit tests only (no DB needed): `npm test -- tests/unit`. Plain `npx jest tests/unit` exits 1 even when every test passes, because the Redis mock logs after the tests finish. For integration tests and test setup, see [../docs/agents/testing.md](../docs/agents/testing.md).
 
@@ -42,7 +42,7 @@ Use **zod** to validate requests. It isn't installed yet, so add it the first ti
 
 - The response body is always `{ status: "success", ... }` or `{ status: "error", message }`. The frontend reads `status`, so keep this shape.
 - Use the correct HTTP status (400/401/404/500), not 200 with `status: "error"`.
-- Services throw typed errors (e.g. `ValidationError`, `NotFoundError`). One error middleware maps them to a status and body. Express 4 doesn't forward rejected promises, so async handlers need a wrapper until the upgrade to Express 5.
+- Services throw typed errors (e.g. `ValidationError`, `NotFoundError`). One error middleware maps them to a status and body. Express 5 forwards rejected promises from async handlers to the error handler (`onError` in `app.ts`, HTTP 500 `Internal server error`), so no wrapper is needed.
 
 ## Redis
 
@@ -60,7 +60,7 @@ Sprites are read from disk and returned as base64 (cropped/processed with `sharp
 
 ## Environment
 
-`DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` are for the legacy mysql2 pool. `DATABASE_URL` is for Prisma. The rest are `REDIS_HOST`, `REDIS_PORT`, `NODE_ENV` (`dev`/`test` disables the WAF; `test` disables request tracking) and `DOCKER_APP_PORT` (default 8081). Never hard-code secrets or DSNs. The Sentry DSN in `app.ts` is still hard-coded; move it to an env var if you work there.
+`DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` are for the legacy mysql2 pool. `DATABASE_URL` is for Prisma. The rest are `REDIS_HOST`, `REDIS_PORT`, `NODE_ENV` (`dev`/`test` disables the WAF; `test` disables request tracking) and `DOCKER_APP_PORT` (default 8081). `SENTRY_DSN` is optional; when unset, Sentry is disabled. `instrument.ts` initializes Sentry and is the first import in `app.ts`. Never hard-code secrets or DSNs.
 
 ## Legacy → use instead
 
@@ -75,18 +75,16 @@ Don't add more of the left column. When you touch it, migrate it.
 | `try/catch` + `res.json` error in every handler | Typed errors + one error middleware (see [Responses and errors](#responses-and-errors)) |
 | `models/*Model.ts`: raw SQL through the `mysql2` pool (`configs/db.ts`) with callbacks | `models/v2/*.ts` (Prisma, `async`/`await`) |
 | Multi-statement SQL strings (`multipleStatements: true`, e.g. `statsModel.getAll`) | Separate Prisma queries, run with `Promise.all` if needed |
-| `new PrismaClient()` in every `models/v2/*.ts` file (7 connection pools) | One shared client module that every repository imports |
-| `dotenv` + `process.env[...]` read across many files | One typed config module, validated with zod at startup |
+| `dotenv` (`import "dotenv/config"`) + `process.env[...]` read across many files | One typed config module, validated with zod at startup |
 | In-process `node-cache` (`middleware/cache.ts`) | Redis via `cache/cache.ts` |
-| `require()` / `module.exports` | ES `import`/`export` (still compiled to CommonJS) |
-| `strict: false`, untyped params, `any` | Explicit types on new and changed code |
 | Plain JS cron scripts (`cron/scripts/*.js`) | Keep using them; convert to TypeScript when rewriting |
 
 Database, migration and data-import legacy is covered in [../docs/agents/database.md](../docs/agents/database.md).
 
 Dependencies:
-- `jsonwebtoken` is unused, so remove it.
 - `mysql2` and `node-cache` go away together with the legacy models and in-memory cache.
-- `helmet` 5 and `express` 4 are a major version behind.
+- `helmet` 5 is a major version behind (upgrading changes response headers).
 
 Don't build new code on any of these.
+
+The backend uses ES `import`/`export`, one shared Prisma client (`models/v2/prismaClient.ts`) and `strict: true` with no `any`. Keep it that way. `tsconfig.json` type-checks the tests too, so `npm run typecheck` covers them; `npm run build` uses `tsconfig.build.json`, which leaves `tests/` out. `req.token` is `string | undefined`, so narrow it before use (`types/express.d.ts`).

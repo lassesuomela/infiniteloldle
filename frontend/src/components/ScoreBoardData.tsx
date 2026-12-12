@@ -111,16 +111,13 @@ export default function ScoreBoardData() {
                   <td>{player.score}</td>
                   <td>
                     {player.country !== "n/a" && player.country !== null ? (
-                      <>
-                        <ReactCountryFlag
-                          countryCode={player.country}
-                          data-tooltip-id="country-tooltip"
-                          data-tooltip-content={getCountryName(player.country)}
-                          style={{ fontSize: "1.5em" }}
-                          svg
-                        />
-                        <Tooltip id="country-tooltip" />
-                      </>
+                      <ReactCountryFlag
+                        countryCode={player.country}
+                        data-tooltip-id="country-tooltip"
+                        data-tooltip-content={getCountryName(player.country)}
+                        style={{ fontSize: "1.5em" }}
+                        svg
+                      />
                     ) : (
                       "n/a"
                     )}
@@ -140,18 +137,13 @@ export default function ScoreBoardData() {
                   {playerData &&
                   playerData.country !== "n/a" &&
                   playerData.country !== null ? (
-                    <>
-                      <ReactCountryFlag
-                        countryCode={playerData.country}
-                        data-tooltip-id="user-country-tooltip"
-                        data-tooltip-content={getCountryName(
-                          playerData.country,
-                        )}
-                        style={{ fontSize: "1.5em" }}
-                        svg
-                      />
-                      <Tooltip id="user-country-tooltip" />
-                    </>
+                    <ReactCountryFlag
+                      countryCode={playerData.country}
+                      data-tooltip-id="country-tooltip"
+                      data-tooltip-content={getCountryName(playerData.country)}
+                      style={{ fontSize: "1.5em" }}
+                      svg
+                    />
                   ) : (
                     "-"
                   )}
@@ -160,6 +152,7 @@ export default function ScoreBoardData() {
               </tr>
             </tbody>
           </table>
+          <Tooltip id="country-tooltip" />
 
           <div className="playerCount">
             <h5>

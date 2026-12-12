@@ -1,6 +1,24 @@
 import { Tooltip } from "react-tooltip";
 
-export default function ChampionDetails(props) {
+import type { ChampionComparison } from "../../../types/api";
+
+interface ChampionDetailsProps {
+  championKey: string;
+  name: string;
+  gender: number;
+  genre: string;
+  resource: string;
+  rangeTypes: string;
+  positions: string;
+  releaseYear: string;
+  regions: string;
+  damageType: string;
+  similarites: ChampionComparison;
+  isColorBlindMode: boolean;
+  hideResource: boolean;
+}
+
+export default function ChampionDetails(props: ChampionDetailsProps) {
   const checkColorBlindMode = () => {
     return props.isColorBlindMode ? "cb-" : "";
   };

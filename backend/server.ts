@@ -1,9 +1,14 @@
-const app = require("./app");
-const db = require("./configs/db");
-const port = process.env["DOCKER_APP_PORT"] || 8081;
+import app from "./app";
+import db from "./configs/db";
+const port = Number(process.env["DOCKER_APP_PORT"]) || 8081;
 
 // start the server and bind to all interfaces
-app.listen(port, "0.0.0.0", () => {
+app.listen(port, "0.0.0.0", (err?: Error) => {
+  // Express 5 passes listen failures (EADDRINUSE, EACCES) to this callback instead of throwing
+  if (err) {
+    console.error(err);
+    process.exit(1);
+  }
   console.log(`Listening at http://localhost:${port}`);
 });
 
