@@ -4,7 +4,8 @@ const user = require("../../models/userModel");
 jest.mock("../../models/userModel");
 
 describe("CheckToken", () => {
-  let req, res;
+  let req: { token: string; path: string };
+  let res: { status: jest.Mock; json: jest.Mock; set: jest.Mock };
 
   beforeEach(() => {
     req = {
@@ -20,9 +21,11 @@ describe("CheckToken", () => {
   });
 
   it("should return 500 if DB error occurs (errno -111)", () => {
-    user.fetchByTokenForUserDataAPI.mockImplementation((_token, cb) => {
-      cb({ errno: -111 }, null);
-    });
+    user.fetchByTokenForUserDataAPI.mockImplementation(
+      (_token: string, cb: (err: unknown, rows: unknown) => void) => {
+        cb({ errno: -111 }, null);
+      },
+    );
 
     CheckToken(req, res);
 
@@ -38,9 +41,11 @@ describe("CheckToken", () => {
   });
 
   it("should return token invalid if no user found and no DB error", () => {
-    user.fetchByTokenForUserDataAPI.mockImplementation((_token, cb) => {
-      cb(null, null); // No user
-    });
+    user.fetchByTokenForUserDataAPI.mockImplementation(
+      (_token: string, cb: (err: unknown, rows: unknown) => void) => {
+        cb(null, null); // No user
+      },
+    );
 
     CheckToken(req, res);
 

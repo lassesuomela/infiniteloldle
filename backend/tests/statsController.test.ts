@@ -1,5 +1,5 @@
 import app from "../app";
-const request = require("supertest");
+import request from "supertest";
 
 describe("Testing stats routes", () => {
   it("Fetching stats.", (done) => {

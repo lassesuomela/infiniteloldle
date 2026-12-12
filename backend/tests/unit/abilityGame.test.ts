@@ -1,7 +1,6 @@
 // __tests__/abilityRoutes.test.js
-const request = require("supertest");
-const express = require("express");
-const bodyParser = require("body-parser");
+import request from "supertest";
+import express from "express";
 
 // Mocks
 jest.mock("../../models/v2/user");
@@ -28,13 +27,13 @@ const {
 } = require("../../controllers/championController");
 
 const app = express();
-app.use(bodyParser.json());
+app.use(express.json());
 app.post("/ability", (req, res, next) => {
-  req.token = req.headers["authorization"] || null;
+  req.token = req.headers.authorization;
   GuessAbility(req, res, next);
 });
 app.get("/ability-sprite", (req, res, next) => {
-  req.token = req.headers["authorization"] || null;
+  req.token = req.headers.authorization;
   GetAbilitySprite(req, res, next);
 });
 

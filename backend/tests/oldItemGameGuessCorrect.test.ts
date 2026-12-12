@@ -1,7 +1,8 @@
 import app from "../app";
-const request = require("supertest");
-const oldItem = require("../models/v2/oldItem");
-const user = require("../models/v2/user");
+import { defined } from "./helpers/defined";
+import request from "supertest";
+import * as oldItem from "../models/v2/oldItem";
+import * as user from "../models/v2/user";
 
 describe("Testing guessing legacy item correctly and prestige", () => {
   let token = "";
@@ -24,8 +25,8 @@ describe("Testing guessing legacy item correctly and prestige", () => {
       });
   });
 
-  let score,
-    prestige = 0;
+  let score = 0;
+  let prestige = 0;
 
   it("Get user data", (done) => {
     request(app)
@@ -43,15 +44,15 @@ describe("Testing guessing legacy item correctly and prestige", () => {
     // Get all old item IDs
     const items = await oldItem.findAllIds();
     const idList = items;
-    const guessId = idList.shift();
+    const guessId = defined(idList.shift());
     const guessedIds = idList;
 
     // Get item name by id
-    const result = await oldItem.findById(guessId);
+    const result = defined(await oldItem.findById(guessId));
     const guess = result.name;
 
     // Get user from token using the new user model
-    const userObj = await user.findByToken(token);
+    const userObj = defined(await user.findByToken(token));
 
     // Insert solved old items into the join table using the new user model
     for (const itemId of guessedIds) {
@@ -62,7 +63,7 @@ describe("Testing guessing legacy item correctly and prestige", () => {
       guessedIds.map((oldItemId) => ({
         userId: userObj.id,
         oldItemId,
-      }))
+      })),
     );
 
     // Set currentOldItemId to the missing one using the new user model

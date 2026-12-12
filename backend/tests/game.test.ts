@@ -1,5 +1,5 @@
 import app from "../app";
-const request = require("supertest");
+import request from "supertest";
 
 describe("Testing routes needed for playing the game", () => {
   // token is not needed

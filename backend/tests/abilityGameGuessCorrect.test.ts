@@ -1,7 +1,8 @@
 import app from "../app";
-const request = require("supertest");
-const user = require("../models/v2/user");
-const ability = require("../models/v2/ability");
+import { defined } from "./helpers/defined";
+import request from "supertest";
+import * as user from "../models/v2/user";
+import * as ability from "../models/v2/ability";
 
 describe("Testing guessing abilities correctly and prestige", () => {
   let token = "";
@@ -35,16 +36,14 @@ describe("Testing guessing abilities correctly and prestige", () => {
     const abilityIds = await ability.findAllIds();
 
     // Pick one ability to guess, mark the rest as solved
-    const guessId = abilityIds.shift();
+    const guessId = defined(abilityIds.shift());
     const solvedIds = abilityIds;
 
-    const abilityData = await ability.findById(guessId, {
-      include: { champion: true },
-    });
+    const abilityData = defined(await ability.findById(guessId));
     const guess = abilityData.champion.name;
 
     // Get user object
-    const userObj = await user.findByToken(token);
+    const userObj = defined(await user.findByToken(token));
 
     // Mark all other abilities as solved
 
@@ -52,7 +51,7 @@ describe("Testing guessing abilities correctly and prestige", () => {
       solvedIds.map((abilityId) => ({
         userId: userObj.id,
         abilityId,
-      }))
+      })),
     );
 
     // Set current ability to the one we're going to guess

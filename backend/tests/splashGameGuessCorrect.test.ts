@@ -1,8 +1,9 @@
 import app from "../app";
-const request = require("supertest");
-const userModel = require("../models/v2/user");
-const championModel = require("../models/v2/champion");
-const skin = require("../models/v2/skin");
+import { defined } from "./helpers/defined";
+import request from "supertest";
+import * as userModel from "../models/v2/user";
+import * as championModel from "../models/v2/champion";
+import * as skin from "../models/v2/skin";
 
 describe("Testing guessing splash correctly and prestige", () => {
   let token = "";
@@ -25,8 +26,8 @@ describe("Testing guessing splash correctly and prestige", () => {
       });
   });
 
-  let score,
-    prestige = 0;
+  let score = 0;
+  let prestige = 0;
 
   it("Get user data", (done) => {
     request(app)
@@ -45,15 +46,15 @@ describe("Testing guessing splash correctly and prestige", () => {
     const championIds = await championModel.findAllIds();
 
     // The one to guess
-    const guessId = championIds.shift();
+    const guessId = defined(championIds.shift());
     const guessedIds = championIds;
 
     // Get champion name by id
-    const championData = await championModel.findById(guessId);
+    const championData = defined(await championModel.findById(guessId));
     const guess = championData.name;
 
     // Get user from token using the new user model
-    const userObj = await userModel.findByToken(token);
+    const userObj = defined(await userModel.findByToken(token));
 
     // Insert solved splashes into the join table using the new user model
 
@@ -61,11 +62,11 @@ describe("Testing guessing splash correctly and prestige", () => {
       guessedIds.map((championId) => ({
         userId: userObj.id,
         championId,
-      }))
+      })),
     );
 
     const skins = await skin.findByChampionId(guessId);
-    const skinToGuess = skins[0];
+    const skinToGuess = defined(skins[0]);
 
     // Set currentSplashChampion to the missing one using the new user model
     await userModel.updateById(userObj.id, {

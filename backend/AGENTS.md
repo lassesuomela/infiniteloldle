@@ -87,4 +87,4 @@ Dependencies:
 
 Don't build new code on any of these.
 
-The backend uses ES `import`/`export`, one shared Prisma client (`models/v2/prismaClient.ts`) and `strict: true` with no `any`. Keep it that way. Tests are not part of the `tsc` program (ts-jest transpile-only), and `req.token` is `string | undefined`, so narrow it before use (`types/express.d.ts`).
+The backend uses ES `import`/`export`, one shared Prisma client (`models/v2/prismaClient.ts`) and `strict: true` with no `any`. Keep it that way. `tsconfig.json` type-checks the tests too, so `npm run typecheck` covers them; `npm run build` uses `tsconfig.build.json`, which leaves `tests/` out. `req.token` is `string | undefined`, so narrow it before use (`types/express.d.ts`).

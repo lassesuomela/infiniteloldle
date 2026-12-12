@@ -1,12 +1,11 @@
 import app from "../app";
-const request = require("supertest");
-const user = require("../models/v2/user");
-const champion = require("../models/v2/champion");
+import { defined } from "./helpers/defined";
+import request from "supertest";
+import * as user from "../models/v2/user";
+import * as champion from "../models/v2/champion";
 import redisCache from "../cache/cache";
-const { GuessCountKeys } = require("../helpers/redisKeys");
-const { PrismaClient } = require("../generated/prisma");
-
-const prisma = new PrismaClient();
+import { GuessCountKeys } from "../helpers/redisKeys";
+import { prisma } from "../models/v2/prismaClient";
 
 describe("Testing guess count functionality", () => {
   let token = "";
@@ -34,14 +33,18 @@ describe("Testing guess count functionality", () => {
   });
 
   it("Increment guess count on wrong champion guess", async () => {
-    const userObj = await user.findByToken(token);
+    const userObj = defined(await user.findByToken(token));
     userId = userObj.id;
-    const correctChampion = await champion.findById(userObj.currentChampion);
+    const correctChampion = defined(
+      await champion.findById(userObj.currentChampion),
+    );
 
     // Get a different champion to guess wrongly
     const allChampions = await champion.findAllIds();
-    const wrongChampion = await champion.findById(
-      allChampions.find((id) => id !== correctChampion.id)
+    const wrongChampion = defined(
+      await champion.findById(
+        defined(allChampions.find((id) => id !== correctChampion.id)),
+      ),
     );
 
     const body = {
@@ -63,13 +66,17 @@ describe("Testing guess count functionality", () => {
   });
 
   it("Increment guess count multiple times", async () => {
-    const userObj = await user.findByToken(token);
-    const correctChampion = await champion.findById(userObj.currentChampion);
+    const userObj = defined(await user.findByToken(token));
+    const correctChampion = defined(
+      await champion.findById(userObj.currentChampion),
+    );
 
     // Get a different champion
     const allChampions = await champion.findAllIds();
-    const wrongChampion = await champion.findById(
-      allChampions.find((id) => id !== correctChampion.id)
+    const wrongChampion = defined(
+      await champion.findById(
+        defined(allChampions.find((id) => id !== correctChampion.id)),
+      ),
     );
 
     // Make another wrong guess
@@ -89,8 +96,10 @@ describe("Testing guess count functionality", () => {
   });
 
   it("Save guess count to database on correct guess", async () => {
-    const userObj = await user.findByToken(token);
-    const correctChampion = await champion.findById(userObj.currentChampion);
+    const userObj = defined(await user.findByToken(token));
+    const correctChampion = defined(
+      await champion.findById(userObj.currentChampion),
+    );
 
     const body = {
       guess: correctChampion.name,
@@ -118,17 +127,21 @@ describe("Testing guess count functionality", () => {
     });
 
     expect(solvedChampion).not.toBeNull();
-    expect(solvedChampion.guessCount).toBe(3); // 2 wrong + 1 correct
+    expect(solvedChampion?.guessCount).toBe(3); // 2 wrong + 1 correct
   });
 
   it("Reset guess count on reroll", async () => {
-    const userObj = await user.findByToken(token);
+    const userObj = defined(await user.findByToken(token));
 
     // Make a wrong guess first
-    const correctChampion = await champion.findById(userObj.currentChampion);
+    const correctChampion = defined(
+      await champion.findById(userObj.currentChampion),
+    );
     const allChampions = await champion.findAllIds();
-    const wrongChampion = await champion.findById(
-      allChampions.find((id) => id !== correctChampion.id)
+    const wrongChampion = defined(
+      await champion.findById(
+        defined(allChampions.find((id) => id !== correctChampion.id)),
+      ),
     );
 
     await request(app)

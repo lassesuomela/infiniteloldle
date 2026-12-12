@@ -32,5 +32,5 @@
     "moduleDetection": "force",
     "skipLibCheck": true
   },
-  "exclude": ["node_modules", "dist", "coverage", "generated", "cron", "tests"]
+  "exclude": ["node_modules", "dist", "coverage", "generated", "cron"]
 }
