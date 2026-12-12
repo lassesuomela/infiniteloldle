@@ -1,7 +1,7 @@
 type ListenCallback = (err?: Error) => void;
 
-const loadServer = (listenError?: Error): void => {
-  jest.isolateModules(() => {
+const loadServer = async (listenError?: Error): Promise<void> => {
+  await jest.isolateModulesAsync(async () => {
     jest.doMock("../../app", () => ({
       listen: (...args: unknown[]): void => {
         const callback = args[args.length - 1] as ListenCallback;
@@ -9,7 +9,7 @@ const loadServer = (listenError?: Error): void => {
       },
     }));
     jest.doMock("../../configs/db", () => ({ end: jest.fn() }));
-    require("../../server");
+    await import("../../server");
   });
 };
 
@@ -38,9 +38,9 @@ describe("server startup", () => {
     jest.dontMock("../../configs/db");
   });
 
-  it("exits with code 1 and does not log Listening when listen fails", () => {
+  it("exits with code 1 and does not log Listening when listen fails", async () => {
     const err = new Error("EADDRINUSE");
-    loadServer(err);
+    await loadServer(err);
 
     expect(errorSpy).toHaveBeenCalledWith(err);
     expect(exitSpy).toHaveBeenCalledWith(1);
@@ -48,8 +48,8 @@ describe("server startup", () => {
     expect(logged.some((m) => m.includes("Listening at"))).toBe(false);
   });
 
-  it("logs Listening and does not exit when listen succeeds", () => {
-    loadServer();
+  it("logs Listening and does not exit when listen succeeds", async () => {
+    await loadServer();
 
     expect(exitSpy).not.toHaveBeenCalled();
     const logged = logSpy.mock.calls.map((c) => String(c[0]));
