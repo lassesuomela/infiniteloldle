@@ -7,11 +7,10 @@ import type {
   ResultSetHeader,
 } from "mysql2";
 
-export type QueryCallback = (
-  err: QueryError | null,
-  results: RowDataPacket[] | RowDataPacket[][] | ResultSetHeader,
-  fields: FieldPacket[],
-) => void;
+export type QueryCallback<
+  T extends RowDataPacket[] | RowDataPacket[][] | ResultSetHeader =
+    RowDataPacket[],
+> = (err: QueryError | null, results: T, fields: FieldPacket[]) => void;
 
 const pool = mysql2.createPool({
   host: process.env["DB_HOST"],
