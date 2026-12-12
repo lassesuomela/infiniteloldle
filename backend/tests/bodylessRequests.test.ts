@@ -6,6 +6,7 @@ describe("requests without a body", () => {
 
   beforeAll(async () => {
     const res = await request(app).post("/api/user");
+    expect(typeof res.body.token).toBe("string");
     token = res.body.token;
   });
 
