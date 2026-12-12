@@ -140,6 +140,24 @@ describe("frontend type hygiene", () => {
     ).toEqual(EMPTY);
   });
 
+  it("utilities, guess history and entry point are strict-clean", () => {
+    expect(
+      check([
+        "src/utils/saveStats.ts",
+        "src/utils/localStorage.ts",
+        "src/utils/reroll.ts",
+        "src/utils/resolveCountryCode.ts",
+        "src/utils/axiosInterceptor.ts",
+        "src/utils/NewUser.tsx",
+        "src/components/history.ts",
+        "src/configs/config.ts",
+        "src/index.tsx",
+        "src/App.tsx",
+        "src/global.d.ts",
+      ]),
+    ).toEqual(EMPTY);
+  });
+
   it("only store/hooks.ts imports useSelector or useDispatch from react-redux", () => {
     const importRe =
       /import\s*(?:type\s*)?\{[^}]*\b(?:useSelector|useDispatch)\b[^}]*\}\s*from\s*["']react-redux["']/;
