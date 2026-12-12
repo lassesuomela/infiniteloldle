@@ -183,6 +183,22 @@ describe("frontend type hygiene", () => {
     ).toEqual(EMPTY);
   });
 
+  it("game API types, shared game components and Game are strict-clean", () => {
+    expect(
+      check([
+        "src/types/api.ts",
+        "src/components/games/styles/selectStyles.ts",
+        "src/components/games/components/ChampionDetails.tsx",
+        "src/components/games/components/ChampionImg.tsx",
+        "src/components/games/components/ClueBox.tsx",
+        "src/components/games/components/GameTitle.tsx",
+        "src/components/games/components/ItemImg.tsx",
+        "src/components/games/components/Victory.tsx",
+        "src/components/games/Game.tsx",
+      ]),
+    ).toEqual(EMPTY);
+  });
+
   it("only store/hooks.ts imports useSelector or useDispatch from react-redux", () => {
     const importRe =
       /import\s*(?:type\s*)?\{[^}]*\b(?:useSelector|useDispatch)\b[^}]*\}\s*from\s*["']react-redux["']/;
