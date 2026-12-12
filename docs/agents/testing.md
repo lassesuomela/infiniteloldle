@@ -32,7 +32,7 @@ Both packages have a test that compiles the source under `--strict --noImplicitA
 | backend | `tests/unit/tsHygiene.test.ts` | Listed modules (helpers, cache, Prisma client, repositories) exist and are strict-clean ES modules with no `any` | `npm test -- tests/unit/tsHygiene` |
 | frontend | `src/typeHygiene.test.ts` | Runs `tsc --noEmit --strict` and checks per-area files (store, utils, components, views, game components) have no diagnostics or `any`; only `store/hooks.ts` imports `useSelector`/`useDispatch`; switch reducers are gone; `tsconfig.json` has `strict: true` | `npm test -- typeHygiene` |
 
-The module lists in these tests are explicit, so a new file is not covered until it is added there.
+The per-area module lists in these tests are explicit, so a new file is not covered by those checks until it is added there. Three guards cover every file: the backend "no CommonJS or explicit any remains in backend sources" test, and the backend and frontend "compiles with the committed tsconfig" tests.
 
 ## Writing tests
 
