@@ -278,6 +278,10 @@ describe("strict ES module hygiene", () => {
     },
   );
 
+  it("championController is a strict-clean ES module", () => {
+    expect(check(["controllers/championController.ts"])).toEqual(clean);
+  });
+
   it("creates exactly one PrismaClient, in models/v2/prismaClient.ts", () => {
     const constructing: string[] = [];
     for (const fileName of program.getRootFileNames()) {

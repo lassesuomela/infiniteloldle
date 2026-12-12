@@ -156,6 +156,19 @@ describe("Testing champion clue functionality", () => {
     expect(typeof res.body.clue.data).toBe("string"); // base64 string
   });
 
+  it("Fetching clue config without a token returns the default clue config.", async () => {
+    const res = await request(app).get("/api/config");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      status: "success",
+      config: { clue: clueConfig },
+    });
+    expect(typeof res.body.config.clue.champion.abilityClueThreshold).toBe(
+      "number",
+    );
+  });
+
   it("Should return the same clue on subsequent requests", async () => {
     const res1 = await request(app)
       .get("/api/clue/champion/splash")
