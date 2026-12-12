@@ -149,8 +149,8 @@ export default function Settings() {
         data-tooltip-content="Settings"
       >
         <span className="material-symbols-outlined">settings</span>
-        <Tooltip id="settings-tooltip" />
       </button>
+      <Tooltip id="settings-tooltip" />
 
       <Modal
         show={isShown}

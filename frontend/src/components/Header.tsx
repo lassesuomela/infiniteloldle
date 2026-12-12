@@ -73,9 +73,9 @@ export default function Header() {
                   <Link className="nav-link" to="about">
                     <span className="material-symbols-outlined">help</span>
                   </Link>
-                  <Tooltip id="about-tooltip" />
                 </li>
               </button>
+              <Tooltip id="about-tooltip" />
               <button
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="legal-tooltip"
@@ -85,9 +85,9 @@ export default function Header() {
                   <Link className="nav-link" to="legal">
                     <span className="material-symbols-outlined">gavel</span>
                   </Link>
-                  <Tooltip id="legal-tooltip" />
                 </li>
               </button>
+              <Tooltip id="legal-tooltip" />
               <button
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="stats-tooltip"
@@ -96,10 +96,10 @@ export default function Header() {
                 <li className="nav-item">
                   <Link className="nav-link" to="stats/me">
                     <span className="material-symbols-outlined">trophy</span>
-                    <Tooltip id="stats-tooltip" />
                   </Link>
                 </li>
               </button>
+              <Tooltip id="stats-tooltip" />
               <button
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="data-tooltip"
@@ -110,10 +110,10 @@ export default function Header() {
                     <span className="material-symbols-outlined">
                       monitoring
                     </span>
-                    <Tooltip id="data-tooltip" />
                   </Link>
                 </li>
               </button>
+              <Tooltip id="data-tooltip" />
               <Modifications />
               <Settings />
             </div>
