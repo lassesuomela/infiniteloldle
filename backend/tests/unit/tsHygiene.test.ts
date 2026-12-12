@@ -170,6 +170,21 @@ describe("strict ES module hygiene", () => {
     ).toEqual(clean);
   });
 
+  it(
+    "API body types and scoreboard, stats, item, oldItem controllers are strict-clean ES modules",
+    () => {
+      expect(
+        check([
+          "types/api.ts",
+          "controllers/scoreboardController.ts",
+          "controllers/statsController.ts",
+          "controllers/itemController.ts",
+          "controllers/oldItemController.ts",
+        ]),
+      ).toEqual(clean);
+    },
+  );
+
   it("creates exactly one PrismaClient, in models/v2/prismaClient.ts", () => {
     const constructing: string[] = [];
     for (const fileName of program.getRootFileNames()) {
