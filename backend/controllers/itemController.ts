@@ -8,7 +8,7 @@ const gameTracking = require("../models/v2/gameTracking");
 
 const GuessItem = async (req, res) => {
   try {
-    const { guess } = req.body;
+    const { guess } = req.body ?? {};
 
     if (!guess) {
       return res.json({ status: "error", message: "Guess is required" });

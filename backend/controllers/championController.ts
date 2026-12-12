@@ -43,7 +43,7 @@ const GetAllChampions = (req, res) => {
 
 const Guess = async (req, res) => {
   try {
-    const { guess } = req.body;
+    const { guess } = req.body ?? {};
     if (!guess)
       return res.json({ status: "error", message: "Guess is required" });
 
@@ -199,7 +199,7 @@ const Guess = async (req, res) => {
 
 const GuessSplash = async (req, res) => {
   try {
-    const { guess } = req.body;
+    const { guess } = req.body ?? {};
     if (!guess) {
       return res.json({ status: "error", message: "Guess is required" });
     }
@@ -405,7 +405,7 @@ const GetSplashArt = async (req, res) => {
 
 const GuessAbility = async (req, res) => {
   try {
-    const { guess } = req.body;
+    const { guess } = req.body ?? {};
     if (!guess) {
       return res.json({ status: "error", message: "Guess is required" });
     }

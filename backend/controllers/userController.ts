@@ -37,7 +37,7 @@ const Create = (req, res) => {
 
     token = token.toString("base64");
 
-    let { nickname } = req.body;
+    let { nickname } = req.body ?? {};
 
     nickname = GetNickname(nickname);
 
@@ -210,7 +210,7 @@ const ChangeCountry = (req, res) => {
 };
 
 const ChangeNickname = (req, res) => {
-  let { nickname } = req.body;
+  let { nickname } = req.body ?? {};
 
   if (!nickname) {
     return res.json({ status: "error", message: "Nickname is required" });
