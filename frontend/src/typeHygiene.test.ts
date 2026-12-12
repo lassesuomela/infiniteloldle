@@ -20,16 +20,21 @@ const ANY_PATTERNS: RegExp[] = [
 
 const ERROR_LINE = /^(.+?)\((\d+),(\d+)\): error (TS\d+): (.*)$/;
 
-let tscErrors: { file: string; line: string }[] = [];
+interface TscRun {
+  spawnError: Error | undefined;
+  stderr: string;
+  errors: { file: string; line: string }[];
+  unparsed: string[];
+}
 
-beforeAll(() => {
+const runTsc = (project: string): TscRun => {
   const result = spawnSync(
     process.execPath,
     [
       join(root, "node_modules/typescript/bin/tsc"),
       "--noEmit",
       "-p",
-      "tsconfig.json",
+      project,
       "--strict",
       "--noImplicitAny",
       "--pretty",
@@ -37,12 +42,33 @@ beforeAll(() => {
     ],
     { cwd: root, encoding: "utf8" },
   );
-  tscErrors = result.stdout.split("\n").flatMap((line) => {
+  const lines = (result.stdout ?? "")
+    .split("\n")
+    .filter((l) => l.trim() !== "");
+  const errors: TscRun["errors"] = [];
+  const unparsed: string[] = [];
+  for (const line of lines) {
     const match = ERROR_LINE.exec(line);
-    return match === null
-      ? []
-      : [{ file: (match[1] ?? "").replace(/\\/g, "/"), line }];
-  });
+    if (match !== null) {
+      errors.push({ file: (match[1] ?? "").replace(/\\/g, "/"), line });
+    } else if (!/^\s/.test(line)) {
+      unparsed.push(line);
+    }
+  }
+  return {
+    spawnError: result.error,
+    stderr: result.stderr ?? "",
+    errors,
+    unparsed,
+  };
+};
+
+let tscRun: TscRun;
+let tscErrors: TscRun["errors"] = [];
+
+beforeAll(() => {
+  tscRun = runTsc("tsconfig.json");
+  tscErrors = tscRun.errors;
 }, 60_000);
 
 const check = (files: string[]) => {
@@ -70,6 +96,17 @@ const walk = (dir: string): string[] =>
   });
 
 describe("frontend type hygiene", () => {
+  it("the tsc run itself is healthy and every diagnostic is parsed", () => {
+    expect(tscRun.spawnError).toBeUndefined();
+    expect(tscRun.stderr).toBe("");
+    expect(tscRun.unparsed).toEqual([]);
+  });
+
+  it("the harness surfaces config-level diagnostics instead of dropping them", () => {
+    const broken = runTsc("does-not-exist.json");
+    expect(broken.unparsed.join("\n")).toContain("TS5058");
+  });
+
   it("settings store and Modifications are strict-clean", () => {
     expect(
       check([
