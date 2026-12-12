@@ -1,4 +1,4 @@
-import { existsSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { join, relative } from "path";
 import ts from "typescript";
 
@@ -280,6 +280,35 @@ describe("strict ES module hygiene", () => {
 
   it("championController is a strict-clean ES module", () => {
     expect(check(["controllers/championController.ts"])).toEqual(clean);
+  });
+
+  it("app, server, instrumentation and routes are strict-clean ES modules", () => {
+    expect(
+      check([
+        "app.ts",
+        "server.ts",
+        "instrument.ts",
+        "routes/createUserRoutes.ts",
+        "routes/gameRoutes.ts",
+        "routes/guessRoutes.ts",
+        "routes/scoreboardRoutes.ts",
+        "routes/statsRoutes.ts",
+        "routes/userRoutes.ts",
+      ]),
+    ).toEqual(clean);
+  });
+
+  it("no Sentry DSN is hard-coded in backend sources", () => {
+    const withDsn = program
+      .getRootFileNames()
+      .filter((fileName) => /sentry\.io/i.test(readFileSync(fileName, "utf8")))
+      .map((fileName) => relative(root, fileName));
+    expect(withDsn).toEqual([]);
+  });
+
+  it("backend/.env.example documents SENTRY_DSN", () => {
+    const example = readFileSync(join(root, ".env.example"), "utf8");
+    expect(example).toMatch(/^SENTRY_DSN=$/m);
   });
 
   it("creates exactly one PrismaClient, in models/v2/prismaClient.ts", () => {

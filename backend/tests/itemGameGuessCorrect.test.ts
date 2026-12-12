@@ -1,4 +1,4 @@
-const app = require("../app");
+import app from "../app";
 const request = require("supertest");
 const item = require("../models/v2/item");
 const user = require("../models/v2/user");
