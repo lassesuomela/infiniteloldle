@@ -5,7 +5,6 @@ import * as oldItemController from "../controllers/oldItemController";
 
 const router = express.Router();
 
-
 router.get("/champions", championController.GetAllChampions);
 router.get("/items", itemController.GetAllItems);
 router.get("/oldItems", oldItemController.GetAllItems);

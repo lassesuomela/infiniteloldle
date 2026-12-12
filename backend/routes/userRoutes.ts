@@ -3,7 +3,6 @@ import * as userController from "../controllers/userController";
 
 const router = express.Router();
 
-
 router.get("/user", userController.CheckToken);
 
 router.put("/user/nickname", userController.ChangeNickname);

@@ -5,7 +5,6 @@ import * as oldItemController from "../controllers/oldItemController";
 
 const router = express.Router();
 
-
 router.post("/guess", championController.Guess);
 router.get(
   "/clue/champion/splash",
