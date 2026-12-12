@@ -158,6 +158,31 @@ describe("frontend type hygiene", () => {
     ).toEqual(EMPTY);
   });
 
+  it("non-game components and views are strict-clean", () => {
+    expect(
+      check([
+        "src/components/About.tsx",
+        "src/components/Legal.tsx",
+        "src/components/Settings.tsx",
+        "src/components/StatsData.tsx",
+        "src/components/MyStats.tsx",
+        "src/components/ScoreBoardData.tsx",
+        "src/components/Header.tsx",
+        "src/components/Footer.tsx",
+        "src/components/styles/tooltipStyles.ts",
+        "src/views/Ability.tsx",
+        "src/views/About.tsx",
+        "src/views/Item.tsx",
+        "src/views/Legal.tsx",
+        "src/views/MyStats.tsx",
+        "src/views/OldItem.tsx",
+        "src/views/Scoreboard.tsx",
+        "src/views/Splash.tsx",
+        "src/views/Stats.tsx",
+      ]),
+    ).toEqual(EMPTY);
+  });
+
   it("only store/hooks.ts imports useSelector or useDispatch from react-redux", () => {
     const importRe =
       /import\s*(?:type\s*)?\{[^}]*\b(?:useSelector|useDispatch)\b[^}]*\}\s*from\s*["']react-redux["']/;
