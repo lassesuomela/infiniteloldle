@@ -157,6 +157,19 @@ describe("strict ES module hygiene", () => {
     expect(existsSync(join(root, "models", "userModelTest.ts"))).toBe(false);
   });
 
+  it("request typing and middleware are strict-clean ES modules", () => {
+    expect(
+      check([
+        "types/express.d.ts",
+        "middleware/cache.ts",
+        "middleware/ipParser.ts",
+        "middleware/requestTracker.ts",
+        "middleware/token.ts",
+        "middleware/waf.ts",
+      ]),
+    ).toEqual(clean);
+  });
+
   it("creates exactly one PrismaClient, in models/v2/prismaClient.ts", () => {
     const constructing: string[] = [];
     for (const fileName of program.getRootFileNames()) {
