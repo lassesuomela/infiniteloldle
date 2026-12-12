@@ -57,6 +57,15 @@ type AbilityGuessBody =
     }>;
 type SpriteBody = ApiErrorBody | ApiSuccessBody<{ result: string }>;
 
+type ClueBody =
+  | ApiErrorBody
+  | ApiSuccessBody<{
+      clue: { type: "splash_art" | "ability"; data: string } | null;
+      message?: string;
+    }>;
+type ClueConfigBody =
+  ApiErrorBody | ApiSuccessBody<{ config: { clue: typeof clueConfig } }>;
+
 const GetAllChampions = (
   req: Request<object, ChampionListBody>,
   res: Response<ChampionListBody>,
@@ -712,8 +721,14 @@ const GetAbilitySprite = async (
   }
 };
 
-const GetSplashClueForChampionGame = async (req, res) => {
+const GetSplashClueForChampionGame = async (
+  req: Request<object, ClueBody>,
+  res: Response<ClueBody>,
+) => {
   const token = req.token;
+  if (!token) {
+    return res.json({ status: "error", message: "Token is invalid" });
+  }
   try {
     const userObj = await userV2.findByToken(token);
     if (!userObj) {
@@ -751,8 +766,10 @@ const GetSplashClueForChampionGame = async (req, res) => {
     const clueSkins = skins.filter((s) => s.key !== "0");
 
     // Or if no other skins, use default
-    const skinToUse =
-      clueSkins.length > 0 ? clueSkins[0] : skins.find((s) => s.key === "0");
+    const skinToUse = clueSkins[0] ?? skins.find((s) => s.key === "0");
+    if (!skinToUse) {
+      throw new Error("No default skin");
+    }
 
     // Use splash art with id 0 (first splash art)
     const splashId = skinToUse.key;
@@ -760,18 +777,18 @@ const GetSplashClueForChampionGame = async (req, res) => {
     const imageKey = `clue_skin_${imageName}`;
 
     // Check if clue image is cached
-    if (cache.checkCache(imageKey)) {
-      const data = cache.getCache(imageKey);
+    const cachedData = cache.checkCache(imageKey)
+      ? cache.getCache(imageKey)
+      : undefined;
+    const cachedTtl = cache.getTtl(imageKey);
+    if (typeof cachedData === "string" && cachedTtl !== undefined) {
       res.set("X-CACHE", "HIT");
-      res.set(
-        "X-CACHE-REMAINING",
-        new Date(cache.getTtl(imageKey)).toISOString(),
-      );
+      res.set("X-CACHE-REMAINING", new Date(cachedTtl).toISOString());
       return res.json({
         status: "success",
         clue: {
           type: "splash_art",
-          data: data,
+          data: cachedData,
         },
       });
     }
@@ -787,11 +804,16 @@ const GetSplashClueForChampionGame = async (req, res) => {
       const image = sharp(imagePath);
       const metadata = await image.metadata();
 
-      const cropWidth = Math.floor(metadata.width * 0.5);
-      const cropHeight = Math.floor(metadata.height * 0.5);
+      const { width, height } = metadata;
+      if (width === undefined || height === undefined) {
+        throw new Error(`No dimensions for ${imageName}`);
+      }
 
-      const left = Math.floor((metadata.width - cropWidth) / 2);
-      const top = Math.floor((metadata.height - cropHeight) / 2);
+      const cropWidth = Math.floor(width * 0.5);
+      const cropHeight = Math.floor(height * 0.5);
+
+      const left = Math.floor((width - cropWidth) / 2);
+      const top = Math.floor((height - cropHeight) / 2);
 
       const imageBuffer = await image
         .extract({
@@ -830,8 +852,14 @@ const GetSplashClueForChampionGame = async (req, res) => {
   }
 };
 
-const GetAbilityClueForChampionGame = async (req, res) => {
+const GetAbilityClueForChampionGame = async (
+  req: Request<object, ClueBody>,
+  res: Response<ClueBody>,
+) => {
   const token = req.token;
+  if (!token) {
+    return res.json({ status: "error", message: "Token is invalid" });
+  }
   try {
     const userObj = await userV2.findByToken(token);
     if (!userObj) {
@@ -874,7 +902,7 @@ const GetAbilityClueForChampionGame = async (req, res) => {
     // Mon = 1 -> Q, Tue = 2 -> W, Wed = 3 -> E, Thu = 4 -> R, Fri = 5 -> Q, Sat = 6 -> W, Sun = 0 -> E
 
     // Map day of week to ability key
-    const dayToAbilityKey = {
+    const dayToAbilityKey: Record<number, string> = {
       1: "Q",
       2: "W",
       3: "E",
@@ -883,27 +911,28 @@ const GetAbilityClueForChampionGame = async (req, res) => {
       6: "W",
       0: "E",
     };
-    const abilityToUse = abilities.find(
-      (ab) => ab.key === dayToAbilityKey[dayOfWeek],
-    )
-      ? abilities.find((ab) => ab.key === dayToAbilityKey[dayOfWeek])
-      : abilities[0];
+    const abilityToUse =
+      abilities.find((ab) => ab.key === dayToAbilityKey[dayOfWeek]) ??
+      abilities[0];
+    if (!abilityToUse) {
+      throw new Error("No ability");
+    }
     const imageName = `${currentChampion.championKey}_${abilityToUse.key}.webp`;
     const imageKey = `clue_ability_${imageName}`;
 
     // Check if image is cached
-    if (cache.checkCache(imageKey)) {
-      const data = cache.getCache(imageKey);
+    const cachedData = cache.checkCache(imageKey)
+      ? cache.getCache(imageKey)
+      : undefined;
+    const cachedTtl = cache.getTtl(imageKey);
+    if (typeof cachedData === "string" && cachedTtl !== undefined) {
       res.set("X-CACHE", "HIT");
-      res.set(
-        "X-CACHE-REMAINING",
-        new Date(cache.getTtl(imageKey)).toISOString(),
-      );
+      res.set("X-CACHE-REMAINING", new Date(cachedTtl).toISOString());
       return res.json({
         status: "success",
         clue: {
           type: "ability",
-          data: data,
+          data: cachedData,
         },
       });
     }
@@ -947,8 +976,14 @@ const GetAbilityClueForChampionGame = async (req, res) => {
   }
 };
 
-const GetAbilityClueForSplashGame = async (req, res) => {
+const GetAbilityClueForSplashGame = async (
+  req: Request<object, ClueBody>,
+  res: Response<ClueBody>,
+) => {
   const token = req.token;
+  if (!token) {
+    return res.json({ status: "error", message: "Token is invalid" });
+  }
   try {
     const userObj = await userV2.findByToken(token);
     if (!userObj) {
@@ -1002,7 +1037,7 @@ const GetAbilityClueForSplashGame = async (req, res) => {
     // Mon = 1 -> Q, Tue = 2 -> W, Wed = 3 -> E, Thu = 4 -> R, Fri = 5 -> Q, Sat = 6 -> W, Sun = 0 -> E
 
     // Map day of week to ability key
-    const dayToAbilityKey = {
+    const dayToAbilityKey: Record<number, string> = {
       1: "Q",
       2: "W",
       3: "E",
@@ -1011,28 +1046,29 @@ const GetAbilityClueForSplashGame = async (req, res) => {
       6: "W",
       0: "E",
     };
-    const abilityToUse = abilities.find(
-      (ab) => ab.key === dayToAbilityKey[dayOfWeek],
-    )
-      ? abilities.find((ab) => ab.key === dayToAbilityKey[dayOfWeek])
-      : abilities[0];
+    const abilityToUse =
+      abilities.find((ab) => ab.key === dayToAbilityKey[dayOfWeek]) ??
+      abilities[0];
+    if (!abilityToUse) {
+      throw new Error("No ability");
+    }
 
     const imageName = `${skinData.champion.championKey}_${abilityToUse.key}.webp`;
     const imageKey = `clue_ability_${imageName}`;
 
     // Check if cropped image is cached
-    if (cache.checkCache(imageKey)) {
-      const data = cache.getCache(imageKey);
+    const cachedData = cache.checkCache(imageKey)
+      ? cache.getCache(imageKey)
+      : undefined;
+    const cachedTtl = cache.getTtl(imageKey);
+    if (typeof cachedData === "string" && cachedTtl !== undefined) {
       res.set("X-CACHE", "HIT");
-      res.set(
-        "X-CACHE-REMAINING",
-        new Date(cache.getTtl(imageKey)).toISOString(),
-      );
+      res.set("X-CACHE-REMAINING", new Date(cachedTtl).toISOString());
       return res.json({
         status: "success",
         clue: {
           type: "ability",
-          data: data,
+          data: cachedData,
         },
       });
     }
@@ -1077,8 +1113,14 @@ const GetAbilityClueForSplashGame = async (req, res) => {
   }
 };
 
-const GetSplashClueForAbilityGame = async (req, res) => {
+const GetSplashClueForAbilityGame = async (
+  req: Request<object, ClueBody>,
+  res: Response<ClueBody>,
+) => {
   const token = req.token;
+  if (!token) {
+    return res.json({ status: "error", message: "Token is invalid" });
+  }
   try {
     const userObj = await userV2.findByToken(token);
     if (!userObj) {
@@ -1128,26 +1170,28 @@ const GetSplashClueForAbilityGame = async (req, res) => {
     const clueSkins = skins.filter((s) => s.key !== "0");
 
     // Or if no other skins, use default
-    const skinToUse =
-      clueSkins.length > 0 ? clueSkins[0] : skins.find((s) => s.key === "0");
+    const skinToUse = clueSkins[0] ?? skins.find((s) => s.key === "0");
+    if (!skinToUse) {
+      throw new Error("No default skin");
+    }
 
     const splashId = skinToUse.key;
     const imageName = `${abilityData.champion.championKey}_${splashId}.webp`;
     const imageKey = `clue_skin_${imageName}`;
 
     // Check if cropped image is cached
-    if (cache.checkCache(imageKey)) {
-      const data = cache.getCache(imageKey);
+    const cachedData = cache.checkCache(imageKey)
+      ? cache.getCache(imageKey)
+      : undefined;
+    const cachedTtl = cache.getTtl(imageKey);
+    if (typeof cachedData === "string" && cachedTtl !== undefined) {
       res.set("X-CACHE", "HIT");
-      res.set(
-        "X-CACHE-REMAINING",
-        new Date(cache.getTtl(imageKey)).toISOString(),
-      );
+      res.set("X-CACHE-REMAINING", new Date(cachedTtl).toISOString());
       return res.json({
         status: "success",
         clue: {
           type: "splash_art",
-          data: data,
+          data: cachedData,
         },
       });
     }
@@ -1163,11 +1207,16 @@ const GetSplashClueForAbilityGame = async (req, res) => {
       const image = sharp(imagePath);
       const metadata = await image.metadata();
 
-      const cropWidth = Math.floor(metadata.width * 0.5);
-      const cropHeight = Math.floor(metadata.height * 0.5);
+      const { width, height } = metadata;
+      if (width === undefined || height === undefined) {
+        throw new Error(`No dimensions for ${imageName}`);
+      }
 
-      const left = Math.floor((metadata.width - cropWidth) / 2);
-      const top = Math.floor((metadata.height - cropHeight) / 2);
+      const cropWidth = Math.floor(width * 0.5);
+      const cropHeight = Math.floor(height * 0.5);
+
+      const left = Math.floor((width - cropWidth) / 2);
+      const top = Math.floor((height - cropHeight) / 2);
 
       const imageBuffer = await image
         .extract({
@@ -1206,7 +1255,10 @@ const GetSplashClueForAbilityGame = async (req, res) => {
   }
 };
 
-const GetClueConfig = async (_req, res) => {
+const GetClueConfig = async (
+  _req: Request<object, ClueConfigBody>,
+  res: Response<ClueConfigBody>,
+) => {
   try {
     return res.json({
       status: "success",
