@@ -73,8 +73,8 @@ const saveStats = async () => {
           dau,
           requests,
           mostActiveUsers: [].join(", ").toString(),
-          users: data[0]?.[0]?.["user_count"],
-          players: data[1]?.[0]?.["player_count"],
+          users: data[0]?.[0]?.["user_count"] ?? 0,
+          players: data[1]?.[0]?.["player_count"] ?? 0,
         };
 
         statsModel.create(payload, async (err, result) => {
