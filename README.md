@@ -16,7 +16,7 @@
 
 [Wordle](https://www.nytimes.com/games/wordle/index.html) like site where users can guess League of Legends champions endlessly. Inspiration taken greatly from another worlde clone that focuses on LoL [loldle.net](https://loldle.net).
 
-Frontend is made with React, TypeScript, Vite, Redux Toolkit and Bootstrap 5 (react-bootstrap). Backend is made with Node.js, Express and TypeScript, using MySQL (through Prisma) and Redis. Nginx serves the frontend build and static images, and acts as a reverse proxy for the backend at `/api`.
+Frontend is made with React, TypeScript, Vite, Redux Toolkit and Bootstrap 5 (react-bootstrap). Backend is made with Node.js, Express 5 and TypeScript, using MySQL (through Prisma) and Redis. Nginx serves the frontend build and static images, and acts as a reverse proxy for the backend at `/api`.
 
 Everything is packaged into Docker containers managed by `backend/docker-compose.yml`. GitHub Actions runs the same checks on every PR and on `main`: frontend typecheck and Docker image build, and backend tests and typecheck inside Docker. Pushes to `main` then deploy the tested commit to a VPS.
 
@@ -51,6 +51,7 @@ DATABASE_URL=mysql://root:root@localhost:3306/loldle   # used by Prisma
 REDIS_HOST=localhost
 REDIS_PORT=6379
 NODE_ENV=dev   # dev disables the WAF; use production in prod
+SENTRY_DSN=   # optional; Sentry is disabled when empty
 ```
 
 Start MySQL and Redis, for example with only those services from the compose file. The MySQL image is seeded from `mysql-docker/db.sql`:

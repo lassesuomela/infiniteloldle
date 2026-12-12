@@ -26,7 +26,9 @@ nginx serves `public/{champions,items,old_items,splash_arts,abilities}`. Use web
 
 - Use `useAppSelector` / `useAppDispatch` from `store/hooks.ts`.
 - Add new settings as an RTK `createSlice` and persist them to localStorage like the existing settings.
-- Tests: Vitest + Testing Library (jsdom). There are none yet. Put new ones next to the component as `*.test.tsx`.
+- Tests: Vitest + Testing Library (jsdom). Settings slices and `utils/saveStats` already have tests. Put new ones next to the component as `*.test.tsx`.
+
+The frontend uses `strict: true` with no `any`; the settings store is five `createSlice` slices (`store/*Slice.ts`) with typed `useAppSelector` / `useAppDispatch`. Import `describe/it/expect/vi` from `"vitest"` in tests (no `vitest/globals` types).
 
 ## Legacy → use instead
 
@@ -34,9 +36,6 @@ Don't add more of the left column. When you touch it, migrate it.
 
 | Legacy | Use instead |
 | ------ | ----------- |
-| Hand-written switch reducers with string action types (`store/*Reducer.ts`), `combineReducers`, `dispatch({ type: "…" })` | RTK `createSlice` with exported action creators |
-| Raw `useSelector` (e.g. `SplashArtGame.tsx`) | Typed `useAppSelector` |
 | `useEffect(..., []) // eslint-disable-line react-hooks/exhaustive-deps` | Correct dependencies, or move the logic out of the effect |
 | Game components of about 300 lines each, duplicating fetch, history and guess logic | Shared hooks and components in `components/games/components/` |
 | Global `axios` + `Config.url` + inline `authorization: "Bearer " + localStorage.getItem("token")` in every call | One shared `axios.create` instance with `baseURL` and an auth request interceptor |
-| Untyped `useState([])`, `strict: false` | Typed state and props |
