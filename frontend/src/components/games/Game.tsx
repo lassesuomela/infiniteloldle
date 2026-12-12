@@ -18,7 +18,6 @@ import Victory from "./components/Victory";
 
 import type {
   ChampionGuessResponse,
-  ChampionOption,
   ChampionsResponse,
 } from "../../types/api";
 import type { ChampionComparisonResult } from "../history";
@@ -27,6 +26,7 @@ import {
   clearChampionHistory,
   getChampionGuessHistory,
 } from "../history";
+import { type ChampionOption, toChampionOptions } from "./championOptions";
 import {
   customFilterOptionChamps,
   SelectStyles,
@@ -71,26 +71,12 @@ export default function Game() {
       .get<ChampionsResponse>(Config.url + "/champions")
       .then((response) => {
         if (response.data.status === "success") {
-          const data = response.data.champions.flatMap((champion) =>
-            champion.value !== null && champion.image !== null
-              ? [{ value: champion.value, image: champion.image }]
-              : [],
+          setValidGuesses(
+            toChampionOptions(
+              response.data.champions,
+              getChampionGuessHistory().map((champ) => champ[0].championKey),
+            ),
           );
-          data.sort((a, b) => a.value.localeCompare(b.value));
-
-          const guessChampionKeys = new Set(
-            getChampionGuessHistory().map((champ) => champ[0].championKey),
-          );
-
-          const transformedData = data
-            .filter((champion) => !guessChampionKeys.has(champion.value))
-
-            .map((champion) => ({
-              value: champion.value,
-              label: champion.value,
-              image: champion.image,
-            }));
-          setValidGuesses(transformedData);
         }
       })
       .catch((error) => {
@@ -128,11 +114,8 @@ export default function Game() {
 
         const correct = response.data.correctGuess;
         const data = response.data.properties;
-        const currentGuessCount = response.data.guessCount;
 
-        if (currentGuessCount !== undefined) {
-          setGuessCount(currentGuessCount);
-        }
+        setGuessCount(response.data.guessCount);
 
         setChampions((champions) => [data, ...champions]);
         addToChampionGuessHistory(data);

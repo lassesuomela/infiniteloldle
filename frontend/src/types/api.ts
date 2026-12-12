@@ -1,19 +1,17 @@
 import type { ChampionInfo } from "../components/history";
 
-export type ApiStatus = "success" | "error";
-
 export interface ApiErrorResponse {
   status: "error";
   message: string;
 }
 
-export type ApiSuccess<T> = { status: "success" } & T;
-
-export interface ChampionOption {
-  value: string;
-  label: string;
-  image: string;
+// /champions, /items and /oldItems still send the caught error itself instead of a message.
+export interface ApiLegacyErrorResponse {
+  status: "error";
+  error: unknown;
 }
+
+export type ApiSuccess<T> = { status: "success" } & T;
 
 export interface ChampionComparison {
   sameResource: boolean;
@@ -33,7 +31,8 @@ export interface ChampionListItem {
 
 export type ChampionsResponse =
   | ApiSuccess<{ champions: ChampionListItem[] }>
-  | ApiErrorResponse;
+  | ApiErrorResponse
+  | ApiLegacyErrorResponse;
 
 export type ChampionGuessResponse =
   | ApiSuccess<{
@@ -46,7 +45,7 @@ export type ChampionGuessResponse =
 
 export type ItemsResponse =
   | ApiSuccess<{ items: { value: string }[] }>
-  | ApiErrorResponse;
+  | ApiLegacyErrorResponse;
 export type OldItemsResponse = ItemsResponse;
 
 export type ItemSpriteResponse =

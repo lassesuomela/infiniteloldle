@@ -70,13 +70,8 @@ const getAbilityGuessHistory = (): AbilityGuessHistory => {
   return history ? history : [];
 };
 
-type StoredChampionGuess = [
-  ChampionInfo,
-  Omit<ChampionComparison, "sameReleaseYear"> & { sameReleaseYear: string },
-];
-
-const addToChampionGuessHistory = (guess: StoredChampionGuess) => {
-  const history: StoredChampionGuess[] = getChampionGuessHistory();
+const addToChampionGuessHistory = (guess: ChampionComparisonResult) => {
+  const history = getChampionGuessHistory();
   setLocalStorage("championGuessHistory", [...history, guess]);
 };
 
