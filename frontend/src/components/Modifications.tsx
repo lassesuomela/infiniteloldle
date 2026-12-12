@@ -10,7 +10,7 @@ import { toggleRandomRotate as toggleRandomRotateAction } from "../store/randomR
 export default function Modifications() {
   const [isShown, setIsShown] = useState(false);
 
-  /*   const blurMode = useSelector((state) => state.blurModeReducer.blurMode);*/
+  /*   const blurMode = useAppSelector((state) => state.blurModeReducer.blurMode);*/
   const isColorBlindMode = useAppSelector(
     (state) => state.colorBlindReducer.isColorBlindMode,
   );
@@ -32,12 +32,9 @@ export default function Modifications() {
     dispatch(toggleHideResourceAction());
     localStorage.setItem("hideResource", String(!hideResource));
   };
-  /* const changeBlurMode = (type) => {
-    dispatch({ type: type });
-    localStorage.setItem(
-      "blurMode",
-      type === "DEFAULT_BLUR" ? "default" : "blocky"
-    );
+  /* const changeBlurMode = (mode: "default" | "blocky") => {
+    dispatch(mode === "default" ? setDefaultBlur() : setBlockyBlur());
+    localStorage.setItem("blurMode", mode);
   }; */
   const toggleMonochrome = () => {
     dispatch(toggleMonochromeAction());
@@ -87,7 +84,7 @@ export default function Modifications() {
                   ? "btn btn-dark"
                   : "btn btn-outline-dark"
                   }
-                  onClick={() => changeBlurMode("DEFAULT_BLUR")}
+                  onClick={() => changeBlurMode("default")}
                   data-tooltip-id="blur-tooltip"
                   data-tooltip-content="Change blur mode of splash art, item and legacy item to be default"
                   >
@@ -100,7 +97,7 @@ export default function Modifications() {
                     ? "btn btn-dark"
                     : "btn btn-outline-dark"
                     }
-                    onClick={() => changeBlurMode("BLOCKY_BLUR")}
+                    onClick={() => changeBlurMode("blocky")}
                     data-tooltip-id="blur-tooltip"
                     data-tooltip-content="Change blur mode of splash art, item and legacy item to be pixelated"
                     >

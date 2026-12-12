@@ -1,9 +1,12 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-type State = { blurMode: string };
+type BlurMode = "default" | "blocky";
+type State = { blurMode: BlurMode };
+
+const stored = localStorage.getItem("blurMode");
 
 const initialState: State = {
-  blurMode: localStorage.getItem("blurMode") ?? "default",
+  blurMode: stored === "blocky" ? "blocky" : "default",
 };
 
 const slice = createSlice({
