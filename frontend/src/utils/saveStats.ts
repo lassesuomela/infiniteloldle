@@ -5,10 +5,8 @@ function saveStats(key: string, data: StatsByDay | undefined) {
   const today = new Date().toISOString().slice(0, 10);
 
   if (localStorage.getItem(key) !== null) {
-    // If the key already exists, update the data
     localStorage.setItem(key, JSON.stringify(data));
   } else {
-    // If the key does not exist, create a new entry
     const dataToStore = { value: 1 };
     const newData = { [today]: dataToStore };
     localStorage.setItem(key, JSON.stringify(newData));
@@ -19,10 +17,9 @@ function saveGamesPlayed() {
   const key = "gamesPlayed";
   const today = new Date().toISOString().slice(0, 10);
   let existingData: StatsByDay | undefined;
-  if (localStorage.getItem(key)) {
-    existingData = JSON.parse(
-      localStorage.getItem(key) as string,
-    ) as StatsByDay;
+  const stored = localStorage.getItem(key);
+  if (stored) {
+    existingData = JSON.parse(stored) as StatsByDay;
     const dataToStore = {
       value: existingData[today] ? (existingData[today].value += 1) : 0,
     };
@@ -35,10 +32,9 @@ function saveTries(tries: number) {
   const key = "triesPerDay";
   const today = new Date().toISOString().slice(0, 10);
   let existingData: StatsByDay | undefined;
-  if (localStorage.getItem(key)) {
-    existingData = JSON.parse(
-      localStorage.getItem(key) as string,
-    ) as StatsByDay;
+  const stored = localStorage.getItem(key);
+  if (stored) {
+    existingData = JSON.parse(stored) as StatsByDay;
     const dataToStore = {
       value: existingData[today] ? existingData[today].value + tries : tries,
     };
@@ -51,10 +47,9 @@ function saveFirstTries() {
   const key = "firstTriesPerDay";
   const today = new Date().toISOString().slice(0, 10);
   let existingData: StatsByDay | undefined;
-  if (localStorage.getItem(key)) {
-    existingData = JSON.parse(
-      localStorage.getItem(key) as string,
-    ) as StatsByDay;
+  const stored = localStorage.getItem(key);
+  if (stored) {
+    existingData = JSON.parse(stored) as StatsByDay;
     const dataToStore = {
       value: existingData[today] ? existingData[today].value + 1 : 1,
     };
@@ -67,10 +62,9 @@ function saveScore(score: number) {
   const key = "scorePerDay";
   const today = new Date().toISOString().slice(0, 10);
   let existingData: StatsByDay | undefined;
-  if (localStorage.getItem(key)) {
-    existingData = JSON.parse(
-      localStorage.getItem(key) as string,
-    ) as StatsByDay;
+  const stored = localStorage.getItem(key);
+  if (stored) {
+    existingData = JSON.parse(stored) as StatsByDay;
     const dataToStore = {
       value: score,
     };
