@@ -1,34 +1,29 @@
-require("dotenv").config();
-
-const Sentry = require("@sentry/node");
-Sentry.init({
-  dsn: "https://27311a3db6fbf33bb814ef51f4050731@o4506107190575104.ingest.us.sentry.io/4510851880648704",
-  sendDefaultPii: false,
-  enableLogs: true,
-  tracesSampleRate: 0.3,
-  integrations: [
-    Sentry.consoleLoggingIntegration({ levels: ["log", "warn", "error"] }),
-  ],
-});
-
-const express = require("express");
-const cors = require("cors");
-const helmet = require("helmet");
-const morgan = require("morgan");
-const rateLimit = require("express-rate-limit");
-const schedule = require("node-schedule");
+import "./instrument";
+import * as Sentry from "@sentry/node";
+import express, { type ErrorRequestHandler } from "express";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import schedule from "node-schedule";
 import ipParser from "./middleware/ipParser";
 import token from "./middleware/token";
-const requestTracker = require("./middleware/requestTracker");
-const waf = require("./middleware/waf");
-const gameTracking = require("./models/v2/gameTracking");
+import * as requestTracker from "./middleware/requestTracker";
+import * as waf from "./middleware/waf";
+import * as gameTracking from "./models/v2/gameTracking";
+import userRoutes from "./routes/userRoutes";
+import createUserRoutes from "./routes/createUserRoutes";
+import gameRoutes from "./routes/gameRoutes";
+import guessRoutes from "./routes/guessRoutes";
+import scoreboardRoutes from "./routes/scoreboardRoutes";
+import statsRoutes from "./routes/statsRoutes";
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 900,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  keyGenerator: (req) => rateLimit.ipKeyGenerator(req.clientIp, 56),
+  keyGenerator: (req) => ipKeyGenerator(req.clientIp ?? "", 56),
 });
 
 schedule.scheduleJob("55 23 * * *", () => {
@@ -59,13 +54,6 @@ app.use(
   ),
 );
 
-const userRoutes = require("./routes/userRoutes");
-const createUserRoutes = require("./routes/createUserRoutes");
-const gameRoutes = require("./routes/gameRoutes");
-const guessRoutes = require("./routes/guessRoutes");
-const scoreboardRoutes = require("./routes/scoreboardRoutes");
-const statsRoutes = require("./routes/statsRoutes");
-
 app.use(waf.checkRequest);
 app.use(requestTracker.trackRequests);
 
@@ -82,8 +70,9 @@ app.use("/api", guessRoutes);
 
 Sentry.setupExpressErrorHandler(app);
 
-app.use(function onError(_err, _req, res, _next) {
+const onError: ErrorRequestHandler = (_err, _req, res, _next) => {
   res.status(500).json({ status: "error", message: "Internal server error" });
-});
+};
+app.use(onError);
 
-module.exports = app;
+export default app;

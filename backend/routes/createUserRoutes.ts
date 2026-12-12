@@ -1,9 +1,9 @@
-const express = require('express');
+import express from "express";
+import * as userController from "../controllers/userController";
 
 const router = express.Router();
 
-const userController = require("../controllers/userController")
 
 router.post("/user", userController.Create)
 
-module.exports = router;
+export default router;

@@ -1,6 +1,6 @@
-const app = require("./app");
+import app from "./app";
 import db from "./configs/db";
-const port = process.env["DOCKER_APP_PORT"] || 8081;
+const port = Number(process.env["DOCKER_APP_PORT"]) || 8081;
 
 // start the server and bind to all interfaces
 app.listen(port, "0.0.0.0", (err?: Error) => {

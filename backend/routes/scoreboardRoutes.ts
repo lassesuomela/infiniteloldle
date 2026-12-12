@@ -1,9 +1,9 @@
-const express = require("express");
+import express from "express";
+import * as scoreboardController from "../controllers/scoreboardController";
 
 const router = express.Router();
 
-const scoreboardController = require("../controllers/scoreboardController");
 
 router.get("/scoreboard", scoreboardController.TopAllTime);
 
-module.exports = router;
+export default router;
