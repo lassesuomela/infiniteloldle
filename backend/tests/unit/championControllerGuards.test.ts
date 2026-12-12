@@ -1,0 +1,733 @@
+import type { QueryError, RowDataPacket } from "mysql2";
+import type {
+  abilities,
+  champions,
+  skins,
+  users,
+} from "../../generated/prisma";
+import * as championController from "../../controllers/championController";
+import * as championModel from "../../models/championModel";
+import * as userV2 from "../../models/v2/user";
+import * as championV2 from "../../models/v2/champion";
+import * as ability from "../../models/v2/ability";
+import * as skin from "../../models/v2/skin";
+import * as gameTracking from "../../models/v2/gameTracking";
+import * as nodeCache from "../../middleware/cache";
+import redisCache from "../../cache/cache";
+
+jest.mock("../../models/championModel");
+jest.mock("../../models/v2/user");
+jest.mock("../../models/v2/champion");
+jest.mock("../../models/v2/ability");
+jest.mock("../../models/v2/skin");
+jest.mock("../../models/v2/gameTracking");
+jest.mock("../../middleware/cache");
+jest.mock("../../cache/cache");
+
+const mockedChampionModel = jest.mocked(championModel);
+const mockedUser = jest.mocked(userV2);
+const mockedChampion = jest.mocked(championV2);
+const mockedAbility = jest.mocked(ability);
+const mockedSkin = jest.mocked(skin);
+const mockedTracking = jest.mocked(gameTracking);
+const mockedNodeCache = jest.mocked(nodeCache);
+const mockedRedis = jest.mocked(redisCache);
+
+interface FakeRequest {
+  token: string | undefined;
+  body: unknown;
+  headers: Record<string, string>;
+  path: string;
+}
+
+interface FakeResponse {
+  status: jest.Mock;
+  json: jest.Mock;
+  set: jest.Mock;
+}
+
+type Handler = (req: never, res: never) => unknown;
+
+type SkinWithChampion = skins & { champion: champions };
+type AbilityWithChampion = abilities & { champion: champions };
+
+const TOKEN = "token-abcdefghij";
+const USER_ID = 7;
+const INTERNAL_ERROR = { status: "error", message: "Internal server error" };
+const TOKEN_INVALID = { status: "error", message: "Token is invalid" };
+const TTL = Date.UTC(2026, 0, 1);
+const TTL_ISO = "2026-01-01T00:00:00.000Z";
+
+const fakeRequest = (
+  token: string | undefined,
+  body: unknown,
+  path = "/api/champion",
+): FakeRequest => ({
+  token,
+  body,
+  headers: {},
+  path,
+});
+
+const fakeResponse = (): FakeResponse => {
+  const res: FakeResponse = {
+    status: jest.fn(),
+    json: jest.fn(),
+    set: jest.fn(),
+  };
+  res.status.mockReturnValue(res);
+  res.json.mockReturnValue(res);
+  return res;
+};
+
+const invoke = async (
+  handler: Handler,
+  req: FakeRequest,
+): Promise<FakeResponse> => {
+  const res = fakeResponse();
+  await handler(req as never, res as never);
+  return res;
+};
+
+const user = (overrides: Partial<users> = {}): users => ({
+  id: USER_ID,
+  nickname: "Anonymous",
+  token: TOKEN,
+  currentChampion: 1,
+  timestamp: "1700000000",
+  prestige: 0,
+  score: 3,
+  country: null,
+  currentItemId: 3001,
+  currentOldItemId: 12,
+  currentSplashSkinId: 40,
+  currentAbilityId: 5,
+  ...overrides,
+});
+
+const ahri: champions = {
+  id: 1,
+  name: "Ahri",
+  championKey: "Ahri",
+  title: "the Nine-Tailed Fox",
+  resource: "Mana",
+  skinCount: 10,
+  position: "Middle",
+  gender: 2,
+  rangeType: "Ranged",
+  region: "Ionia",
+  released: "2011",
+  genre: "Mage,Assassin",
+  damageType: "Magic",
+};
+
+const lux: champions = {
+  id: 3,
+  name: "Lux",
+  championKey: "Lux",
+  title: "the Lady of Luminosity",
+  resource: "Mana",
+  skinCount: 12,
+  position: "Middle,Support",
+  gender: 2,
+  rangeType: "Ranged",
+  region: "Demacia",
+  released: "2010",
+  genre: "Mage,Support",
+  damageType: "Magic",
+};
+
+const ahriSkin: SkinWithChampion = {
+  id: 40,
+  championId: 1,
+  name: "Arcade Ahri",
+  key: "27",
+  champion: ahri,
+};
+
+const garenSkin: skins = {
+  id: 41,
+  championId: 2,
+  name: "Commando Garen",
+  key: "2",
+};
+
+const ahriQ: AbilityWithChampion = {
+  id: 5,
+  championId: 1,
+  name: "Orb of Deception",
+  key: "Q",
+  champion: ahri,
+};
+
+const prismaNullIdError = (): Error =>
+  new Error("Argument `id` must not be null.");
+
+const row = (values: Record<string, unknown>): RowDataPacket =>
+  values as RowDataPacket;
+
+let errorSpy: jest.SpyInstance;
+let logSpy: jest.SpyInstance;
+
+beforeEach(() => {
+  errorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+  logSpy = jest.spyOn(console, "log").mockImplementation(() => undefined);
+  mockedRedis.increment.mockResolvedValue(1);
+  mockedRedis.delete.mockResolvedValue(undefined as never);
+});
+
+afterEach(() => {
+  errorSpy.mockRestore();
+  logSpy.mockRestore();
+  jest.resetAllMocks();
+});
+
+const guessHandlers: [string, Handler][] = [
+  ["Guess", championController.Guess],
+  ["GuessSplash", championController.GuessSplash],
+  ["GuessAbility", championController.GuessAbility],
+];
+
+const spriteHandlers: [string, Handler][] = [
+  ["GetSplashArt", championController.GetSplashArt],
+  ["GetAbilitySprite", championController.GetAbilitySprite],
+];
+
+describe.each(guessHandlers)("%s req.token guard", (_name, handler) => {
+  it("answers Token is invalid without a user lookup when req.token is missing", async () => {
+    const res = await invoke(handler, fakeRequest(undefined, { guess: "Ahri" }));
+
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(TOKEN_INVALID);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
+  });
+
+  it("still answers Guess is required first when both guess and req.token are missing", async () => {
+    const res = await invoke(handler, fakeRequest(undefined, undefined));
+
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "error",
+      message: "Guess is required",
+    });
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
+  });
+});
+
+describe.each(spriteHandlers)("%s req.token guard", (_name, handler) => {
+  it("answers Token is invalid without a user lookup when req.token is missing", async () => {
+    const res = await invoke(handler, fakeRequest(undefined, undefined));
+
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(TOKEN_INVALID);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
+    expect(mockedNodeCache.checkCache).not.toHaveBeenCalled();
+  });
+});
+
+describe("GetAllChampions", () => {
+  it("answers the cached champion list with X-CACHE HIT without a token", () => {
+    const cached = {
+      status: "success",
+      champions: [{ value: "Ahri", image: "Ahri" }],
+    };
+    mockedNodeCache.checkCache.mockReturnValue(true);
+    mockedNodeCache.getCache.mockReturnValue(cached);
+    const res = fakeResponse();
+
+    championController.GetAllChampions(
+      fakeRequest(undefined, undefined, "/champions") as never,
+      res as never,
+    );
+
+    expect(mockedNodeCache.checkCache).toHaveBeenCalledWith("/champions");
+    expect(res.set).toHaveBeenCalledWith("X-CACHE", "HIT");
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(cached);
+    expect(mockedChampionModel.getAllNamesAndKeys).not.toHaveBeenCalled();
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
+  });
+
+  it("answers and caches the champion names and keys for a day on a miss", () => {
+    mockedNodeCache.checkCache.mockReturnValue(false);
+    mockedChampionModel.getAllNamesAndKeys.mockImplementation((cb) => {
+      cb(
+        null,
+        [
+          row({ name: "Ahri", championKey: "Ahri" }),
+          row({ name: "Lux", championKey: "Lux" }),
+        ],
+        [],
+      );
+    });
+    const expected = {
+      status: "success",
+      champions: [
+        { value: "Ahri", image: "Ahri" },
+        { value: "Lux", image: "Lux" },
+      ],
+    };
+    const res = fakeResponse();
+
+    championController.GetAllChampions(
+      fakeRequest(undefined, undefined, "/champions") as never,
+      res as never,
+    );
+
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(expected);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.set).toHaveBeenCalledWith("X-CACHE", "MISS");
+    expect(mockedNodeCache.saveCache).toHaveBeenCalledWith(
+      "/champions",
+      expected,
+    );
+    expect(mockedNodeCache.changeTTL).toHaveBeenCalledWith(
+      "/champions",
+      86400,
+    );
+  });
+
+  it("answers status error with the query error and caches nothing when the query fails", () => {
+    const failure = Object.assign(new Error("connect ECONNREFUSED"), {
+      code: "ECONNREFUSED",
+    }) as QueryError;
+    mockedNodeCache.checkCache.mockReturnValue(false);
+    mockedChampionModel.getAllNamesAndKeys.mockImplementation((cb) => {
+      cb(failure, [], []);
+    });
+    const res = fakeResponse();
+
+    championController.GetAllChampions(
+      fakeRequest(undefined, undefined, "/champions") as never,
+      res as never,
+    );
+
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({ status: "error", error: failure });
+    expect(mockedNodeCache.saveCache).not.toHaveBeenCalled();
+  });
+});
+
+describe("Guess", () => {
+  it("answers the guessed champion's properties and similarities on a wrong guess", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedChampion.findById.mockResolvedValue(ahri);
+    mockedChampion.findByName.mockResolvedValue(lux);
+    mockedRedis.getGuessCount.mockResolvedValue(2);
+
+    const res = await invoke(
+      championController.Guess,
+      fakeRequest(TOKEN, { guess: "Lux" }),
+    );
+
+    expect(mockedUser.findByToken).toHaveBeenCalledWith(TOKEN);
+    expect(mockedChampion.findById).toHaveBeenCalledWith(1);
+    expect(mockedRedis.increment).toHaveBeenCalledWith(
+      "userId:7:champion:guessCount",
+    );
+    expect(mockedTracking.recordGuess).toHaveBeenCalledWith({
+      userId: USER_ID,
+      gameType: "champion",
+      targetId: 1,
+      guessId: 3,
+      isCorrect: false,
+    });
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "success",
+      correctGuess: false,
+      properties: [
+        {
+          guessedChampion: "Lux",
+          championKey: "Lux",
+          resource: "Mana",
+          gender: 2,
+          position: "Middle,Support",
+          rangeType: "Ranged",
+          region: "Demacia",
+          releaseYear: "2010",
+          genre: "Mage,Support",
+          damageType: "Magic",
+        },
+        {
+          sameResource: true,
+          sameGender: true,
+          sameReleaseYear: ">",
+          samePosition: "partial",
+          sameRangeType: true,
+          sameRegion: false,
+          sameGenre: "partial",
+          sameDamageType: true,
+        },
+      ],
+      guessCount: 2,
+    });
+    expect(mockedUser.updateById).not.toHaveBeenCalled();
+  });
+
+  it("moves the user to the one unsolved champion and answers the title on a correct guess", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedChampion.findById.mockResolvedValue(ahri);
+    mockedChampion.findByName.mockResolvedValue(ahri);
+    mockedRedis.getGuessCount.mockResolvedValue(4);
+    mockedChampion.findAllIds.mockResolvedValue([1, 2]);
+    mockedUser.getSolvedChampionIds.mockResolvedValue([]);
+
+    const res = await invoke(
+      championController.Guess,
+      fakeRequest(TOKEN, { guess: "Ahri" }),
+    );
+
+    expect(mockedUser.addSolvedChampion).toHaveBeenCalledWith(USER_ID, 1, 4);
+    expect(mockedRedis.delete).toHaveBeenCalledWith(
+      "userId:7:champion:guessCount",
+    );
+    expect(mockedUser.clearSolvedChampions).not.toHaveBeenCalled();
+    expect(mockedUser.updateById).toHaveBeenCalledWith(USER_ID, {
+      currentChampion: 2,
+      prestige: 0,
+      score: { increment: 1 },
+    });
+    expect(mockedTracking.startRound).toHaveBeenCalledWith({
+      userId: USER_ID,
+      gameType: "champion",
+      targetId: 2,
+    });
+    expect(mockedNodeCache.deleteCache).toHaveBeenCalledWith(`/user:${TOKEN}`);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "success",
+      correctGuess: true,
+      properties: [
+        {
+          guessedChampion: "Ahri",
+          championKey: "Ahri",
+          resource: "Mana",
+          gender: 2,
+          position: "Middle",
+          rangeType: "Ranged",
+          region: "Ionia",
+          releaseYear: "2011",
+          genre: "Mage,Assassin",
+          damageType: "Magic",
+        },
+        {
+          sameResource: true,
+          sameGender: true,
+          sameReleaseYear: "=",
+          samePosition: true,
+          sameRangeType: true,
+          sameRegion: true,
+          sameGenre: true,
+          sameDamageType: true,
+        },
+      ],
+      title: "the Nine-Tailed Fox",
+      guessCount: 4,
+    });
+  });
+
+  it("answers 500 Internal server error and changes no user when the champion pool is empty", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedChampion.findById.mockResolvedValue(ahri);
+    mockedChampion.findByName.mockResolvedValue(ahri);
+    mockedRedis.getGuessCount.mockResolvedValue(4);
+    mockedChampion.findAllIds.mockResolvedValue([]);
+    mockedUser.getSolvedChampionIds.mockResolvedValue([]);
+
+    const res = await invoke(
+      championController.Guess,
+      fakeRequest(TOKEN, { guess: "Ahri" }),
+    );
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+    expect(mockedUser.updateById).not.toHaveBeenCalled();
+    expect(mockedTracking.startRound).not.toHaveBeenCalled();
+    expect(mockedNodeCache.deleteCache).not.toHaveBeenCalled();
+  });
+});
+
+describe("GuessSplash", () => {
+  it("answers 500 Internal server error without counting the guess when the user has no current splash", async () => {
+    mockedUser.findByToken.mockResolvedValue(
+      user({ currentSplashSkinId: null }),
+    );
+    mockedSkin.findById.mockRejectedValue(prismaNullIdError());
+    mockedChampion.findByName.mockResolvedValue(ahri);
+
+    const res = await invoke(
+      championController.GuessSplash,
+      fakeRequest(TOKEN, { guess: "Ahri" }),
+    );
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+    expect(mockedRedis.increment).not.toHaveBeenCalled();
+    expect(mockedTracking.recordGuess).not.toHaveBeenCalled();
+  });
+
+  it("moves the user to a skin of the one unsolved champion on a correct guess", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedSkin.findById.mockResolvedValue(ahriSkin);
+    mockedChampion.findByName.mockResolvedValue(ahri);
+    mockedRedis.getGuessCount.mockResolvedValue(3);
+    mockedChampion.findAllIds.mockResolvedValue([1, 2]);
+    mockedUser.getSolvedSplashChampionIds.mockResolvedValue([]);
+    mockedSkin.findByChampionId.mockResolvedValue([garenSkin]);
+
+    const res = await invoke(
+      championController.GuessSplash,
+      fakeRequest(TOKEN, { guess: "Ahri" }),
+    );
+
+    expect(mockedSkin.findById).toHaveBeenCalledWith(40);
+    expect(mockedRedis.increment).toHaveBeenCalledWith(
+      "userId:7:splash:guessCount",
+    );
+    expect(mockedTracking.recordGuess).toHaveBeenCalledWith({
+      userId: USER_ID,
+      gameType: "splash",
+      targetId: 1,
+      targetVariantId: 40,
+      guessId: 1,
+      isCorrect: true,
+    });
+    expect(mockedUser.addSolvedSplash).toHaveBeenCalledWith(USER_ID, 1, 3);
+    expect(mockedSkin.findByChampionId).toHaveBeenCalledWith(2);
+    expect(mockedUser.updateById).toHaveBeenCalledWith(USER_ID, {
+      currentSplashSkinId: 41,
+      prestige: 0,
+      score: { increment: 1 },
+    });
+    expect(mockedTracking.startRound).toHaveBeenCalledWith({
+      userId: USER_ID,
+      gameType: "splash",
+      targetId: 2,
+      targetVariantId: 41,
+    });
+    expect(mockedNodeCache.deleteCache).toHaveBeenCalledWith(`/user:${TOKEN}`);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "success",
+      correctGuess: true,
+      championKey: "Ahri",
+      title: "the Nine-Tailed Fox",
+      guessCount: 3,
+    });
+  });
+
+  it("answers 500 Internal server error without a skin lookup or user change when the champion pool is empty", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedSkin.findById.mockResolvedValue(ahriSkin);
+    mockedChampion.findByName.mockResolvedValue(ahri);
+    mockedRedis.getGuessCount.mockResolvedValue(3);
+    mockedChampion.findAllIds.mockResolvedValue([]);
+    mockedUser.getSolvedSplashChampionIds.mockResolvedValue([]);
+    mockedSkin.findByChampionId.mockResolvedValue([garenSkin]);
+
+    const res = await invoke(
+      championController.GuessSplash,
+      fakeRequest(TOKEN, { guess: "Ahri" }),
+    );
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+    expect(mockedSkin.findByChampionId).not.toHaveBeenCalled();
+    expect(mockedUser.updateById).not.toHaveBeenCalled();
+    expect(mockedTracking.startRound).not.toHaveBeenCalled();
+  });
+});
+
+describe("GetSplashArt", () => {
+  it("answers No current splash art set for this user without a skin lookup when the user has none", async () => {
+    mockedUser.findByToken.mockResolvedValue(
+      user({ currentSplashSkinId: null }),
+    );
+
+    const res = await invoke(
+      championController.GetSplashArt,
+      fakeRequest(TOKEN, undefined),
+    );
+
+    expect(mockedUser.findByToken).toHaveBeenCalledWith(TOKEN);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "error",
+      message: "No current splash art set for this user",
+    });
+    expect(mockedSkin.findById).not.toHaveBeenCalled();
+  });
+
+  it("answers the cached splash with X-CACHE HIT and its expiry", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedSkin.findById.mockResolvedValue(ahriSkin);
+    mockedNodeCache.checkCache.mockReturnValue(true);
+    mockedNodeCache.getCache.mockReturnValue("c3BsYXNo");
+    mockedNodeCache.getTtl.mockReturnValue(TTL);
+
+    const res = await invoke(
+      championController.GetSplashArt,
+      fakeRequest(TOKEN, undefined),
+    );
+
+    expect(mockedSkin.findById).toHaveBeenCalledWith(40);
+    expect(mockedNodeCache.checkCache).toHaveBeenCalledWith("Ahri_27.webp");
+    expect(res.set).toHaveBeenCalledWith("X-CACHE", "HIT");
+    expect(res.set).toHaveBeenCalledWith("X-CACHE-REMAINING", TTL_ISO);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "success",
+      result: "c3BsYXNo",
+    });
+  });
+});
+
+describe("GuessAbility", () => {
+  it("answers 500 Internal server error without counting the guess when the user has no current ability", async () => {
+    mockedUser.findByToken.mockResolvedValue(user({ currentAbilityId: null }));
+    mockedAbility.findById.mockRejectedValue(prismaNullIdError());
+    mockedChampion.findByName.mockResolvedValue(ahri);
+
+    const res = await invoke(
+      championController.GuessAbility,
+      fakeRequest(TOKEN, { guess: "Ahri" }),
+    );
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+    expect(mockedRedis.increment).not.toHaveBeenCalled();
+    expect(mockedTracking.recordGuess).not.toHaveBeenCalled();
+  });
+
+  it("matches the champion case-insensitively and moves the user to the one unsolved ability", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedAbility.findById.mockResolvedValue(ahriQ);
+    mockedChampion.findByName.mockResolvedValue(ahri);
+    mockedRedis.getGuessCount.mockResolvedValue(5);
+    mockedAbility.findAllIds.mockResolvedValue([5, 6]);
+    mockedUser.getSolvedAbilityIds.mockResolvedValue([]);
+
+    const res = await invoke(
+      championController.GuessAbility,
+      fakeRequest(TOKEN, { guess: "ahri" }),
+    );
+
+    expect(mockedAbility.findById.mock.calls[0]?.[0]).toBe(5);
+    expect(mockedRedis.increment).toHaveBeenCalledWith(
+      "userId:7:ability:guessCount",
+    );
+    expect(mockedTracking.recordGuess).toHaveBeenCalledWith({
+      userId: USER_ID,
+      gameType: "ability",
+      targetId: 5,
+      guessId: 1,
+      isCorrect: true,
+    });
+    expect(mockedUser.addSolvedAbility).toHaveBeenCalledWith(USER_ID, 5, 5);
+    expect(mockedUser.updateById).toHaveBeenCalledWith(USER_ID, {
+      currentAbilityId: 6,
+      prestige: 0,
+      score: { increment: 1 },
+    });
+    expect(mockedTracking.startRound).toHaveBeenCalledWith({
+      userId: USER_ID,
+      gameType: "ability",
+      targetId: 6,
+    });
+    expect(mockedNodeCache.deleteCache).toHaveBeenCalledWith(`/user:${TOKEN}`);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "success",
+      correctGuess: true,
+      abilityName: "Orb of Deception",
+      name: "Ahri",
+      championKey: "Ahri",
+      guessCount: 5,
+    });
+  });
+
+  it("answers 500 Internal server error and changes no user when the ability pool is empty", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedAbility.findById.mockResolvedValue(ahriQ);
+    mockedChampion.findByName.mockResolvedValue(ahri);
+    mockedRedis.getGuessCount.mockResolvedValue(5);
+    mockedAbility.findAllIds.mockResolvedValue([]);
+    mockedUser.getSolvedAbilityIds.mockResolvedValue([]);
+
+    const res = await invoke(
+      championController.GuessAbility,
+      fakeRequest(TOKEN, { guess: "Ahri" }),
+    );
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+    expect(mockedUser.updateById).not.toHaveBeenCalled();
+    expect(mockedTracking.startRound).not.toHaveBeenCalled();
+    expect(mockedNodeCache.deleteCache).not.toHaveBeenCalled();
+  });
+});
+
+describe("GetAbilitySprite", () => {
+  it("assigns the only ability, starts its round and answers the cached sprite when the user has none", async () => {
+    mockedUser.findByToken.mockResolvedValue(user({ currentAbilityId: null }));
+    mockedAbility.findAllIds.mockResolvedValue([5]);
+    mockedUser.updateById.mockResolvedValue(user({ currentAbilityId: 5 }));
+    mockedAbility.findById.mockResolvedValue(ahriQ);
+    mockedNodeCache.checkCache.mockReturnValue(true);
+    mockedNodeCache.getCache.mockReturnValue("c3ByaXRl");
+    mockedNodeCache.getTtl.mockReturnValue(TTL);
+
+    const res = await invoke(
+      championController.GetAbilitySprite,
+      fakeRequest(TOKEN, undefined),
+    );
+
+    expect(mockedUser.updateById).toHaveBeenCalledWith(USER_ID, {
+      currentAbilityId: 5,
+    });
+    expect(mockedTracking.startRound).toHaveBeenCalledWith({
+      userId: USER_ID,
+      gameType: "ability",
+      targetId: 5,
+    });
+    expect(mockedAbility.findById.mock.calls[0]?.[0]).toBe(5);
+    expect(mockedNodeCache.checkCache).toHaveBeenCalledWith("Ahri_Q.webp");
+    expect(res.set).toHaveBeenCalledWith("X-CACHE", "HIT");
+    expect(res.set).toHaveBeenCalledWith("X-CACHE-REMAINING", TTL_ISO);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "success",
+      result: "c3ByaXRl",
+    });
+  });
+
+  it("answers 500 Internal server error and assigns no ability when the ability pool is empty", async () => {
+    mockedUser.findByToken.mockResolvedValue(user({ currentAbilityId: null }));
+    mockedAbility.findAllIds.mockResolvedValue([]);
+
+    const res = await invoke(
+      championController.GetAbilitySprite,
+      fakeRequest(TOKEN, undefined),
+    );
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+    expect(mockedUser.updateById).not.toHaveBeenCalled();
+    expect(mockedTracking.startRound).not.toHaveBeenCalled();
+  });
+});
