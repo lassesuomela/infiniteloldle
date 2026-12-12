@@ -185,6 +185,10 @@ describe("strict ES module hygiene", () => {
     },
   );
 
+  it("userController is a strict-clean ES module", () => {
+    expect(check(["controllers/userController.ts"])).toEqual(clean);
+  });
+
   it("creates exactly one PrismaClient, in models/v2/prismaClient.ts", () => {
     const constructing: string[] = [];
     for (const fileName of program.getRootFileNames()) {
