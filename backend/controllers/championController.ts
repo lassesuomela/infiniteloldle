@@ -15,6 +15,13 @@ import clueConfig from "../configs/clues";
 import * as gameTracking from "../models/v2/gameTracking";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
 
+const requireField = (value: string | null, name: string): string => {
+  if (value === null) {
+    throw new Error(`Missing ${name}`);
+  }
+  return value;
+};
+
 type GuessRequestBody = { guess?: string } | undefined;
 type ChampionListBody =
   | ApiErrorBody
@@ -67,8 +74,8 @@ const GetAllChampions = (
     const champions: { value: string | null; image: string | null }[] = [];
     result.forEach((champ) => {
       champions.push({
-        value: champ["name"] ?? null,
-        image: champ["championKey"] ?? null,
+        value: champ["name"],
+        image: champ["championKey"],
       });
     });
 
@@ -140,6 +147,26 @@ const Guess = async (
       damageType: guessChampion.damageType,
     };
 
+    const guessPosition = requireField(guessChampion.position, "position");
+    const correctPosition = requireField(correctChampion.position, "position");
+    const guessRangeType = requireField(guessChampion.rangeType, "rangeType");
+    const correctRangeType = requireField(
+      correctChampion.rangeType,
+      "rangeType",
+    );
+    const guessRegion = requireField(guessChampion.region, "region");
+    const correctRegion = requireField(correctChampion.region, "region");
+    const guessGenre = requireField(guessChampion.genre, "genre");
+    const correctGenre = requireField(correctChampion.genre, "genre");
+    const guessDamageType = requireField(
+      guessChampion.damageType,
+      "damageType",
+    );
+    const correctDamageType = requireField(
+      correctChampion.damageType,
+      "damageType",
+    );
+
     const similarites = {
       sameResource: guessChampion.resource === correctChampion.resource,
       sameGender: guessChampion.gender === correctChampion.gender,
@@ -149,26 +176,11 @@ const Guess = async (
           : correctReleased > guessReleased
             ? ">"
             : "<",
-      samePosition: GetPartialSimilarites(
-        guessChampion.position ?? "",
-        correctChampion.position ?? "",
-      ),
-      sameRangeType: GetPartialSimilarites(
-        guessChampion.rangeType ?? "",
-        correctChampion.rangeType ?? "",
-      ),
-      sameRegion: GetPartialSimilarites(
-        guessChampion.region ?? "",
-        correctChampion.region ?? "",
-      ),
-      sameGenre: GetPartialSimilarites(
-        guessChampion.genre ?? "",
-        correctChampion.genre ?? "",
-      ),
-      sameDamageType: GetPartialSimilarites(
-        guessChampion.damageType ?? "",
-        correctChampion.damageType ?? "",
-      ),
+      samePosition: GetPartialSimilarites(guessPosition, correctPosition),
+      sameRangeType: GetPartialSimilarites(guessRangeType, correctRangeType),
+      sameRegion: GetPartialSimilarites(guessRegion, correctRegion),
+      sameGenre: GetPartialSimilarites(guessGenre, correctGenre),
+      sameDamageType: GetPartialSimilarites(guessDamageType, correctDamageType),
     };
     if (!isCorrectGuess) {
       // Get current guess count to return to frontend
@@ -432,16 +444,16 @@ const GetSplashArt = async (
 
     const imageName = `${skinData.champion.championKey}_${skinData.key}.webp`;
 
-    if (cache.checkCache(imageName)) {
-      const data = cache.getCache(imageName);
+    const cachedData = cache.checkCache(imageName)
+      ? cache.getCache(imageName)
+      : undefined;
+    const cachedTtl = cache.getTtl(imageName);
+    if (typeof cachedData === "string" && cachedTtl !== undefined) {
       res.set("X-CACHE", "HIT");
-      res.set(
-        "X-CACHE-REMAINING",
-        new Date(cache.getTtl(imageName) ?? Date.now()).toISOString(),
-      );
+      res.set("X-CACHE-REMAINING", new Date(cachedTtl).toISOString());
       return res.json({
         status: "success",
-        result: String(data),
+        result: cachedData,
       });
     }
 
@@ -516,8 +528,12 @@ const GuessAbility = async (
     // Increment guess count in Redis
     const guessCountKey = GuessCountKeys.ability(userObj.id);
     await redisCache.increment(guessCountKey);
+    const correctAbilityName = requireField(
+      correctAbility.champion.name,
+      "champion name",
+    );
     const isCorrectGuess =
-      guess.toLowerCase() === correctAbility.champion.name?.toLowerCase();
+      guess.toLowerCase() === correctAbilityName.toLowerCase();
 
     await gameTracking.recordGuess({
       userId: userObj.id,
@@ -652,16 +668,16 @@ const GetAbilitySprite = async (
     // Compose image filename, e.g. championKey_abilityKey.webp
     const imageName = `${abilityData.champion.championKey}_${abilityData.key}.webp`;
 
-    if (cache.checkCache(imageName)) {
-      const data = cache.getCache(imageName);
+    const cachedData = cache.checkCache(imageName)
+      ? cache.getCache(imageName)
+      : undefined;
+    const cachedTtl = cache.getTtl(imageName);
+    if (typeof cachedData === "string" && cachedTtl !== undefined) {
       res.set("X-CACHE", "HIT");
-      res.set(
-        "X-CACHE-REMAINING",
-        new Date(cache.getTtl(imageName) ?? Date.now()).toISOString(),
-      );
+      res.set("X-CACHE-REMAINING", new Date(cachedTtl).toISOString());
       return res.json({
         status: "success",
-        result: String(data),
+        result: cachedData,
       });
     }
 
