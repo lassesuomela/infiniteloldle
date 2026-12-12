@@ -199,6 +199,10 @@ describe("frontend type hygiene", () => {
     ).toEqual(EMPTY);
   });
 
+  it("game API response types match the backend contract", () => {
+    expect(check(["src/types/api.test.ts"])).toEqual(EMPTY);
+  });
+
   it("only store/hooks.ts imports useSelector or useDispatch from react-redux", () => {
     const importRe =
       /import\s*(?:type\s*)?\{[^}]*\b(?:useSelector|useDispatch)\b[^}]*\}\s*from\s*["']react-redux["']/;
