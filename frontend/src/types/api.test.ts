@@ -1,7 +1,12 @@
 import type { ComponentProps } from "react";
 import { describe, expectTypeOf, it } from "vitest";
 import type ChampionDetails from "../components/games/components/ChampionDetails";
-import type { ChampionComparison as HistoryChampionComparison } from "../components/history";
+import type {
+  addToChampionGuessHistory,
+  ChampionComparisonResult,
+  ChampionInfo,
+  ChampionComparison as HistoryChampionComparison,
+} from "../components/history";
 import type {
   AbilityGuessResponse,
   AbilitySpriteResponse,
@@ -24,6 +29,7 @@ import type {
 
 type Success<T> = Extract<T, { status: "success" }>;
 type Failure<T> = Extract<T, { status: "error" }>;
+type LegacyListError = { status: "error"; error: unknown };
 type OptionalKeys<T> = {
   [K in keyof T]-?: Record<never, never> extends Pick<T, K> ? K : never;
 }[keyof T];
@@ -73,6 +79,12 @@ describe("game API response types", () => {
       boolean | "partial"
     >();
     expectTypeOf<HistoryChampionComparison>().toEqualTypeOf<ChampionComparison>();
+    expectTypeOf<ChampionComparisonResult>().toEqualTypeOf<
+      [ChampionInfo, ChampionComparison]
+    >();
+    expectTypeOf<
+      Parameters<typeof addToChampionGuessHistory>[0]
+    >().toEqualTypeOf<ChampionComparisonResult>();
     expectTypeOf<
       ComponentProps<typeof ChampionDetails>["similarites"]
     >().toEqualTypeOf<ChampionComparison>();
@@ -93,6 +105,11 @@ describe("game API response types", () => {
     >();
     expectTypeOf<Failure<ChampionsResponse>>().not.toBeNever();
     expectTypeOf<Failure<ChampionsResponse>>().not.toHaveProperty("champions");
+    expectTypeOf<ApiErrorResponse>().toExtend<ChampionsResponse>();
+    expectTypeOf<LegacyListError>().toExtend<ChampionsResponse>();
+    expectTypeOf<Failure<ChampionsResponse>>().toEqualTypeOf<
+      ApiErrorResponse | LegacyListError
+    >();
   });
 
   it("POST /guess", () => {
@@ -130,6 +147,10 @@ describe("game API response types", () => {
     >().toEqualTypeOf<string>();
     expectTypeOf<Failure<ItemsResponse>>().not.toBeNever();
     expectTypeOf<Failure<ItemsResponse>>().not.toHaveProperty("items");
+    expectTypeOf<Failure<ItemsResponse>>().not.toHaveProperty("message");
+    expectTypeOf<keyof Failure<ItemsResponse>>().toEqualTypeOf<"status" | "error">();
+    expectTypeOf<Failure<ItemsResponse>["error"]>().toEqualTypeOf<unknown>();
+    expectTypeOf<Failure<ItemsResponse>>().toEqualTypeOf<LegacyListError>();
 
     expectTypeOf<Success<OldItemsResponse>>().not.toBeNever();
     expectTypeOf<
@@ -140,6 +161,10 @@ describe("game API response types", () => {
     >().toEqualTypeOf<string>();
     expectTypeOf<Failure<OldItemsResponse>>().not.toBeNever();
     expectTypeOf<Failure<OldItemsResponse>>().not.toHaveProperty("items");
+    expectTypeOf<Failure<OldItemsResponse>>().not.toHaveProperty("message");
+    expectTypeOf<keyof Failure<OldItemsResponse>>().toEqualTypeOf<"status" | "error">();
+    expectTypeOf<Failure<OldItemsResponse>["error"]>().toEqualTypeOf<unknown>();
+    expectTypeOf<Failure<OldItemsResponse>>().toEqualTypeOf<LegacyListError>();
   });
 
   it("GET /item, /oldItem, /splash and /ability sprites", () => {

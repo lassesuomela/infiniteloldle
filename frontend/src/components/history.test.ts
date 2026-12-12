@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  type ChampionComparison,
   addToAbilityGuessHistory,
   addToChampionGuessHistory,
   addToItemGuessHistory,
@@ -42,10 +43,10 @@ const championSample = (n: Sample) => {
     genre: n === 1 ? "Mage" : "Assassin",
     damageType: n === 1 ? "Magic" : "Physical",
   };
-  const comparison = {
+  const comparison: ChampionComparison = {
     sameResource: n === 1,
     sameGender: n === 1,
-    sameReleaseYear: n === 1 ? "same" : "lower",
+    sameReleaseYear: n === 1 ? "=" : "<",
     samePosition: true,
     sameRangeType: n === 1,
     sameRegion: true,
