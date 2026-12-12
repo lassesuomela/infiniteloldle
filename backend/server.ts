@@ -1,5 +1,5 @@
 const app = require("./app");
-const db = require("./configs/db");
+import db from "./configs/db";
 const port = process.env["DOCKER_APP_PORT"] || 8081;
 
 // start the server and bind to all interfaces

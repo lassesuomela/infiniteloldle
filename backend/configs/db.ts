@@ -1,6 +1,17 @@
-const mysql2 = require("mysql2");
+import "dotenv/config";
+import mysql2 from "mysql2";
+import type {
+  FieldPacket,
+  QueryError,
+  RowDataPacket,
+  ResultSetHeader,
+} from "mysql2";
 
-require("dotenv").config();
+export type QueryCallback = (
+  err: QueryError | null,
+  results: RowDataPacket[] | RowDataPacket[][] | ResultSetHeader,
+  fields: FieldPacket[],
+) => void;
 
 const pool = mysql2.createPool({
   host: process.env["DB_HOST"],
@@ -11,4 +22,4 @@ const pool = mysql2.createPool({
   connectionLimit: 100,
 });
 
-module.exports = pool;
+export default pool;
