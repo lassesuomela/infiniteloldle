@@ -1,3 +1,4 @@
+import { existsSync } from "fs";
 import { join, relative } from "path";
 import ts from "typescript";
 
@@ -137,6 +138,24 @@ describe("strict ES module hygiene", () => {
       ).toEqual(clean);
     },
   );
+
+  it("mysql2 pool and legacy models are strict-clean ES modules", () => {
+    expect(
+      check([
+        "configs/db.ts",
+        "models/championModel.ts",
+        "models/itemModel.ts",
+        "models/oldItemModel.ts",
+        "models/scoreboardModel.ts",
+        "models/statsModel.ts",
+        "models/userModel.ts",
+      ]),
+    ).toEqual(clean);
+  });
+
+  it("unused models/userModelTest.ts is removed", () => {
+    expect(existsSync(join(root, "models", "userModelTest.ts"))).toBe(false);
+  });
 
   it("creates exactly one PrismaClient, in models/v2/prismaClient.ts", () => {
     const constructing: string[] = [];
