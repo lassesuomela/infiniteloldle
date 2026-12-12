@@ -160,7 +160,17 @@ const ahriQ: AbilityWithChampion = {
   champion: ahri,
 };
 
-const prismaNullIdError = (): Error =>
+type ComparedField = "position" | "rangeType" | "region" | "genre" | "damageType";
+
+const comparedFields: ComparedField[] = [
+  "position",
+  "rangeType",
+  "region",
+  "genre",
+  "damageType",
+];
+
+const prismaNullIdError =(): Error =>
   new Error("Argument `id` must not be null.");
 
 const row = (values: Record<string, unknown>): RowDataPacket =>
@@ -451,6 +461,99 @@ describe("Guess", () => {
     expect(mockedTracking.startRound).not.toHaveBeenCalled();
     expect(mockedNodeCache.deleteCache).not.toHaveBeenCalled();
   });
+
+  it.each(comparedFields)(
+    "answers 500 Internal server error after counting and recording a wrong guess whose guessed champion has a NULL %s",
+    async (field) => {
+      mockedUser.findByToken.mockResolvedValue(user());
+      mockedChampion.findById.mockResolvedValue(ahri);
+      mockedChampion.findByName.mockResolvedValue({ ...lux, [field]: null });
+
+      const res = await invoke(
+        championController.Guess,
+        fakeRequest(TOKEN, { guess: "Lux" }),
+      );
+
+      expect(mockedRedis.increment).toHaveBeenCalledTimes(1);
+      expect(mockedRedis.increment).toHaveBeenCalledWith(
+        "userId:7:champion:guessCount",
+      );
+      expect(mockedTracking.recordGuess).toHaveBeenCalledTimes(1);
+      expect(mockedTracking.recordGuess).toHaveBeenCalledWith({
+        userId: USER_ID,
+        gameType: "champion",
+        targetId: 1,
+        guessId: 3,
+        isCorrect: false,
+      });
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.json).toHaveBeenCalledTimes(1);
+      expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+      expect(mockedRedis.getGuessCount).not.toHaveBeenCalled();
+      expect(mockedUser.updateById).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(comparedFields)(
+    "answers 500 Internal server error after counting and recording a wrong guess when the target champion has a NULL %s",
+    async (field) => {
+      mockedUser.findByToken.mockResolvedValue(user());
+      mockedChampion.findById.mockResolvedValue({ ...ahri, [field]: null });
+      mockedChampion.findByName.mockResolvedValue(lux);
+
+      const res = await invoke(
+        championController.Guess,
+        fakeRequest(TOKEN, { guess: "Lux" }),
+      );
+
+      expect(mockedRedis.increment).toHaveBeenCalledTimes(1);
+      expect(mockedTracking.recordGuess).toHaveBeenCalledTimes(1);
+      expect(mockedTracking.recordGuess).toHaveBeenCalledWith({
+        userId: USER_ID,
+        gameType: "champion",
+        targetId: 1,
+        guessId: 3,
+        isCorrect: false,
+      });
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.json).toHaveBeenCalledTimes(1);
+      expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+      expect(mockedRedis.getGuessCount).not.toHaveBeenCalled();
+      expect(mockedUser.updateById).not.toHaveBeenCalled();
+    },
+  );
+
+  it("answers 500 Internal server error and solves nothing on a correct guess when the target has a NULL damageType", async () => {
+    const ahriWithoutDamageType: champions = { ...ahri, damageType: null };
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedChampion.findById.mockResolvedValue(ahriWithoutDamageType);
+    mockedChampion.findByName.mockResolvedValue(ahriWithoutDamageType);
+    mockedRedis.getGuessCount.mockResolvedValue(4);
+    mockedChampion.findAllIds.mockResolvedValue([1, 2]);
+    mockedUser.getSolvedChampionIds.mockResolvedValue([]);
+
+    const res = await invoke(
+      championController.Guess,
+      fakeRequest(TOKEN, { guess: "Ahri" }),
+    );
+
+    expect(mockedRedis.increment).toHaveBeenCalledTimes(1);
+    expect(mockedTracking.recordGuess).toHaveBeenCalledWith({
+      userId: USER_ID,
+      gameType: "champion",
+      targetId: 1,
+      guessId: 1,
+      isCorrect: true,
+    });
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+    expect(mockedUser.addSolvedChampion).not.toHaveBeenCalled();
+    expect(mockedRedis.delete).not.toHaveBeenCalled();
+    expect(mockedUser.updateById).not.toHaveBeenCalled();
+    expect(mockedTracking.startRound).not.toHaveBeenCalled();
+    expect(mockedNodeCache.deleteCache).not.toHaveBeenCalled();
+  });
 });
 
 describe("GuessSplash", () => {
@@ -677,6 +780,31 @@ describe("GuessAbility", () => {
     expect(mockedUser.updateById).not.toHaveBeenCalled();
     expect(mockedTracking.startRound).not.toHaveBeenCalled();
     expect(mockedNodeCache.deleteCache).not.toHaveBeenCalled();
+  });
+
+  it("answers 500 Internal server error after counting but without recording the guess when the target champion has a NULL name", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedAbility.findById.mockResolvedValue({
+      ...ahriQ,
+      champion: { ...ahri, name: null },
+    });
+    mockedChampion.findByName.mockResolvedValue(ahri);
+
+    const res = await invoke(
+      championController.GuessAbility,
+      fakeRequest(TOKEN, { guess: "Ahri" }),
+    );
+
+    expect(mockedRedis.increment).toHaveBeenCalledTimes(1);
+    expect(mockedRedis.increment).toHaveBeenCalledWith(
+      "userId:7:ability:guessCount",
+    );
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+    expect(mockedTracking.recordGuess).not.toHaveBeenCalled();
+    expect(mockedRedis.getGuessCount).not.toHaveBeenCalled();
+    expect(mockedUser.updateById).not.toHaveBeenCalled();
   });
 });
 
