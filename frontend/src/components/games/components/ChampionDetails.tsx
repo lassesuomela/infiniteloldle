@@ -1,6 +1,33 @@
 import { Tooltip } from "react-tooltip";
 
-export default function ChampionDetails(props) {
+type Match = boolean | "partial";
+
+interface ChampionDetailsProps {
+  championKey: string;
+  name: string;
+  gender: number;
+  genre: string;
+  resource: string;
+  rangeTypes: string;
+  positions: string;
+  releaseYear: string;
+  regions: string;
+  damageType: string;
+  similarites: {
+    sameGender: boolean;
+    sameResource: boolean;
+    sameRangeType: Match;
+    sameGenre: Match;
+    samePosition: Match;
+    sameReleaseYear: string;
+    sameRegion: Match;
+    sameDamageType: Match;
+  };
+  isColorBlindMode: boolean;
+  hideResource: boolean;
+}
+
+export default function ChampionDetails(props: ChampionDetailsProps) {
   const checkColorBlindMode = () => {
     return props.isColorBlindMode ? "cb-" : "";
   };

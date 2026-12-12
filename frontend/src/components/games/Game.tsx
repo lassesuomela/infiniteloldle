@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import Select from "react-select";
@@ -16,6 +16,12 @@ import ClueBox from "./components/ClueBox";
 import Titles from "./components/GameTitle";
 import Victory from "./components/Victory";
 
+import type {
+  ChampionGuessResponse,
+  ChampionOption,
+  ChampionsResponse,
+} from "../../types/api";
+import type { ChampionComparisonResult } from "../history";
 import {
   addToChampionGuessHistory,
   clearChampionHistory,
@@ -28,10 +34,12 @@ import {
 } from "./styles/selectStyles";
 
 export default function Game() {
-  const [validGuesses, setValidGuesses] = useState([]);
-  const [champions, setChampions] = useState([]);
-  const [guesses, setGuesses] = useState([]);
-  const [currentGuess, setGuess] = useState(validGuesses[0]);
+  const [validGuesses, setValidGuesses] = useState<ChampionOption[]>([]);
+  const [champions, setChampions] = useState<ChampionComparisonResult[]>([]);
+  const [guesses, setGuesses] = useState<string[]>([]);
+  const [currentGuess, setGuess] = useState<string | undefined>(
+    validGuesses[0]?.value,
+  );
   const [correctGuess, setCorrectGuess] = useState(false);
   const [title, setTitle] = useState("");
   const [guessCount, setGuessCount] = useState(0);
@@ -62,7 +70,7 @@ export default function Game() {
 
   const FetchChampions = () => {
     axios
-      .get(Config.url + "/champions")
+      .get<ChampionsResponse>(Config.url + "/champions")
       .then((response) => {
         if (response.data.status === "success") {
           const data = response.data.champions;
@@ -88,7 +96,7 @@ export default function Game() {
       });
   };
 
-  const Guess = (e) => {
+  const Guess = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!currentGuess) {
@@ -103,7 +111,7 @@ export default function Game() {
     setGuesses((guesses) => [...guesses, currentGuess]);
 
     axios
-      .post(
+      .post<ChampionGuessResponse>(
         Config.url + "/guess",
         { guess: currentGuess },
         {
@@ -148,7 +156,7 @@ export default function Game() {
 
     setGuesses([]);
     setChampions([]);
-    setGuess("");
+    setGuess(undefined);
     setCorrectGuess(false);
     setGuessCount(0);
     setClueBoxKey((prev) => prev + 1);
@@ -179,10 +187,10 @@ export default function Game() {
           onSubmit={Guess}
           id="guess-form"
         >
-          <Select
+          <Select<ChampionOption>
             className="select"
             options={validGuesses}
-            onChange={(selectedOption) => setGuess(selectedOption.value)}
+            onChange={(selectedOption) => setGuess(selectedOption?.value)}
             isDisabled={correctGuess}
             styles={SelectStyles}
             placeholder="Type champions name"
@@ -274,7 +282,7 @@ export default function Game() {
         </div>
       </div>
 
-      {correctGuess ? (
+      {correctGuess && champions[0] ? (
         <Victory
           championKey={champions[0][0].championKey}
           champion={champions[0][0].guessedChampion}
