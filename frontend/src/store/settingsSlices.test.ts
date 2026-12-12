@@ -91,7 +91,7 @@ describe("settings slices", () => {
   });
 
   it("blurMode defaults to 'default' and switches with setBlockyBlur/setDefaultBlur", async () => {
-    const fresh = await load<{ blurMode: string }>(() => import("./blurModeSlice"), {});
+    const fresh = await load<{ blurMode: "default" | "blocky" }>(() => import("./blurModeSlice"), {});
     const initial = fresh.reducer(undefined, INIT);
     expect(initial).toEqual({ blurMode: "default" });
     const blocky = fresh.reducer(initial, fresh.creator("setBlockyBlur")());
@@ -100,10 +100,15 @@ describe("settings slices", () => {
       blurMode: "default",
     });
 
-    const stored = await load<{ blurMode: string }>(() => import("./blurModeSlice"), {
+    const stored = await load<{ blurMode: "default" | "blocky" }>(() => import("./blurModeSlice"), {
       blurMode: "blocky",
     });
     expect(stored.reducer(undefined, INIT)).toEqual({ blurMode: "blocky" });
+    const unknown = await load<{ blurMode: "default" | "blocky" }>(
+      () => import("./blurModeSlice"),
+      { blurMode: "pixelated" },
+    );
+    expect(unknown.reducer(undefined, INIT)).toEqual({ blurMode: "default" });
   });
 
   it("store keeps the existing state keys", async () => {

@@ -22,6 +22,7 @@ const ERROR_LINE = /^(.+?)\((\d+),(\d+)\): error (TS\d+): (.*)$/;
 
 interface TscRun {
   spawnError: Error | undefined;
+  signal: NodeJS.Signals | null;
   stderr: string;
   errors: { file: string; line: string }[];
   unparsed: string[];
@@ -57,6 +58,7 @@ const runTsc = (project: string): TscRun => {
   }
   return {
     spawnError: result.error,
+    signal: result.signal,
     stderr: result.stderr ?? "",
     errors,
     unparsed,
@@ -69,6 +71,21 @@ let tscErrors: TscRun["errors"] = [];
 beforeAll(() => {
   tscRun = runTsc("tsconfig.json");
   tscErrors = tscRun.errors;
+  if (
+    tscRun.spawnError !== undefined ||
+    tscRun.signal !== null ||
+    tscRun.stderr !== "" ||
+    tscRun.unparsed.length > 0
+  ) {
+    throw new Error(
+      `tsc run unhealthy: ${JSON.stringify({
+        spawnError: tscRun.spawnError?.message,
+        signal: tscRun.signal,
+        stderr: tscRun.stderr,
+        unparsed: tscRun.unparsed,
+      })}`,
+    );
+  }
 }, 60_000);
 
 const check = (files: string[]) => {
@@ -98,6 +115,7 @@ const walk = (dir: string): string[] =>
 describe("frontend type hygiene", () => {
   it("the tsc run itself is healthy and every diagnostic is parsed", () => {
     expect(tscRun.spawnError).toBeUndefined();
+    expect(tscRun.signal).toBeNull();
     expect(tscRun.stderr).toBe("");
     expect(tscRun.unparsed).toEqual([]);
   });
