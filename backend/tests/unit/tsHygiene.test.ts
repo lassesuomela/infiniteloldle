@@ -184,33 +184,27 @@ describe("strict ES module hygiene", () => {
     ).toEqual(clean);
   });
 
-  it(
-    "shared Prisma client and user, skin, ability repositories are strict-clean ES modules",
-    () => {
-      expect(
-        check([
-          "models/v2/prismaClient.ts",
-          "models/v2/user.ts",
-          "models/v2/skin.ts",
-          "models/v2/ability.ts",
-        ]),
-      ).toEqual(clean);
-    },
-  );
+  it("shared Prisma client and user, skin, ability repositories are strict-clean ES modules", () => {
+    expect(
+      check([
+        "models/v2/prismaClient.ts",
+        "models/v2/user.ts",
+        "models/v2/skin.ts",
+        "models/v2/ability.ts",
+      ]),
+    ).toEqual(clean);
+  });
 
-  it(
-    "champion, item, oldItem and gameTracking repositories are strict-clean ES modules",
-    () => {
-      expect(
-        check([
-          "models/v2/champion.ts",
-          "models/v2/item.ts",
-          "models/v2/oldItem.ts",
-          "models/v2/gameTracking.ts",
-        ]),
-      ).toEqual(clean);
-    },
-  );
+  it("champion, item, oldItem and gameTracking repositories are strict-clean ES modules", () => {
+    expect(
+      check([
+        "models/v2/champion.ts",
+        "models/v2/item.ts",
+        "models/v2/oldItem.ts",
+        "models/v2/gameTracking.ts",
+      ]),
+    ).toEqual(clean);
+  });
 
   it("mysql2 pool and legacy models are strict-clean ES modules", () => {
     expect(
@@ -243,40 +237,34 @@ describe("strict ES module hygiene", () => {
     ).toEqual(clean);
   });
 
-  it(
-    "API body types and scoreboard, stats, item, oldItem controllers are strict-clean ES modules",
-    () => {
-      expect(
-        check([
-          "types/api.ts",
-          "controllers/scoreboardController.ts",
-          "controllers/statsController.ts",
-          "controllers/itemController.ts",
-          "controllers/oldItemController.ts",
-        ]),
-      ).toEqual(clean);
-    },
-  );
+  it("API body types and scoreboard, stats, item, oldItem controllers are strict-clean ES modules", () => {
+    expect(
+      check([
+        "types/api.ts",
+        "controllers/scoreboardController.ts",
+        "controllers/statsController.ts",
+        "controllers/itemController.ts",
+        "controllers/oldItemController.ts",
+      ]),
+    ).toEqual(clean);
+  });
 
   it("userController is a strict-clean ES module", () => {
     expect(check(["controllers/userController.ts"])).toEqual(clean);
   });
 
-  it(
-    "championController imports and champion, splash and ability game handlers are strict-clean",
-    () => {
-      expect(
-        checkScoped("controllers/championController.ts", [
-          "GetAllChampions",
-          "Guess",
-          "GuessSplash",
-          "GetSplashArt",
-          "GuessAbility",
-          "GetAbilitySprite",
-        ]),
-      ).toEqual(clean);
-    },
-  );
+  it("championController imports and champion, splash and ability game handlers are strict-clean", () => {
+    expect(
+      checkScoped("controllers/championController.ts", [
+        "GetAllChampions",
+        "Guess",
+        "GuessSplash",
+        "GetSplashArt",
+        "GuessAbility",
+        "GetAbilitySprite",
+      ]),
+    ).toEqual(clean);
+  });
 
   it("championController is a strict-clean ES module", () => {
     expect(check(["controllers/championController.ts"])).toEqual(clean);
@@ -331,4 +319,51 @@ describe("strict ES module hygiene", () => {
     }
     expect(constructing.sort()).toEqual(["models/v2/prismaClient.ts"]);
   });
+});
+
+describe("committed backend tsconfig", () => {
+  const parseCommitted = (): ts.ParsedCommandLine => {
+    const read = ts.readConfigFile(
+      join(root, "tsconfig.json"),
+      ts.sys.readFile,
+    );
+    return ts.parseJsonConfigFileContent(read.config, ts.sys, root);
+  };
+
+  it("tsconfig.json enables strict mode without JS escape hatches", () => {
+    const { options } = parseCommitted();
+    expect(options.strict).toBe(true);
+    expect(options.noImplicitAny).not.toBe(false);
+    expect(options.allowJs).not.toBe(true);
+  });
+
+  it("the whole backend compiles with the committed tsconfig", () => {
+    const parsed = parseCommitted();
+    const committed = ts.createProgram(parsed.fileNames, {
+      ...parsed.options,
+      noEmit: true,
+    });
+    const messages = ts
+      .getPreEmitDiagnostics(committed)
+      .map((d) => ts.flattenDiagnosticMessageText(d.messageText, " "));
+    expect(messages).toEqual([]);
+  }, 60000);
+
+  it("no CommonJS or explicit any remains in backend sources", () => {
+    const parsed = parseCommitted();
+    const files = parsed.fileNames
+      .map((fileName) => relative(root, fileName))
+      .filter((file) => file !== "jest.config.ts" && file !== "jest.setup.ts");
+    const result = emptyResult();
+    for (const file of files) {
+      const sf = program.getSourceFile(join(root, file));
+      if (sf) {
+        inspect(file, sf, () => true, result);
+      }
+    }
+    expect({
+      commonJs: result.commonJs,
+      explicitAny: result.explicitAny,
+    }).toEqual({ commonJs: [], explicitAny: [] });
+  }, 60000);
 });
