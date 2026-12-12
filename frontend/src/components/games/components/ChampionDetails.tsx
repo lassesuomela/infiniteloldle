@@ -1,6 +1,6 @@
 import { Tooltip } from "react-tooltip";
 
-type Match = boolean | "partial";
+import type { ChampionComparison } from "../../../types/api";
 
 interface ChampionDetailsProps {
   championKey: string;
@@ -13,16 +13,7 @@ interface ChampionDetailsProps {
   releaseYear: string;
   regions: string;
   damageType: string;
-  similarites: {
-    sameGender: boolean;
-    sameResource: boolean;
-    sameRangeType: Match;
-    sameGenre: Match;
-    samePosition: Match;
-    sameReleaseYear: string;
-    sameRegion: Match;
-    sameDamageType: Match;
-  };
+  similarites: ChampionComparison;
   isColorBlindMode: boolean;
   hideResource: boolean;
 }

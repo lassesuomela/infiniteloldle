@@ -1,3 +1,5 @@
+import type { ChampionComparison } from "../types/api";
+
 type ChampionResult = {
   key: string;
   isCorrect: boolean;
@@ -18,17 +20,6 @@ type ChampionInfo = {
   releaseYear: string;
   genre: string;
   damageType: string;
-};
-
-type ChampionComparison = {
-  sameResource: boolean;
-  sameGender: boolean;
-  sameReleaseYear: string;
-  samePosition: boolean;
-  sameRangeType: boolean;
-  sameRegion: boolean;
-  sameGenre: boolean;
-  sameDamageType: boolean;
 };
 
 type ChampionComparisonResult = [ChampionInfo, ChampionComparison];
@@ -79,10 +70,14 @@ const getAbilityGuessHistory = (): AbilityGuessHistory => {
   return history ? history : [];
 };
 
-const addToChampionGuessHistory = (guess: ChampionComparisonResult) => {
-  const history = getChampionGuessHistory();
-  history.push(guess);
-  setLocalStorage("championGuessHistory", history);
+type StoredChampionGuess = [
+  ChampionInfo,
+  Omit<ChampionComparison, "sameReleaseYear"> & { sameReleaseYear: string },
+];
+
+const addToChampionGuessHistory = (guess: StoredChampionGuess) => {
+  const history: StoredChampionGuess[] = getChampionGuessHistory();
+  setLocalStorage("championGuessHistory", [...history, guess]);
 };
 
 const addToSkinGuessHistory = (guess: ChampionResult) => {

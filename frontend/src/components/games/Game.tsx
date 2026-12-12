@@ -37,9 +37,7 @@ export default function Game() {
   const [validGuesses, setValidGuesses] = useState<ChampionOption[]>([]);
   const [champions, setChampions] = useState<ChampionComparisonResult[]>([]);
   const [guesses, setGuesses] = useState<string[]>([]);
-  const [currentGuess, setGuess] = useState<string | undefined>(
-    validGuesses[0]?.value,
-  );
+  const [currentGuess, setGuess] = useState<string>();
   const [correctGuess, setCorrectGuess] = useState(false);
   const [title, setTitle] = useState("");
   const [guessCount, setGuessCount] = useState(0);
@@ -73,7 +71,11 @@ export default function Game() {
       .get<ChampionsResponse>(Config.url + "/champions")
       .then((response) => {
         if (response.data.status === "success") {
-          const data = response.data.champions;
+          const data = response.data.champions.flatMap((champion) =>
+            champion.value !== null && champion.image !== null
+              ? [{ value: champion.value, image: champion.image }]
+              : [],
+          );
           data.sort((a, b) => a.value.localeCompare(b.value));
 
           const guessChampionKeys = new Set(
@@ -142,7 +144,7 @@ export default function Game() {
           saveGamesPlayed();
           setCorrectGuess(true);
           clearChampionHistory();
-          setTitle(response.data.title);
+          setTitle(response.data.title ?? "");
         }
       })
       .catch((error) => {
