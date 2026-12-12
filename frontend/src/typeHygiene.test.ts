@@ -246,3 +246,50 @@ describe("frontend type hygiene", () => {
     expect(remaining).toEqual([]);
   });
 });
+
+describe("frontend tsconfig", () => {
+  const showConfig = (): {
+    compilerOptions: Record<string, unknown>;
+  } => {
+    const result = spawnSync(
+      process.execPath,
+      [
+        join(root, "node_modules/typescript/bin/tsc"),
+        "--showConfig",
+        "-p",
+        "tsconfig.json",
+      ],
+      { cwd: root, encoding: "utf8" },
+    );
+    expect(result.status).toBe(0);
+    return JSON.parse(result.stdout) as {
+      compilerOptions: Record<string, unknown>;
+    };
+  };
+
+  it("tsconfig.json enables strict mode without JS escape hatches", () => {
+    const { compilerOptions } = showConfig();
+    expect(compilerOptions["strict"]).toBe(true);
+    expect(compilerOptions["noImplicitAny"]).not.toBe(false);
+    expect(compilerOptions["allowJs"]).not.toBe(true);
+  });
+
+  it("the frontend compiles with the committed tsconfig", () => {
+    const result = spawnSync(
+      process.execPath,
+      [
+        join(root, "node_modules/typescript/bin/tsc"),
+        "--noEmit",
+        "-p",
+        "tsconfig.json",
+        "--pretty",
+        "false",
+      ],
+      { cwd: root, encoding: "utf8" },
+    );
+    expect({ status: result.status, stdout: result.stdout }).toEqual({
+      status: 0,
+      stdout: "",
+    });
+  });
+});
