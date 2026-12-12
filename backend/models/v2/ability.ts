@@ -10,10 +10,6 @@ export async function findById(id: number) {
   });
 }
 
-export async function findByName(name: string) {
-  return prisma.abilities.findFirst({ where: { name } });
-}
-
 export async function findByChampionId(championId: number) {
   return prisma.abilities.findMany({ where: { championId } });
 }

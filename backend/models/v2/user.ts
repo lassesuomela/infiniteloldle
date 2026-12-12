@@ -17,14 +17,6 @@ export async function updateById(id: number, data: Prisma.usersUpdateInput) {
   return prisma.users.update({ where: { id }, data });
 }
 
-export async function updateByToken(
-  token: string,
-  data: Prisma.usersUpdateInput,
-) {
-  const found = await prisma.users.findFirstOrThrow({ where: { token } });
-  return prisma.users.update({ where: { id: found.id }, data });
-}
-
 export async function addSolvedChampion(
   userId: number,
   championId: number,

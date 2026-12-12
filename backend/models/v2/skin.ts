@@ -9,10 +9,6 @@ export async function findById(id: number) {
   });
 }
 
-export async function findByName(name: string) {
-  return prisma.skins.findFirst({ where: { name } });
-}
-
 export async function findByChampionId(championId: number) {
   return prisma.skins.findMany({ where: { championId } });
 }
