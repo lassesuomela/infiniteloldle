@@ -412,6 +412,10 @@ describe.each(clueCases)("$name", (clue) => {
       clue.imageKey,
       IMAGE_BASE64,
     );
+    expect(mockedNodeCache.changeTTL).toHaveBeenCalledWith(
+      clue.imageKey,
+      CLUE_TTL_SECONDS,
+    );
     expect(res.set).toHaveBeenCalledWith("X-CACHE", "MISS");
     expect(res.status).not.toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledTimes(1);
@@ -452,6 +456,35 @@ describe.each(clueCases)("$name", (clue) => {
     expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
   });
 });
+
+describe.each(clueCases.filter((clue) => clue.cropped))(
+  "$name splash crop",
+  (clue) => {
+    it("answers 404 without cropping or caching when the image has no dimensions", async () => {
+      clue.unlock();
+      clue.stubImages();
+      mockedNodeCache.checkCache.mockReturnValue(false);
+      const image = fakeImage();
+      image.metadata.mockResolvedValue({});
+
+      const res = await invoke(clue.handler, fakeRequest(TOKEN));
+
+      expect(mockedSharp).toHaveBeenCalledWith(clue.imagePath);
+      expect(image.extract).not.toHaveBeenCalled();
+      expect(image.toBuffer).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledTimes(1);
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledTimes(1);
+      expect(res.json).toHaveBeenCalledWith({
+        status: "error",
+        message: "Splash art not found",
+      });
+      expect(res.set).not.toHaveBeenCalledWith("X-CACHE", "MISS");
+      expect(mockedNodeCache.saveCache).not.toHaveBeenCalled();
+      expect(mockedNodeCache.changeTTL).not.toHaveBeenCalled();
+    });
+  },
+);
 
 describe("GetSplashClueForChampionGame", () => {
   it("answers Champion not found when the current champion is missing", async () => {
