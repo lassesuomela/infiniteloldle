@@ -102,8 +102,9 @@ test.describe("network guard behaviour", () => {
   });
 
   test("requests from the app's own origin are not proxied through Playwright", async ({
-    page,
+    player,
   }) => {
+    const { page } = player;
     let finishedNormally = false;
     let closedEarly = false;
     const server = createServer((req, res) => {
@@ -123,7 +124,6 @@ test.describe("network guard behaviour", () => {
     });
     const port = await listen(server);
     try {
-      await page.goto("/", { waitUntil: "load" });
       await page.evaluate(async (target: string) => {
         const controller = new AbortController();
         setTimeout(() => controller.abort(), 200);
