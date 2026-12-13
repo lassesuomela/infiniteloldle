@@ -14,6 +14,7 @@ import * as oldItemV2 from "../models/v2/oldItem";
 import * as skin from "../models/v2/skin";
 import * as ability from "../models/v2/ability";
 import * as gameTracking from "../models/v2/gameTracking";
+import { getAuthUser } from "../middleware/authUser";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
 
 type NicknameRequestBody = { nickname?: string } | undefined;
@@ -347,18 +348,11 @@ const DeleteUser = (
 };
 
 const ChangeChampionGuess = async (
-  req: Request<object, MessageBody>,
+  req: Request<Record<string, string>, MessageBody>,
   res: Response<MessageBody>,
 ): Promise<Response | void> => {
   try {
-    const token = req.token;
-    if (!token) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     const allChampionIds = await championV2.findAllIds();
     const solvedIds = await userV2.getSolvedChampionIds(userObj.id);
@@ -399,18 +393,11 @@ const ChangeChampionGuess = async (
 };
 
 const ChangeSplashGuess = async (
-  req: Request<object, MessageBody>,
+  req: Request<Record<string, string>, MessageBody>,
   res: Response<MessageBody>,
 ): Promise<Response | void> => {
   try {
-    const token = req.token;
-    if (!token) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     const allChampionIds = await championV2.findAllIds();
     const solvedIds = await userV2.getSolvedSplashChampionIds(userObj.id);
@@ -468,18 +455,11 @@ const ChangeSplashGuess = async (
 };
 
 const ChangeItemGuess = async (
-  req: Request<object, MessageBody>,
+  req: Request<Record<string, string>, MessageBody>,
   res: Response<MessageBody>,
 ): Promise<Response | void> => {
   try {
-    const token = req.token;
-    if (!token) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     const allItemIds = await itemV2.findAllItemIds();
     const solvedIds = await userV2.getSolvedItemIds(userObj.id);
@@ -520,18 +500,11 @@ const ChangeItemGuess = async (
 };
 
 const ChangeOldItemGuess = async (
-  req: Request<object, MessageBody>,
+  req: Request<Record<string, string>, MessageBody>,
   res: Response<MessageBody>,
 ): Promise<Response | void> => {
   try {
-    const token = req.token;
-    if (!token) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     const allOldItemIds = await oldItemV2.findAllIds();
     const solvedIds = await userV2.getSolvedOldItemIds(userObj.id);
@@ -574,18 +547,11 @@ const ChangeOldItemGuess = async (
 };
 
 const ChangeAbilityGuess = async (
-  req: Request<object, MessageBody>,
+  req: Request<Record<string, string>, MessageBody>,
   res: Response<MessageBody>,
 ): Promise<Response | void> => {
   try {
-    const token = req.token;
-    if (!token) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     const allAbilityIds = await ability.findAllIds();
     const solvedIds = await userV2.getSolvedAbilityIds(userObj.id);
