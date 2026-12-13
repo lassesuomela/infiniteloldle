@@ -131,11 +131,9 @@ describe("Game (champion)", () => {
 
   it("a guess response that arrives after Reroll is clicked is not written to history", async () => {
     let resolvePost!: (value: ReturnType<typeof guessResponse>) => void;
-    const pending = new Promise<ReturnType<typeof guessResponse>>(
-      (resolve) => {
-        resolvePost = resolve;
-      },
-    );
+    const pending = new Promise<ReturnType<typeof guessResponse>>((resolve) => {
+      resolvePost = resolve;
+    });
     vi.mocked(axios.post).mockReturnValueOnce(
       pending as ReturnType<typeof axios.post>,
     );
@@ -265,7 +263,9 @@ describe("Game (champion)", () => {
     it("a multi-entry stale history left by a settings reroll heals on the next guess", async () => {
       localStorage.setItem(
         "championGuessHistory",
-        JSON.stringify(["ChampA", "ChampB", "ChampC"].map((n) => [info(n), cmp])),
+        JSON.stringify(
+          ["ChampA", "ChampB", "ChampC"].map((n) => [info(n), cmp]),
+        ),
       );
       vi.mocked(axios.post).mockResolvedValue(guessResponse("ChampD", 1));
       const user = userEvent.setup();
