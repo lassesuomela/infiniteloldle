@@ -66,8 +66,17 @@ function toNullableInt(value: string | undefined): number | null {
   return value === undefined || value === "NULL" ? null : Number(value);
 }
 
-export function parseUserRow(_row: string[]): UserRow {
-  throw new Error("not implemented");
+export function parseUserRow(row: string[]): UserRow {
+  const [id, nickname, currentChampion, splash, ability, item, oldItem] = row;
+  return {
+    id: toInt("id", id),
+    nickname: nickname ?? "",
+    currentChampion: toInt("currentChampion", currentChampion),
+    currentSplashSkinId: toNullableInt(splash),
+    currentAbilityId: toNullableInt(ability),
+    currentItemId: toNullableInt(item),
+    currentOldItemId: toNullableInt(oldItem),
+  };
 }
 
 export function findUserByToken(token: string): UserRow | null {
@@ -79,17 +88,5 @@ export function findUserByToken(token: string): UserRow | null {
       `FROM users WHERE token = '${token}'`,
   );
   const row = rows[0];
-  if (row === undefined) {
-    return null;
-  }
-  const [id, nickname, currentChampion, splash, ability, item, oldItem] = row;
-  return {
-    id: toInt("id", id),
-    nickname: nickname ?? "",
-    currentChampion: toInt("currentChampion", currentChampion),
-    currentSplashSkinId: toNullableInt(splash),
-    currentAbilityId: toNullableInt(ability),
-    currentItemId: toNullableInt(item),
-    currentOldItemId: toNullableInt(oldItem),
-  };
+  return row === undefined ? null : parseUserRow(row);
 }

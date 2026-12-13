@@ -17,11 +17,29 @@ type WorkerFixtures = {
 
 export type CreatedUser = { status?: unknown; token?: unknown };
 
+// The app reloads as soon as the user exists, and Chromium drops the old document's response bodies, so the body is
+// read here before the page gets it.
 export function userPostRoute(
-  _resolve: (body: CreatedUser) => void,
-  _reject: (error: Error) => void,
+  resolve: (body: CreatedUser) => void,
+  reject: (error: Error) => void,
 ): (route: Route) => Promise<void> {
-  throw new Error("not implemented");
+  return async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST") {
+      await route.fallback();
+      return;
+    }
+    let response: APIResponse;
+    try {
+      response = await route.fetch();
+      resolve((await response.json()) as CreatedUser);
+    } catch (error) {
+      reject(new Error(`POST ${request.url()} did not return a JSON body: ${String(error)}`));
+      await route.abort("failed");
+      return;
+    }
+    await route.fulfill({ response });
+  };
 }
 
 const API_READY_TIMEOUT_MS = 60_000;
@@ -85,30 +103,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     };
     page.on("domcontentloaded", onDocumentLoaded);
 
-    // The app reloads as soon as the user exists, and Chromium drops the old document's response bodies, so the body
-    // is read here before the page gets it.
-    let resolveCreated: (body: CreatedUser) => void = () => undefined;
-    let rejectCreated: (error: Error) => void = () => undefined;
-    const created = new Promise<CreatedUser>((resolve, reject) => {
-      resolveCreated = resolve;
-      rejectCreated = reject;
-    });
-    await page.route(userUrl, async (route) => {
-      if (route.request().method() !== "POST") {
-        await route.fallback();
-        return;
-      }
-      let response: APIResponse;
-      try {
-        response = await route.fetch();
-        resolveCreated((await response.json()) as CreatedUser);
-      } catch (error) {
-        rejectCreated(new Error(`POST ${userUrl} did not return a JSON body: ${String(error)}`));
-        await route.abort("failed");
-        return;
-      }
-      await route.fulfill({ response });
-    });
+    const { promise: created, resolve, reject } = Promise.withResolvers<CreatedUser>();
+    await page.route(userUrl, userPostRoute(resolve, reject));
 
     // NewUser() reloads the page once the token is stored, which can interrupt a goto that waits for "load".
     await page.goto("/", { waitUntil: "commit" });

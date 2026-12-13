@@ -1,6 +1,11 @@
 import type { APIResponse, BrowserContext, Request, Route } from "@playwright/test";
 
-export type NetworkLog = { blocked: string[]; productionHits: string[] };
+export type NetworkLog = {
+  // Aborted requests, plus redirect hops Chromium followed itself to a host off the allow-list. Those hops can only be
+  // observed, not aborted, so they have already been sent when they appear here.
+  blocked: string[];
+  productionHits: string[];
+};
 
 const LOOPBACK_HOSTS = ["127.0.0.1", "localhost", "[::1]"];
 // The CDN hosts serve the Bootstrap CSS/JS and fonts from index.html; nothing else may leave the machine.
@@ -48,34 +53,67 @@ function redirectTarget(response: APIResponse, url: string): string | null {
   }
 }
 
+const MAX_PROXY_REDIRECTS = 5;
+const BODY_HEADERS = new Set([
+  "content-type",
+  "content-length",
+  "content-encoding",
+  "content-language",
+  "content-location",
+]);
+
+type ProxiedRequest = { url: string; method: string; headers: Record<string, string>; postData?: Buffer };
+
+// Matches the fetch spec: a 303, or a 301/302 after a POST, is re-sent as a GET without a body.
+function nextHop(current: ProxiedRequest, status: number, target: string): ProxiedRequest {
+  const becomesGet =
+    (status === 303 && current.method !== "HEAD") ||
+    ((status === 301 || status === 302) && current.method === "POST");
+  if (!becomesGet) {
+    return { ...current, url: target };
+  }
+  const headers = Object.fromEntries(
+    Object.entries(current.headers).filter(([name]) => !BODY_HEADERS.has(name)),
+  );
+  return { url: target, method: "GET", headers, postData: Buffer.alloc(0) };
+}
+
 // Chromium's private network access check refuses a loopback fetch from an opaque origin such as about:blank, so
 // only those requests are answered through Playwright. Everything the app sends from its own origin stays in
 // Chromium, so cancellations and reloads behave as they do for a player.
+// Redirects are followed here, hop by hop, because Chromium would apply the same check to a 3xx it follows itself.
 async function proxy(route: Route, log: NetworkLog): Promise<void> {
-  const url = route.request().url();
-  let response: APIResponse;
-  try {
-    response = await route.fetch({ maxRedirects: 0 });
-  } catch {
-    await route.abort("failed");
-    return;
+  const request = route.request();
+  let current: ProxiedRequest = { url: request.url(), method: request.method(), headers: request.headers() };
+  for (let hop = 0; hop <= MAX_PROXY_REDIRECTS; hop += 1) {
+    let response: APIResponse;
+    try {
+      response = await route.fetch({ ...current, maxRedirects: 0 });
+    } catch {
+      await route.abort("failed");
+      return;
+    }
+    const target = redirectTarget(response, current.url);
+    if (target === null) {
+      await route.fulfill({ response });
+      return;
+    }
+    const targetHost = hostOf(target);
+    if (targetHost === null || !ALLOWED_HOSTS.has(targetHost)) {
+      record(log, target, targetHost);
+      await route.abort("blockedbyclient");
+      return;
+    }
+    current = nextHop(current, response.status(), target);
   }
-  // Playwright never routes redirect hops, so a redirect off the allow-list has to be stopped here.
-  const target = redirectTarget(response, url);
-  const targetHost = target === null ? null : hostOf(target);
-  if (target !== null && (targetHost === null || !ALLOWED_HOSTS.has(targetHost))) {
-    record(log, target, targetHost);
-    await route.abort("blockedbyclient");
-    return;
-  }
-  await route.fulfill({ response });
+  await route.abort("failed");
 }
 
 export async function installNetworkGuard(
   context: BrowserContext,
 ): Promise<NetworkLog> {
   const log: NetworkLog = { blocked: [], productionHits: [] };
-  // Redirect hops of requests the browser sends itself skip the route, so they can only be recorded, not aborted.
+  // Playwright does not route redirect hops of requests Chromium sends itself.
   context.on("request", (request) => {
     if (request.redirectedFrom() === null) {
       return;
