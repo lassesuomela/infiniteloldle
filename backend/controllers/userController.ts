@@ -23,6 +23,15 @@ type CheckTokenBody =
   ApiErrorBody | ApiSuccessBody<{ message: string; player: unknown }>;
 type MessageBody = ApiErrorBody | ApiSuccessBody<{ message: string }>;
 
+// null is rejected too: JSON can carry it, and mysql2 would otherwise get a non-string.
+const isNicknameInput = (value: unknown): value is string | undefined =>
+  value === undefined || typeof value === "string";
+
+const INVALID_NICKNAME_BODY: ApiErrorBody = {
+  status: "error",
+  message: "Nickname must be a string",
+};
+
 const GetNickname = (nick: string | undefined): string => {
   let nickname = nick ? nick.trim() : "";
   if (nick && nick.length > 30) {
@@ -42,10 +51,8 @@ const Create = (
   res: Response<CreateBody>,
 ): void => {
   const rawNickname = (req.body ?? {}).nickname;
-  if (rawNickname !== undefined && typeof rawNickname !== "string") {
-    return void res
-      .status(400)
-      .json({ status: "error", message: "Nickname must be a string" });
+  if (!isNicknameInput(rawNickname)) {
+    return void res.status(400).json(INVALID_NICKNAME_BODY);
   }
 
   crypto.randomBytes(46, (err, tokenBuffer) => {
@@ -280,11 +287,8 @@ const ChangeNickname = (
   res: Response<MessageBody>,
 ): void => {
   const rawNickname = (req.body ?? {}).nickname;
-
-  if (rawNickname !== undefined && typeof rawNickname !== "string") {
-    return void res
-      .status(400)
-      .json({ status: "error", message: "Nickname must be a string" });
+  if (!isNicknameInput(rawNickname)) {
+    return void res.status(400).json(INVALID_NICKNAME_BODY);
   }
 
   let nickname = rawNickname;
