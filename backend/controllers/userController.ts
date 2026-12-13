@@ -17,7 +17,7 @@ import * as gameTracking from "../models/v2/gameTracking";
 import { logger } from "../configs/logger";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
 
-type NicknameRequestBody = { nickname?: string } | undefined;
+type NicknameRequestBody = { nickname?: unknown } | undefined;
 type CreateBody = ApiErrorBody | ApiSuccessBody<{ token: string }>;
 type CheckTokenBody =
   ApiErrorBody | ApiSuccessBody<{ message: string; player: unknown }>;
@@ -41,9 +41,16 @@ const Create = (
   req: Request<object, CreateBody, NicknameRequestBody>,
   res: Response<CreateBody>,
 ): void => {
+  const rawNickname = (req.body ?? {}).nickname;
+  if (rawNickname !== undefined && typeof rawNickname !== "string") {
+    return void res
+      .status(400)
+      .json({ status: "error", message: "Nickname must be a string" });
+  }
+
   crypto.randomBytes(46, (err, tokenBuffer) => {
     if (err) {
-      logger.error({ err }, "Error in user controller");
+      logger.error({ err }, "Error on token creation");
       return void res.json({
         status: "error",
         message: "Error on token creation",
@@ -52,13 +59,13 @@ const Create = (
 
     const token = tokenBuffer.toString("base64");
 
-    const nickname = GetNickname((req.body ?? {}).nickname);
+    const nickname = GetNickname(rawNickname);
 
     const country = req.get("cf-ipcountry");
 
     champion.getAllIds((err, data) => {
       if (err) {
-        logger.error({ err }, "Error in user controller");
+        logger.error({ err }, "Error on fetching champion ids");
         return void res.json({
           status: "error",
           message: "Error on fetching champion ids",
@@ -82,7 +89,7 @@ const Create = (
 
       item.getAllIds(async (err, itemData) => {
         if (err) {
-          logger.error({ err }, "Error in user controller");
+          logger.error({ err }, "Error on fetching item ids");
           return void res.json({
             status: "error",
             message: "Error on fetching item ids",
@@ -124,7 +131,7 @@ const Create = (
 
           oldItem.getAllIds(async (err, oldItemData) => {
             if (err) {
-              logger.error({ err }, "Error in user controller");
+              logger.error({ err }, "Error on fetching old item ids");
               return void res.json({
                 status: "error",
                 message: "Error on fetching old item ids",
@@ -219,7 +226,7 @@ const CheckToken = (
       } else if (!err && !result) {
         res.json({ status: "error", message: "Token is not valid" });
       } else {
-        logger.error({ err }, "Error in user controller");
+        logger.error({ err }, "Error on fetching user");
         return void res.status(500).json({
           status: "error",
           message: "Error on fetching user",
@@ -250,7 +257,7 @@ const ChangeCountry = (
 
   user.setCountry(data, (err, result) => {
     if (err) {
-      logger.error({ err }, "Error in user controller");
+      logger.error({ err }, "Error on setting country");
       return void res.json({
         status: "error",
         message: "Error on setting country",
@@ -272,7 +279,15 @@ const ChangeNickname = (
   req: Request<object, MessageBody, NicknameRequestBody>,
   res: Response<MessageBody>,
 ): void => {
-  let { nickname } = req.body ?? {};
+  const rawNickname = (req.body ?? {}).nickname;
+
+  if (rawNickname !== undefined && typeof rawNickname !== "string") {
+    return void res
+      .status(400)
+      .json({ status: "error", message: "Nickname must be a string" });
+  }
+
+  let nickname = rawNickname;
 
   if (!nickname) {
     return void res.json({ status: "error", message: "Nickname is required" });
@@ -297,7 +312,7 @@ const ChangeNickname = (
 
   user.changeNickname(data, (err, result) => {
     if (err) {
-      logger.error({ err }, "Error in user controller");
+      logger.error({ err }, "Error on changing nickname");
       return void res.json({
         status: "error",
         message: "Error on changing nickname",
@@ -329,7 +344,7 @@ const DeleteUser = (
 
   user.deleteUser(token, (err, result) => {
     if (err) {
-      logger.error({ err }, "Error in user controller");
+      logger.error({ err }, "Error on deleting account");
       return void res.json({
         status: "error",
         message: "Error on deleting account",
@@ -394,7 +409,7 @@ const ChangeChampionGuess = async (
       message: "Changed guess to champion game",
     });
   } catch (err) {
-    logger.error({ err }, "Error in user controller");
+    logger.error({ err }, "Error in ChangeChampionGuess");
     res.json({ status: "error", message: "Error on updating user data" });
   }
 };
@@ -466,7 +481,7 @@ const ChangeSplashGuess = async (
       message: "Changed splash guess",
     });
   } catch (err) {
-    logger.error({ err }, "Error in user controller");
+    logger.error({ err }, "Error in ChangeSplashGuess");
     res.json({ status: "error", message: "Error on updating user data" });
   }
 };
@@ -518,7 +533,7 @@ const ChangeItemGuess = async (
       message: "Changed item guess",
     });
   } catch (err) {
-    logger.error({ err }, "Error in user controller");
+    logger.error({ err }, "Error in ChangeItemGuess");
     res.json({ status: "error", message: "Error on updating user data" });
   }
 };
@@ -572,7 +587,7 @@ const ChangeOldItemGuess = async (
       message: "Changed old item guess",
     });
   } catch (err) {
-    logger.error({ err }, "Error in user controller");
+    logger.error({ err }, "Error in ChangeOldItemGuess");
     res.json({ status: "error", message: "Error on updating user data" });
   }
 };
@@ -626,7 +641,7 @@ const ChangeAbilityGuess = async (
       message: "Changed ability guess",
     });
   } catch (err) {
-    logger.error({ err }, "Error in user controller");
+    logger.error({ err }, "Error in ChangeAbilityGuess");
     res.json({ status: "error", message: "Error on updating user data" });
   }
 };
