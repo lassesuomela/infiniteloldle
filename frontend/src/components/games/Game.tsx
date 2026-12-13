@@ -23,6 +23,7 @@ import type {
 import type { ChampionComparisonResult } from "../history";
 import {
   addToChampionGuessHistory,
+  trimChampionGuessHistory,
   clearChampionHistory,
   getChampionGuessHistory,
 } from "../history";
@@ -125,6 +126,13 @@ export default function Game() {
 
         setChampions((champions) => [data, ...champions]);
         addToChampionGuessHistory(data);
+
+        if (!correct && trimChampionGuessHistory(response.data.guessCount)) {
+          const trimmed = getChampionGuessHistory().reverse();
+          setChampions(trimmed);
+          setGuesses(trimmed.map((champ) => champ[0].guessedChampion));
+          FetchChampions();
+        }
 
         if (correct) {
           if (guesses.length === 0) {

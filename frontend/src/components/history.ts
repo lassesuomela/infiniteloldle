@@ -98,7 +98,15 @@ const clearChampionHistory = () => {
 };
 
 const trimChampionGuessHistory = (serverGuessCount: number): boolean => {
-  throw new Error("not implemented");
+  if (!Number.isInteger(serverGuessCount) || serverGuessCount < 1) {
+    return false;
+  }
+  const history = getChampionGuessHistory();
+  if (history.length <= serverGuessCount) {
+    return false;
+  }
+  setLocalStorage("championGuessHistory", history.slice(-serverGuessCount));
+  return true;
 };
 
 const clearItemHistory = () => {
