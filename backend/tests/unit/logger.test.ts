@@ -161,6 +161,23 @@ describe("createLogger", () => {
     );
   });
 
+  it("redacts the interpolated SQL of a logged mysql2 error", () => {
+    const { log, lines, parsed } = build({ LOG_LEVEL: "info" });
+    const err = Object.assign(new Error("Lock wait timeout exceeded"), {
+      code: "ER_LOCK_WAIT_TIMEOUT",
+      sql: "DELETE FROM users WHERE token = 'secret-sql-token'",
+    });
+
+    log.error({ err }, "m");
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).not.toContain("secret-sql-token");
+    const logged = parsed()[0]?.["err"] as Record<string, unknown>;
+    expect(logged["code"]).toBe("ER_LOCK_WAIT_TIMEOUT");
+    expect(logged["message"]).toBe("Lock wait timeout exceeded");
+    expect(err.sql).toBe("DELETE FROM users WHERE token = 'secret-sql-token'");
+  });
+
   it("warns once about an invalid LOG_LEVEL", () => {
     const { log, lines, parsed } = build({
       LOG_LEVEL: "Verbose",
