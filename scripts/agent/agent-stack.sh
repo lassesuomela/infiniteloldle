@@ -55,10 +55,13 @@ cmd_e2e() {
   export SEED_SQL="$DEFAULT_SEED"
   export E2E_API_PORT="${E2E_API_PORT:-8082}"
   compose_e2e down -v --remove-orphans
-  compose_e2e up --build -d --wait --wait-timeout 300
   local rc=0
-  echo "== playwright test (frontend) =="
-  (cd "$ROOT/frontend" && E2E_API_URL="http://127.0.0.1:${E2E_API_PORT}/api" npx playwright test "$@") || rc=$?
+  # A failed build or healthcheck still prints the container logs and the exit line that CI looks for.
+  compose_e2e up --build -d --wait --wait-timeout 300 || rc=$?
+  if [[ $rc -eq 0 ]]; then
+    echo "== playwright test (frontend) =="
+    (cd "$ROOT/frontend" && E2E_API_URL="http://127.0.0.1:${E2E_API_PORT}/api" npx playwright test "$@") || rc=$?
+  fi
   if [[ $rc -ne 0 ]]; then
     echo "== container logs =="
     compose_e2e logs --no-color --tail 200 || true

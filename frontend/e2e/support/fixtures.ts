@@ -1,9 +1,9 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { test as base, expect } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { APIResponse, Page } from "@playwright/test";
 import { resolveE2EEnv } from "./env";
 import type { E2EEnv } from "./env";
-import { installNetworkGuard } from "./network";
+import { assertNoProductionHits, installNetworkGuard } from "./network";
 import type { NetworkLog } from "./network";
 
 type TestFixtures = {
@@ -18,10 +18,13 @@ type WorkerFixtures = {
 type CreatedUser = { status?: unknown; token?: unknown };
 
 const API_READY_TIMEOUT_MS = 60_000;
+const API_POLL_INTERVAL_MS = 1_000;
 
-async function isApiReady(apiUrl: string): Promise<boolean> {
+async function isApiReady(apiUrl: string, timeoutMs: number): Promise<boolean> {
   try {
-    const response = await fetch(`${apiUrl}/champions`);
+    const response = await fetch(`${apiUrl}/champions`, {
+      signal: AbortSignal.timeout(timeoutMs),
+    });
     const body = (await response.json()) as { status?: unknown };
     return body.status === "success";
   } catch {
@@ -31,17 +34,21 @@ async function isApiReady(apiUrl: string): Promise<boolean> {
 
 export async function waitForApi(
   apiUrl: string,
-  _timeoutMs: number = API_READY_TIMEOUT_MS,
+  timeoutMs: number = API_READY_TIMEOUT_MS,
 ): Promise<void> {
-  const deadline = Date.now() + API_READY_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    if (await isApiReady(apiUrl)) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      break;
+    }
+    if (await isApiReady(apiUrl, remaining)) {
       return;
     }
-    await delay(1_000);
+    await delay(Math.min(API_POLL_INTERVAL_MS, Math.max(0, deadline - Date.now())));
   }
   throw new Error(
-    `The e2e API at ${apiUrl} did not answer within ${API_READY_TIMEOUT_MS / 1000}s. Run the suite with scripts/agent/agent-stack.sh e2e from the repo root.`,
+    `The e2e API at ${apiUrl} did not answer within ${timeoutMs / 1000}s. Run the suite with scripts/agent/agent-stack.sh e2e from the repo root.`,
   );
 }
 
@@ -57,7 +64,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   network: async ({ context }, use) => {
     const log = await installNetworkGuard(context);
     await use(log);
-    expect(log.productionHits, "requests that reached production").toEqual([]);
+    assertNoProductionHits(log);
   },
   // Depending on `network` puts every test page behind the guard before its first navigation.
   page: async ({ page, network: _network }, use) => {
@@ -74,16 +81,25 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     // The app reloads as soon as the user exists, and Chromium drops the old document's response bodies, so the body
     // is read here before the page gets it.
     let resolveCreated: (body: CreatedUser) => void = () => undefined;
-    const created = new Promise<CreatedUser>((resolve) => {
+    let rejectCreated: (error: Error) => void = () => undefined;
+    const created = new Promise<CreatedUser>((resolve, reject) => {
       resolveCreated = resolve;
+      rejectCreated = reject;
     });
     await page.route(userUrl, async (route) => {
       if (route.request().method() !== "POST") {
         await route.fallback();
         return;
       }
-      const response = await route.fetch();
-      resolveCreated((await response.json()) as CreatedUser);
+      let response: APIResponse;
+      try {
+        response = await route.fetch();
+        resolveCreated((await response.json()) as CreatedUser);
+      } catch (error) {
+        rejectCreated(new Error(`POST ${userUrl} did not return a JSON body: ${String(error)}`));
+        await route.abort("failed");
+        return;
+      }
       await route.fulfill({ response });
     });
 

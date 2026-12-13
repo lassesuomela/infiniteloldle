@@ -26,8 +26,11 @@ export function querySql(
       `querySql only reads the throwaway agent DB: container must start with "${AGENT_CONTAINER_PREFIX}", got "${container}"`,
     );
   }
-  if (!/^\s*SELECT\s/i.test(sql) || sql.includes(";")) {
-    throw new Error("querySql only runs a single SELECT statement");
+  // The mysql client also ends a statement at "\g" and runs commands such as "\!" (shell) from -e text.
+  if (!/^\s*SELECT\s/i.test(sql) || sql.includes(";") || sql.includes("\\")) {
+    throw new Error(
+      "querySql only runs a single SELECT statement, without ';' or mysql client '\\' commands",
+    );
   }
   const password = options?.password ?? resolveE2EEnv(process.env).mysqlPassword;
 
@@ -52,6 +55,13 @@ export function querySql(
     .map((line) => line.split("\t"));
 }
 
+function toInt(column: string, value: string | undefined): number {
+  if (value === undefined || value === "NULL") {
+    throw new Error(`users.${column} is NULL`);
+  }
+  return Number(value);
+}
+
 function toNullableInt(value: string | undefined): number | null {
   return value === undefined || value === "NULL" ? null : Number(value);
 }
@@ -70,9 +80,9 @@ export function findUserByToken(token: string): UserRow | null {
   }
   const [id, nickname, currentChampion, splash, ability, item, oldItem] = row;
   return {
-    id: Number(id),
+    id: toInt("id", id),
     nickname: nickname ?? "",
-    currentChampion: Number(currentChampion),
+    currentChampion: toInt("currentChampion", currentChampion),
     currentSplashSkinId: toNullableInt(splash),
     currentAbilityId: toNullableInt(ability),
     currentItemId: toNullableInt(item),
