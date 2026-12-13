@@ -34,6 +34,10 @@ const authRoutes: AuthRoute[] = [
   { method: "POST", path: "/api/ability", body: { guess: "Ahri" } },
   { method: "GET", path: "/api/splash" },
   { method: "GET", path: "/api/ability" },
+  { method: "GET", path: "/api/clue/champion/splash" },
+  { method: "GET", path: "/api/clue/champion/ability" },
+  { method: "GET", path: "/api/clue/splash/ability" },
+  { method: "GET", path: "/api/clue/ability/splash" },
 ];
 
 const guessRoutes: string[] = [
