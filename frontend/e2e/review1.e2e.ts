@@ -174,6 +174,69 @@ test.describe("network guard behaviour", () => {
       await close(server);
     }
   });
+
+  test("an opaque-origin fetch to a server that is down fails and records nothing", async ({
+    browser,
+  }) => {
+    const closed = createServer();
+    const port = await listen(closed);
+    await close(closed);
+    const context = await browser.newContext();
+    try {
+      const log = await installNetworkGuard(context);
+      const page = await context.newPage();
+      await page.goto("about:blank");
+      const fetchFailed = await page.evaluate(async (url: string) => {
+        try {
+          await fetch(url);
+          return false;
+        } catch {
+          return true;
+        }
+      }, `http://127.0.0.1:${port}/x`);
+      expect(fetchFailed).toBe(true);
+      expect(log.blocked).toEqual([]);
+      expect(log.productionHits).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("a redirect with an unparsable Location is recorded and aborted", async ({
+    browser,
+  }) => {
+    const hits: string[] = [];
+    const server = createServer((req, res) => {
+      hits.push(req.url ?? "");
+      res.writeHead(302, {
+        Location: "http://[",
+        "Access-Control-Allow-Origin": "*",
+      });
+      res.end();
+    });
+    const port = await listen(server);
+    const context = await browser.newContext();
+    try {
+      const log = await installNetworkGuard(context);
+      const page = await context.newPage();
+      await page.goto("about:blank");
+      const fetchFailed = await page.evaluate(async (url: string) => {
+        try {
+          await fetch(url, { redirect: "manual" });
+          return false;
+        } catch {
+          return true;
+        }
+      }, `http://127.0.0.1:${port}/bad`);
+      expect(fetchFailed).toBe(true);
+      expect(log.blocked).toEqual(["http://["]);
+      expect(log.productionHits).toEqual([]);
+      expect(hits).toEqual(["/bad"]);
+    } finally {
+      await context.close();
+      await close(server);
+    }
+  });
 });
 
 test.describe("browser-followed redirect hops", () => {
@@ -348,14 +411,12 @@ test.describe("player fixture POST /user failure", () => {
     try {
       const page = await context.newPage();
       const userUrl = `http://127.0.0.1:${port}/user`;
-      let handler: ReturnType<typeof userPostRoute> | undefined;
-      const created = new Promise<CreatedUser>((resolve, reject) => {
-        handler = userPostRoute(resolve, reject);
-      });
-      if (handler === undefined) {
-        throw new Error("Promise executor did not run");
-      }
-      await page.route(userUrl, handler);
+      const {
+        promise: created,
+        resolve,
+        reject,
+      } = Promise.withResolvers<CreatedUser>();
+      await page.route(userUrl, userPostRoute(resolve, reject));
       const rejection = expect(created).rejects.toThrow(
         /did not return a JSON body/,
       );
