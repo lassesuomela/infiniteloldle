@@ -9,16 +9,19 @@ const router = express.Router();
 router.post("/guess", authUser, championController.Guess);
 router.get(
   "/clue/champion/splash",
-  championController.GetSplashClueForChampionGame
+  authUser,
+  championController.GetSplashClueForChampionGame,
 );
 router.get(
   "/clue/champion/ability",
-  championController.GetAbilityClueForChampionGame
+  authUser,
+  championController.GetAbilityClueForChampionGame,
 );
 router.post("/splash", authUser, championController.GuessSplash);
 router.get(
   "/clue/splash/ability",
-  championController.GetAbilityClueForSplashGame
+  authUser,
+  championController.GetAbilityClueForSplashGame,
 );
 
 router.post("/item", authUser, itemController.GuessItem);
@@ -33,7 +36,8 @@ router.post("/ability", authUser, championController.GuessAbility);
 router.get("/ability", authUser, championController.GetAbilitySprite);
 router.get(
   "/clue/ability/splash",
-  championController.GetSplashClueForAbilityGame
+  authUser,
+  championController.GetSplashClueForAbilityGame,
 );
 
 export default router;

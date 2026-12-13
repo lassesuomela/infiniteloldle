@@ -703,15 +703,8 @@ const GetSplashClueForChampionGame = async (
   req: Request<object, ClueBody>,
   res: Response<ClueBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     // Get guess count from Redis
     const guessCountKey = GuessCountKeys.champion(userObj.id);
@@ -834,15 +827,8 @@ const GetAbilityClueForChampionGame = async (
   req: Request<object, ClueBody>,
   res: Response<ClueBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     // Get guess count from Redis
     const guessCountKey = GuessCountKeys.champion(userObj.id);
@@ -958,15 +944,8 @@ const GetAbilityClueForSplashGame = async (
   req: Request<object, ClueBody>,
   res: Response<ClueBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     // Get guess count from Redis for splash game
     const guessCountKey = GuessCountKeys.splash(userObj.id);
@@ -1095,15 +1074,8 @@ const GetSplashClueForAbilityGame = async (
   req: Request<object, ClueBody>,
   res: Response<ClueBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     // Get guess count from Redis for ability game
     const guessCountKey = GuessCountKeys.ability(userObj.id);
