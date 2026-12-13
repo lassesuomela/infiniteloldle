@@ -658,7 +658,13 @@ const NON_STRING_NICKNAMES: { label: string; nickname: unknown }[] = [
   { label: "an array longer than 30", nickname: Array.from({ length: 31 }, () => "x") },
   { label: "a number", nickname: 1 },
   { label: "a boolean", nickname: true },
+  { label: "null", nickname: null },
 ];
+
+const nicknameTypeError = {
+  status: "error",
+  message: "Nickname must be a string",
+};
 
 const validationError = {
   status: "error",
@@ -694,6 +700,23 @@ describe("ChangeNickname nickname type", () => {
       expect(res.json).toHaveBeenCalledWith(validationError);
     },
   );
+
+  it("answers 400 Nickname must be a string for a null nickname", () => {
+    const res = fakeResponse();
+
+    const thrown = callCatching(() =>
+      userController.ChangeNickname(
+        fakeRequest(TOKEN, { nickname: null }) as never,
+        res as never,
+      ),
+    );
+
+    expect(thrown).toBeUndefined();
+    expect(mockedUserModel.changeNickname).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(nicknameTypeError);
+  });
 
   it("truncates a string nickname longer than 30 characters and updates it", () => {
     mockedUserModel.changeNickname.mockImplementation((_data, cb) => {
@@ -784,6 +807,18 @@ describe("Create nickname type", () => {
       expect(mockedUser.create).not.toHaveBeenCalled();
     },
   );
+
+  it("answers 400 Nickname must be a string for a null nickname", async () => {
+    const { res, thrown } = await runCreate(
+      fakeRequest(undefined, { nickname: null }),
+    );
+
+    expect(thrown).toBeUndefined();
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(nicknameTypeError);
+    expect(mockedUser.create).not.toHaveBeenCalled();
+  });
 
   it.each([
     { label: "has no nickname", body: {} },
