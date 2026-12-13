@@ -1,5 +1,6 @@
 import request from "supertest";
 import app from "../../app";
+import { logger } from "../../configs/logger";
 
 jest.mock("@sentry/node", () => ({
   init: jest.fn(),
@@ -24,5 +25,26 @@ describe("app error handler", () => {
       status: "error",
       message: "Internal server error",
     });
+  });
+
+  it("logs the rejected error at error with method and path before answering 500", async () => {
+    const errorSpy = jest.spyOn(logger, "error").mockImplementation(() => undefined);
+
+    const res = await request(app).get("/api/stats");
+
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        err: expect.objectContaining({ message: "boom" }),
+        method: "GET",
+        path: "/api/stats",
+      }),
+      expect.any(String),
+    );
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({
+      status: "error",
+      message: "Internal server error",
+    });
+    errorSpy.mockRestore();
   });
 });
