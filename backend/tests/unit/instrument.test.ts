@@ -18,11 +18,16 @@ const mockInit = jest.fn((_options: SentryInitOptions): void => {
 const mockConsoleLoggingIntegration = jest.fn(
   (options: { levels: string[] }) => ({ name: "ConsoleLogs", options }),
 );
+const mockPinoIntegration = jest.fn((options: unknown) => ({
+  name: "Pino",
+  options,
+}));
 const mockSetupExpressErrorHandler = jest.fn((_app: Express): void => undefined);
 
 jest.mock("@sentry/node", () => ({
   init: mockInit,
   consoleLoggingIntegration: mockConsoleLoggingIntegration,
+  pinoIntegration: mockPinoIntegration,
   setupExpressErrorHandler: mockSetupExpressErrorHandler,
 }));
 
@@ -57,9 +62,18 @@ describe("Sentry instrumentation", () => {
     expect(mockConsoleLoggingIntegration).toHaveBeenCalledWith({
       levels: ["log", "warn", "error"],
     });
+    expect(mockInit.mock.calls[0]?.[0].integrations).toHaveLength(2);
     expect(mockInit.mock.calls[0]?.[0].integrations).toEqual([
       mockConsoleLoggingIntegration.mock.results[0]?.value,
+      mockPinoIntegration.mock.results[0]?.value,
     ]);
+  });
+
+  it("sends info and higher pino logs to Sentry Logs", () => {
+    expect(mockPinoIntegration).toHaveBeenCalledTimes(1);
+    expect(mockPinoIntegration).toHaveBeenCalledWith({
+      log: { levels: ["info", "warn", "error", "fatal"] },
+    });
   });
 
   it("default-exports the Express app and registers the Sentry error handler on it", () => {

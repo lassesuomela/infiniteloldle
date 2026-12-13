@@ -4,6 +4,7 @@ import app from "../../app";
 jest.mock("@sentry/node", () => ({
   init: jest.fn(),
   consoleLoggingIntegration: jest.fn(),
+  pinoIntegration: jest.fn(),
   setupExpressErrorHandler: jest.fn(),
 }));
 
