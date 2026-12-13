@@ -14,6 +14,7 @@ import * as skin from "../../models/v2/skin";
 import * as ability from "../../models/v2/ability";
 import * as gameTracking from "../../models/v2/gameTracking";
 import redisCache from "../../cache/cache";
+import { logger } from "../../configs/logger";
 
 jest.mock("../../models/userModel");
 jest.mock("../../models/championModel");
@@ -124,16 +125,21 @@ const row = (values: Record<string, unknown>): RowDataPacket =>
 
 let logSpy: jest.SpyInstance;
 let errorSpy: jest.SpyInstance;
+let loggerErrorSpy: jest.SpyInstance;
 
 beforeEach(() => {
   logSpy = jest.spyOn(console, "log").mockImplementation(() => undefined);
   errorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+  loggerErrorSpy = jest
+    .spyOn(logger, "error")
+    .mockImplementation(() => undefined);
   mockedRedis.delete.mockResolvedValue(undefined as never);
 });
 
 afterEach(() => {
   logSpy.mockRestore();
   errorSpy.mockRestore();
+  loggerErrorSpy.mockRestore();
   jest.resetAllMocks();
 });
 
@@ -455,6 +461,47 @@ describe.each(guessChangeCases)("$name", (testCase) => {
     expect(mockedUser.updateById).not.toHaveBeenCalled();
     expect(mockedTracking.startRound).not.toHaveBeenCalled();
     expect(mockedRedis.delete).not.toHaveBeenCalled();
+  });
+
+  it("logs the caught error at error when every target is solved", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    testCase.arrangePool([1, 2], [1, 2]);
+    testCase.arrangeSkins([lastSkin]);
+
+    await invoke(testCase.handler, fakeRequest(TOKEN, undefined));
+
+    expect(loggerErrorSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ err: expect.any(Error) }),
+      expect.any(String),
+    );
+    expect(logSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("ChangeSplashGuess logging", () => {
+  it("logs at error with the champion id when the next champion has no skins", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedChampion.findAllIds.mockResolvedValue([1, 2]);
+    mockedUser.getSolvedSplashChampionIds.mockResolvedValue([1]);
+    mockedSkin.findByChampionId.mockResolvedValue([]);
+
+    const res = await invoke(
+      userController.ChangeSplashGuess,
+      fakeRequest(TOKEN, undefined),
+    );
+
+    expect(loggerErrorSpy).toHaveBeenCalledTimes(1);
+    expect(loggerErrorSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ championId: 2 }),
+      expect.any(String),
+    );
+    expect(res.json).toHaveBeenCalledWith({
+      status: "error",
+      message: "No skins found for this champion",
+    });
+    expect(mockedUser.updateById).not.toHaveBeenCalled();
+    expect(mockedTracking.startRound).not.toHaveBeenCalled();
+    expect(logSpy).not.toHaveBeenCalled();
   });
 });
 
