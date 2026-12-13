@@ -136,6 +136,26 @@ describe("saveStats", () => {
     expect(logSpy).not.toHaveBeenCalled();
   });
 
+  it("saveStats logs a Redis failure before the stats query at error", async () => {
+    const err = new Error("redis get failed");
+    mockedRedis.get.mockRejectedValueOnce(err);
+    const consoleErr = jest.spyOn(console, "error").mockImplementation(() => undefined);
+
+    await expect(saveStats()).resolves.toBeUndefined();
+
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ err }),
+      expect.any(String),
+    );
+    expect(mockedStats.getUsersAndPlayers).not.toHaveBeenCalled();
+    expect(infoSpy).toHaveBeenCalledTimes(1);
+    expect(infoSpy).toHaveBeenCalledWith("Saving stats to DB");
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(consoleErr).not.toHaveBeenCalled();
+    consoleErr.mockRestore();
+  });
+
   it("saveStats only logs at debug under NODE_ENV test", async () => {
     process.env["NODE_ENV"] = "test";
 

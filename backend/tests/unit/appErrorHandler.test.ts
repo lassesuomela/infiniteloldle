@@ -16,6 +16,10 @@ jest.mock("../../controllers/statsController", () => ({
 }));
 
 describe("app error handler", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it("answers 500 Internal server error when a route handler rejects", async () => {
     const res = await request(app).get("/api/stats");
 
@@ -45,6 +49,5 @@ describe("app error handler", () => {
       status: "error",
       message: "Internal server error",
     });
-    errorSpy.mockRestore();
   });
 });

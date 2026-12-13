@@ -1,5 +1,5 @@
 import schedule from "node-schedule";
-import app from "../../app";
+import "../../app";
 import { logger } from "../../configs/logger";
 import * as gameTracking from "../../models/v2/gameTracking";
 
@@ -19,10 +19,10 @@ describe("app scheduled jobs", () => {
   let consoleSpy: jest.SpyInstance;
 
   beforeAll(() => {
-    expect(app).toBeDefined();
     const call = jest
       .mocked(schedule.scheduleJob)
       .mock.calls.find((args) => args[0] === "0 0 * * *");
+    expect(call).toBeDefined();
     midnightJob = call?.[1] as () => Promise<void>;
   });
 

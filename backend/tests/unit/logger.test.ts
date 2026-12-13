@@ -143,6 +143,24 @@ describe("createLogger", () => {
     expect(lines[0]).not.toContain("Bearer");
   });
 
+  it("redacts the command arguments of a logged ioredis error", () => {
+    const { log, lines, parsed } = build({ LOG_LEVEL: "info" });
+    const err = Object.assign(
+      new Error("Command aborted due to connection close"),
+      { command: { name: "sadd", args: ["stats:tokens", "secret-sadd-token"] } },
+    );
+
+    log.error({ err }, "m");
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).not.toContain("secret-sadd-token");
+    const logged = parsed()[0]?.["err"] as Record<string, unknown>;
+    expect(logged["message"]).toBe("Command aborted due to connection close");
+    expect(logged["command"]).toEqual(
+      expect.objectContaining({ name: "sadd" }),
+    );
+  });
+
   it("warns once about an invalid LOG_LEVEL", () => {
     const { log, lines, parsed } = build({
       LOG_LEVEL: "Verbose",
