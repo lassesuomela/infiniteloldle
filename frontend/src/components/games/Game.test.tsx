@@ -262,6 +262,39 @@ describe("Game (champion)", () => {
       });
     });
 
+    it("a multi-entry stale history left by a settings reroll heals on the next guess", async () => {
+      localStorage.setItem(
+        "championGuessHistory",
+        JSON.stringify(["ChampA", "ChampB", "ChampC"].map((n) => [info(n), cmp])),
+      );
+      vi.mocked(axios.post).mockResolvedValue(guessResponse("ChampD", 1));
+      const user = userEvent.setup();
+      renderGame();
+
+      expect((await screen.findByAltText("ChampA")).isConnected).toBe(true);
+
+      await selectChampion(user, "ChampD");
+      await user.click(screen.getByRole("button", { name: "Guess" }));
+      expect((await screen.findByAltText("ChampD")).isConnected).toBe(true);
+      await flush();
+
+      expect(storedKeys()).toEqual(["ChampD"]);
+      expect(screen.queryByAltText("ChampA")).toBeNull();
+      expect(screen.queryByAltText("ChampB")).toBeNull();
+      expect(screen.queryByAltText("ChampC")).toBeNull();
+
+      await user.type(screen.getByRole("combobox"), "Champ");
+      expect(
+        (await screen.findByText("ChampA", { selector: "span" })).isConnected,
+      ).toBe(true);
+      expect(screen.getByText("ChampB", { selector: "span" }).isConnected).toBe(
+        true,
+      );
+      expect(screen.getByText("ChampC", { selector: "span" }).isConnected).toBe(
+        true,
+      );
+    });
+
     it("a guess keeps the history when the server count is not lower", async () => {
       vi.mocked(axios.post).mockResolvedValue(guessResponse("ChampA", 2));
       const user = userEvent.setup();
