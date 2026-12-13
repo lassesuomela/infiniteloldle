@@ -53,60 +53,30 @@ function redirectTarget(response: APIResponse, url: string): string | null {
   }
 }
 
-const MAX_PROXY_REDIRECTS = 5;
-const BODY_HEADERS = new Set([
-  "content-type",
-  "content-length",
-  "content-encoding",
-  "content-language",
-  "content-location",
-]);
-
-type ProxiedRequest = { url: string; method: string; headers: Record<string, string>; postData?: Buffer };
-
-// Matches the fetch spec: a 303, or a 301/302 after a POST, is re-sent as a GET without a body.
-function nextHop(current: ProxiedRequest, status: number, target: string): ProxiedRequest {
-  const becomesGet =
-    (status === 303 && current.method !== "HEAD") ||
-    ((status === 301 || status === 302) && current.method === "POST");
-  if (!becomesGet) {
-    return { ...current, url: target };
-  }
-  const headers = Object.fromEntries(
-    Object.entries(current.headers).filter(([name]) => !BODY_HEADERS.has(name)),
-  );
-  return { url: target, method: "GET", headers, postData: Buffer.alloc(0) };
-}
-
 // Chromium's private network access check refuses a loopback fetch from an opaque origin such as about:blank, so
 // only those requests are answered through Playwright. Everything the app sends from its own origin stays in
 // Chromium, so cancellations and reloads behave as they do for a player.
-// Redirects are followed here, hop by hop, because Chromium would apply the same check to a 3xx it follows itself.
+// Opaque-origin redirects are unsupported: a 3xx to an allowed host is returned unchanged, and Chromium applies the
+// same check if it tries to follow it, so the page sees an opaqueredirect or a failed fetch.
 async function proxy(route: Route, log: NetworkLog): Promise<void> {
-  const request = route.request();
-  let current: ProxiedRequest = { url: request.url(), method: request.method(), headers: request.headers() };
-  for (let hop = 0; hop <= MAX_PROXY_REDIRECTS; hop += 1) {
-    let response: APIResponse;
-    try {
-      response = await route.fetch({ ...current, maxRedirects: 0 });
-    } catch {
-      await route.abort("failed");
-      return;
-    }
-    const target = redirectTarget(response, current.url);
-    if (target === null) {
-      await route.fulfill({ response });
-      return;
-    }
+  const url = route.request().url();
+  let response: APIResponse;
+  try {
+    response = await route.fetch({ maxRedirects: 0 });
+  } catch {
+    await route.abort("failed");
+    return;
+  }
+  const target = redirectTarget(response, url);
+  if (target !== null) {
     const targetHost = hostOf(target);
     if (targetHost === null || !ALLOWED_HOSTS.has(targetHost)) {
       record(log, target, targetHost);
       await route.abort("blockedbyclient");
       return;
     }
-    current = nextHop(current, response.status(), target);
   }
-  await route.abort("failed");
+  await route.fulfill({ response });
 }
 
 export async function installNetworkGuard(
