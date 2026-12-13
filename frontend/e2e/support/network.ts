@@ -64,3 +64,7 @@ export async function installNetworkGuard(
   });
   return log;
 }
+
+export function assertNoProductionHits(log: NetworkLog): void {
+  throw new Error("not implemented");
+}

@@ -29,7 +29,10 @@ async function isApiReady(apiUrl: string): Promise<boolean> {
   }
 }
 
-async function waitForApi(apiUrl: string): Promise<void> {
+export async function waitForApi(
+  apiUrl: string,
+  _timeoutMs: number = API_READY_TIMEOUT_MS,
+): Promise<void> {
   const deadline = Date.now() + API_READY_TIMEOUT_MS;
   while (Date.now() < deadline) {
     if (await isApiReady(apiUrl)) {
