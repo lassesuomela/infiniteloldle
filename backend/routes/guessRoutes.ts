@@ -6,7 +6,7 @@ import { authUser } from "../middleware/authUser";
 
 const router = express.Router();
 
-router.post("/guess", championController.Guess);
+router.post("/guess", authUser, championController.Guess);
 router.get(
   "/clue/champion/splash",
   championController.GetSplashClueForChampionGame
@@ -15,7 +15,7 @@ router.get(
   "/clue/champion/ability",
   championController.GetAbilityClueForChampionGame
 );
-router.post("/splash", championController.GuessSplash);
+router.post("/splash", authUser, championController.GuessSplash);
 router.get(
   "/clue/splash/ability",
   championController.GetAbilityClueForSplashGame
@@ -27,10 +27,10 @@ router.get("/item", itemController.GetItemSprite);
 router.post("/oldItem", authUser, oldItemController.GuessItem);
 router.get("/oldItem", oldItemController.GetItemSprite);
 
-router.get("/splash", championController.GetSplashArt);
+router.get("/splash", authUser, championController.GetSplashArt);
 
-router.post("/ability", championController.GuessAbility);
-router.get("/ability", championController.GetAbilitySprite);
+router.post("/ability", authUser, championController.GuessAbility);
+router.get("/ability", authUser, championController.GetAbilitySprite);
 router.get(
   "/clue/ability/splash",
   championController.GetSplashClueForAbilityGame
