@@ -2,6 +2,7 @@ import express from "express";
 import * as championController from "../controllers/championController";
 import * as itemController from "../controllers/itemController";
 import * as oldItemController from "../controllers/oldItemController";
+import { authUser } from "../middleware/authUser";
 
 const router = express.Router();
 
@@ -20,10 +21,10 @@ router.get(
   championController.GetAbilityClueForSplashGame
 );
 
-router.post("/item", itemController.GuessItem);
+router.post("/item", authUser, itemController.GuessItem);
 router.get("/item", itemController.GetItemSprite);
 
-router.post("/oldItem", oldItemController.GuessItem);
+router.post("/oldItem", authUser, oldItemController.GuessItem);
 router.get("/oldItem", oldItemController.GetItemSprite);
 
 router.get("/splash", championController.GetSplashArt);

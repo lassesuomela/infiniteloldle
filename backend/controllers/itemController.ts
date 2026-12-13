@@ -6,6 +6,7 @@ import { GuessCountKeys } from "../helpers/redisKeys";
 import * as itemV2 from "../models/v2/item";
 import * as userV2 from "../models/v2/user";
 import * as gameTracking from "../models/v2/gameTracking";
+import { getAuthUser } from "../middleware/authUser";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
 
 type GuessItemRequestBody = { guess?: string } | undefined;
@@ -33,13 +34,10 @@ const GuessItem = async (
       return res.json({ status: "error", message: "Guess is required" });
     }
 
+    const user = getAuthUser(req);
     const token = req.token;
     if (!token) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
-    const user = await userV2.findByToken(token);
-    if (!user) {
-      return res.json({ status: "error", message: "Token is invalid" });
+      throw new Error("Request has no token");
     }
     if (user.currentItemId === null) {
       throw new Error("User has no current item");
