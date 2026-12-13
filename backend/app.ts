@@ -6,6 +6,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import schedule from "node-schedule";
+import { logger } from "./configs/logger";
 import ipParser from "./middleware/ipParser";
 import token from "./middleware/token";
 import * as requestTracker from "./middleware/requestTracker";
@@ -34,7 +35,7 @@ schedule.scheduleJob("0 0 * * *", async () => {
   try {
     await gameTracking.markAbandonedRounds();
   } catch (error) {
-    console.error("Failed to mark abandoned rounds:", error);
+    logger.error({ err: error }, "Failed to mark abandoned rounds");
   }
 });
 
@@ -70,7 +71,8 @@ app.use("/api", guessRoutes);
 
 Sentry.setupExpressErrorHandler(app);
 
-const onError: ErrorRequestHandler = (_err, _req, res, _next) => {
+const onError: ErrorRequestHandler = (err, req, res, _next) => {
+  logger.error({ err, method: req.method, path: req.path }, "Unhandled request error");
   res.status(500).json({ status: "error", message: "Internal server error" });
 };
 app.use(onError);

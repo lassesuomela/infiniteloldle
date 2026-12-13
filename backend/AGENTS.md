@@ -60,7 +60,18 @@ Sprites are read from disk and returned as base64 (cropped/processed with `sharp
 
 ## Environment
 
-`DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` are for the legacy mysql2 pool. `DATABASE_URL` is for Prisma. The rest are `REDIS_HOST`, `REDIS_PORT`, `NODE_ENV` (`dev`/`test` disables the WAF; `test` disables request tracking) and `DOCKER_APP_PORT` (default 8081). `SENTRY_DSN` is optional; when unset, Sentry is disabled. `instrument.ts` initializes Sentry and is the first import in `app.ts`. Never hard-code secrets or DSNs.
+`DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` are for the legacy mysql2 pool. `DATABASE_URL` is for Prisma. The rest are `REDIS_HOST`, `REDIS_PORT`, `NODE_ENV` (`dev`/`test` disables the WAF; `test` disables request tracking) and `DOCKER_APP_PORT` (default 8081). `SENTRY_DSN` is optional; when unset, Sentry is disabled. `instrument.ts` initializes Sentry and is the first import in `app.ts`. `LOG_LEVEL` (optional: `trace|debug|info|warn|error|fatal|silent`, case-insensitive) overrides the log level. Unset or invalid, it defaults to `debug` for `NODE_ENV` `dev`/`development`, `silent` for `test` and `info` otherwise. Never hard-code secrets or DSNs.
+
+## Logging
+
+Use `logger` from `configs/logger.ts` (pino, JSON lines on stdout), not `console`.
+
+- Log errors as `logger.error({ err }, "what failed")`. The `err` key keeps the message and stack.
+- Put context in fields (`{ key }`, `{ userId }`), not in the message string.
+- Never log `req.token`, the `Authorization` header or a whole user row. Use `userId`. Redaction of `token` and `authorization` is only a safety net.
+- The guess handlers log each evaluated guess with the correct answer at `debug`. That level is off by default in production, and Sentry only receives `info` and above from pino.
+- The logger reads `process.env` when `configs/logger.ts` is first imported. An entry point that imports it before `instrument.ts` (which loads `.env`) misses `LOG_LEVEL` from `.env`.
+- `cron/scripts/*.js` still use `console`.
 
 ## Legacy → use instead
 
@@ -77,7 +88,10 @@ Don't add more of the left column. When you touch it, migrate it.
 | Multi-statement SQL strings (`multipleStatements: true`, e.g. `statsModel.getAll`) | Separate Prisma queries, run with `Promise.all` if needed |
 | `dotenv` (`import "dotenv/config"`) + `process.env[...]` read across many files | One typed config module, validated with zod at startup |
 | In-process `node-cache` (`middleware/cache.ts`) | Redis via `cache/cache.ts` |
+| `console.log` / `console.error` | `logger` from `configs/logger.ts` (see [Logging](#logging)) |
 | Plain JS cron scripts (`cron/scripts/*.js`) | Keep using them; convert to TypeScript when rewriting |
+
+Until zod is installed, check the type of every body field that reaches a legacy model (`typeof x === "string"`), not just that it is truthy. `mysql2` expands an object placeholder into a `col = val` list, so an object `nickname` could set other columns (`userController` rejects non-strings with 400).
 
 Database, migration and data-import legacy is covered in [../docs/agents/database.md](../docs/agents/database.md).
 

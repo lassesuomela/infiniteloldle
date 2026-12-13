@@ -23,6 +23,10 @@ docker exec loldle-api npm test
 scripts/agent/agent-stack.sh test
 ```
 
+## Logging in tests
+
+The logger is `silent` under `NODE_ENV=test`. Set `LOG_LEVEL=debug` to see output while debugging. Assert on logs by spying on `logger` from `configs/logger.ts` (`jest.spyOn(logger, "debug")`), not on `console`. Don't change `logger.level` in a test: pino replaces its level methods then and drops the spy.
+
 ## Type checking
 
 Backend tests are part of `tsconfig.json`, so `npm run typecheck` checks them with the same strict settings as the source. `npm run build` compiles with `tsconfig.build.json`, which excludes `tests/`. ts-jest only transpiles, so a type error never fails `npm test`; only typecheck catches it.

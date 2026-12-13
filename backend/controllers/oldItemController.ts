@@ -9,6 +9,7 @@ import * as oldItemV2 from "../models/v2/oldItem";
 import * as userV2 from "../models/v2/user";
 import * as gameTracking from "../models/v2/gameTracking";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
+import { logger } from "../configs/logger";
 
 type GuessItemRequestBody = { guess?: string } | undefined;
 type GuessItemBody =
@@ -71,6 +72,18 @@ const GuessItem = async (
       guessId: guessOldItem.id,
       isCorrect: isCorrectGuess,
     });
+    logger.debug(
+      {
+        game: "oldItem",
+        userId: user.id,
+        guess,
+        guessId: guessOldItem.id,
+        target: correctOldItem.name,
+        targetId: correctOldItem.id,
+        correct: isCorrectGuess,
+      },
+      "Guess evaluated",
+    );
 
     const guessCount = await redisCache.getGuessCount(guessCountKey);
 
@@ -135,7 +148,7 @@ const GuessItem = async (
       guessCount: guessCount,
     });
   } catch (error) {
-    console.error("Error in GuessItem:", error);
+    logger.error({ err: error }, "Error in GuessItem");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });
@@ -156,7 +169,7 @@ const GetItemSprite = (
 
   oldItemModel.getItemByToken(token, (err, result): Response | void => {
     if (err) {
-      console.log(err);
+      logger.error({ err }, "Error fetching item by token");
       return res.json({ status: "error", message: "Error on fetching item" });
     }
 
@@ -183,7 +196,7 @@ const GetItemSprite = (
 
     fs.readFile(imagePath, (err, data): Response | void => {
       if (err) {
-        console.log(`FATAL: Image is missing for: ${imageName}`);
+        logger.error({ err, imageName }, "Old item image is missing");
         return res.status(404).json({
           status: "error",
           message: "File not found",
