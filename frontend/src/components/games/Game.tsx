@@ -23,9 +23,9 @@ import type {
 import type { ChampionComparisonResult } from "../history";
 import {
   addToChampionGuessHistory,
-  trimChampionGuessHistory,
   clearChampionHistory,
   getChampionGuessHistory,
+  trimChampionGuessHistory,
 } from "../history";
 import { type ChampionOption, toChampionOptions } from "./championOptions";
 import {
@@ -127,10 +127,9 @@ export default function Game() {
         setChampions((champions) => [data, ...champions]);
         addToChampionGuessHistory(data);
 
+        // Server count is authoritative; older local entries can come from an earlier round (old reroll bug).
         if (!correct && trimChampionGuessHistory(response.data.guessCount)) {
-          const trimmed = getChampionGuessHistory().reverse();
-          setChampions(trimmed);
-          setGuesses(trimmed.map((champ) => champ[0].guessedChampion));
+          setHistory();
           FetchChampions();
         }
 
