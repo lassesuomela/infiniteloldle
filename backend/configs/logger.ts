@@ -55,11 +55,8 @@ export function createLogger(
   const instance = destination ? pino(options, destination) : pino(options);
 
   const rawLevel = env.LOG_LEVEL;
-  if (
-    rawLevel !== undefined &&
-    rawLevel.trim() !== "" &&
-    parseLogLevel(rawLevel) === undefined
-  ) {
+  const isBlank = rawLevel === undefined || rawLevel.trim() === "";
+  if (!isBlank && parseLogLevel(rawLevel) === undefined) {
     instance.warn({ logLevel: rawLevel }, "Ignoring invalid LOG_LEVEL");
   }
   return instance;
