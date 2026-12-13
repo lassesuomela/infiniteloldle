@@ -187,6 +187,30 @@ describe("Game (champion)", () => {
     expect(screen.queryByAltText("ChampP")).toBeNull();
   });
 
+  it("a guess made after a failed reroll is still recorded", async () => {
+    vi.mocked(axios.put).mockResolvedValue({ data: { status: "error" } });
+    vi.mocked(axios.post).mockResolvedValue(guessResponse("ChampQ", 1));
+    const user = userEvent.setup();
+    renderGame();
+
+    await selectChampion(user, "ChampP");
+    await user.click(screen.getByRole("button", { name: "Reroll" }));
+    await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
+    await flush();
+
+    await selectChampion(user, "ChampQ");
+    await user.click(screen.getByRole("button", { name: "Guess" }));
+
+    expect((await screen.findByAltText("ChampQ")).isConnected).toBe(true);
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(axios.post).mock.calls[0]?.[1]).toEqual({
+      guess: "ChampQ",
+    });
+    expect(
+      getChampionGuessHistory().map((entry) => entry[0].championKey),
+    ).toEqual(["ChampQ"]);
+  });
+
   it("a normal guess is still appended to history", async () => {
     const user = userEvent.setup();
     renderGame();
