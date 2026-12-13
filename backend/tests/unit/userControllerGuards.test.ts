@@ -475,11 +475,16 @@ describe.each(guessChangeCases)("$name", (testCase) => {
   });
 
   it("logs the caught error at error when every target is solved", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     testCase.arrangePool([1, 2], [1, 2]);
     testCase.arrangeSkins([lastSkin]);
 
-    await invoke(testCase.handler, fakeRequest(TOKEN, undefined));
+    await invoke(
+
+      testCase.handler,
+
+      fakeRequest(TOKEN, undefined, "/api/user", user()),
+
+    );
 
     expect(loggerErrorSpy).toHaveBeenCalledWith(
       expect.objectContaining({ err: expect.any(Error) }),
@@ -491,14 +496,13 @@ describe.each(guessChangeCases)("$name", (testCase) => {
 
 describe("ChangeSplashGuess logging", () => {
   it("logs at error with the champion id when the next champion has no skins", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedChampion.findAllIds.mockResolvedValue([1, 2]);
     mockedUser.getSolvedSplashChampionIds.mockResolvedValue([1]);
     mockedSkin.findByChampionId.mockResolvedValue([]);
 
     const res = await invoke(
       userController.ChangeSplashGuess,
-      fakeRequest(TOKEN, undefined),
+      fakeRequest(TOKEN, undefined, "/api/user", user()),
     );
 
     expect(loggerErrorSpy).toHaveBeenCalledTimes(1);

@@ -247,15 +247,16 @@ describe("itemController", () => {
 
   it("GuessItem logs the evaluated guess at debug", async () => {
     const longSword: items = { id: 2, itemId: 1036, name: "Long Sword" };
-    mockedUser.findByToken.mockResolvedValue(
-      user({ currentItemId: doransBlade.itemId }),
-    );
     mockedItem.findByItemId.mockResolvedValue(doransBlade);
     mockedItem.findByName.mockResolvedValue(longSword);
 
     const res = await invoke(
       itemController.GuessItem,
-      fakeRequest(TOKEN, { guess: longSword.name }),
+      fakeRequest(
+        TOKEN,
+        { guess: longSword.name },
+        user({ currentItemId: doransBlade.itemId }),
+      ),
     );
 
     expect(debugSpy).toHaveBeenCalledTimes(1);
@@ -282,15 +283,16 @@ describe("itemController", () => {
   });
 
   it("GuessItem does not log a guess when the item is unknown", async () => {
-    mockedUser.findByToken.mockResolvedValue(
-      user({ currentItemId: doransBlade.itemId }),
-    );
     mockedItem.findByItemId.mockResolvedValue(doransBlade);
     mockedItem.findByName.mockResolvedValue(null);
 
     const res = await invoke(
       itemController.GuessItem,
-      fakeRequest(TOKEN, { guess: "Nothing" }),
+      fakeRequest(
+        TOKEN,
+        { guess: "Nothing" },
+        user({ currentItemId: doransBlade.itemId }),
+      ),
     );
 
     expect(debugSpy).not.toHaveBeenCalled();
@@ -302,12 +304,15 @@ describe("itemController", () => {
   });
 
   it("GuessItem logs the caught error at error when the user has no current item", async () => {
-    mockedUser.findByToken.mockResolvedValue(user({ currentItemId: null }));
     mockedItem.findByName.mockResolvedValue(doransBlade);
 
     const res = await invoke(
       itemController.GuessItem,
-      fakeRequest(TOKEN, { guess: "Doran's Blade" }),
+      fakeRequest(
+        TOKEN,
+        { guess: "Doran's Blade" },
+        user({ currentItemId: null }),
+      ),
     );
 
     expect(loggerErrorSpy).toHaveBeenCalledWith(
@@ -323,16 +328,17 @@ describe("itemController", () => {
   it("GuessItem does not log a guess when recordGuess rejects", async () => {
     const err = new Error("db");
     const longSword: items = { id: 2, itemId: 1036, name: "Long Sword" };
-    mockedUser.findByToken.mockResolvedValue(
-      user({ currentItemId: doransBlade.itemId }),
-    );
     mockedItem.findByItemId.mockResolvedValue(doransBlade);
     mockedItem.findByName.mockResolvedValue(longSword);
     mockedTracking.recordGuess.mockRejectedValue(err);
 
     const res = await invoke(
       itemController.GuessItem,
-      fakeRequest(TOKEN, { guess: longSword.name }),
+      fakeRequest(
+        TOKEN,
+        { guess: longSword.name },
+        user({ currentItemId: doransBlade.itemId }),
+      ),
     );
 
     expectRecordGuessFailureLogged(res, err);
@@ -340,15 +346,16 @@ describe("itemController", () => {
 
   it("GuessItem logs the evaluated guess after recordGuess", async () => {
     const longSword: items = { id: 2, itemId: 1036, name: "Long Sword" };
-    mockedUser.findByToken.mockResolvedValue(
-      user({ currentItemId: doransBlade.itemId }),
-    );
     mockedItem.findByItemId.mockResolvedValue(doransBlade);
     mockedItem.findByName.mockResolvedValue(longSword);
 
     const res = await invoke(
       itemController.GuessItem,
-      fakeRequest(TOKEN, { guess: longSword.name }),
+      fakeRequest(
+        TOKEN,
+        { guess: longSword.name },
+        user({ currentItemId: doransBlade.itemId }),
+      ),
     );
 
     expectDebugAfterRecordGuess();
@@ -474,9 +481,6 @@ describe("oldItemController", () => {
   });
 
   it("GuessItem logs the evaluated guess at debug", async () => {
-    mockedUser.findByToken.mockResolvedValue(
-      user({ currentOldItemId: sheen.id }),
-    );
     mockedOldItem.findById.mockResolvedValue(sheen);
     mockedOldItem.findByName.mockResolvedValue(sheen);
     mockedOldItem.findAllIds.mockResolvedValue([12, 13]);
@@ -484,7 +488,11 @@ describe("oldItemController", () => {
 
     const res = await invoke(
       oldItemController.GuessItem,
-      fakeRequest(TOKEN, { guess: sheen.name }),
+      fakeRequest(
+        TOKEN,
+        { guess: sheen.name },
+        user({ currentOldItemId: sheen.id }),
+      ),
     );
 
     expect(debugSpy).toHaveBeenCalledTimes(1);
@@ -511,12 +519,11 @@ describe("oldItemController", () => {
   });
 
   it("GuessItem logs the caught error at error when the user has no current old item", async () => {
-    mockedUser.findByToken.mockResolvedValue(user({ currentOldItemId: null }));
     mockedOldItem.findByName.mockResolvedValue(sheen);
 
     const res = await invoke(
       oldItemController.GuessItem,
-      fakeRequest(TOKEN, { guess: "Sheen" }),
+      fakeRequest(TOKEN, { guess: "Sheen" }, user({ currentOldItemId: null })),
     );
 
     expect(loggerErrorSpy).toHaveBeenCalledWith(
@@ -536,16 +543,17 @@ describe("oldItemController", () => {
       name: "Trinity Force",
       old_item_key: "3078",
     };
-    mockedUser.findByToken.mockResolvedValue(
-      user({ currentOldItemId: sheen.id }),
-    );
     mockedOldItem.findById.mockResolvedValue(sheen);
     mockedOldItem.findByName.mockResolvedValue(triforce);
     mockedTracking.recordGuess.mockRejectedValue(err);
 
     const res = await invoke(
       oldItemController.GuessItem,
-      fakeRequest(TOKEN, { guess: triforce.name }),
+      fakeRequest(
+        TOKEN,
+        { guess: triforce.name },
+        user({ currentOldItemId: sheen.id }),
+      ),
     );
 
     expectRecordGuessFailureLogged(res, err);
@@ -557,15 +565,16 @@ describe("oldItemController", () => {
       name: "Trinity Force",
       old_item_key: "3078",
     };
-    mockedUser.findByToken.mockResolvedValue(
-      user({ currentOldItemId: sheen.id }),
-    );
     mockedOldItem.findById.mockResolvedValue(sheen);
     mockedOldItem.findByName.mockResolvedValue(triforce);
 
     const res = await invoke(
       oldItemController.GuessItem,
-      fakeRequest(TOKEN, { guess: triforce.name }),
+      fakeRequest(
+        TOKEN,
+        { guess: triforce.name },
+        user({ currentOldItemId: sheen.id }),
+      ),
     );
 
     expectDebugAfterRecordGuess();
