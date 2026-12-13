@@ -48,7 +48,13 @@ export function createLogger(
     formatters: { level: (label) => ({ level: label }) },
     timestamp: pino.stdTimeFunctions.isoTime,
     redact: {
-      paths: ["token", "*.token", "authorization", "*.authorization"],
+      paths: [
+        "token",
+        "*.token",
+        "authorization",
+        "*.authorization",
+        "err.command.args",
+      ],
       censor: "[Redacted]",
     },
   };
