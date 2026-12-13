@@ -1,5 +1,5 @@
 import axios from "axios";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import Select from "react-select";
@@ -25,6 +25,7 @@ import {
   addToChampionGuessHistory,
   clearChampionHistory,
   getChampionGuessHistory,
+  trimChampionGuessHistory,
 } from "../history";
 import { type ChampionOption, toChampionOptions } from "./championOptions";
 import {
@@ -42,6 +43,7 @@ export default function Game() {
   const [title, setTitle] = useState("");
   const [guessCount, setGuessCount] = useState(0);
   const [clueBoxKey, setClueBoxKey] = useState(0);
+  const rerollRound = useRef(0);
 
   const isColorBlindMode = useAppSelector(
     (state) => state.colorBlindReducer.isColorBlindMode,
@@ -98,6 +100,8 @@ export default function Game() {
     setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
     setGuesses((guesses) => [...guesses, currentGuess]);
 
+    const round = rerollRound.current;
+
     axios
       .post<ChampionGuessResponse>(
         Config.url + "/guess",
@@ -107,6 +111,9 @@ export default function Game() {
         },
       )
       .then((response) => {
+        if (round !== rerollRound.current) {
+          return;
+        }
         if (response.data.status !== "success") {
           return;
         }
@@ -119,6 +126,12 @@ export default function Game() {
 
         setChampions((champions) => [data, ...champions]);
         addToChampionGuessHistory(data);
+
+        // Server count is authoritative; older local entries can come from an earlier round (old reroll bug).
+        if (!correct && trimChampionGuessHistory(response.data.guessCount)) {
+          setHistory();
+          FetchChampions();
+        }
 
         if (correct) {
           if (guesses.length === 0) {
@@ -148,6 +161,7 @@ export default function Game() {
   };
 
   const handleReroll = () => {
+    rerollRound.current += 1;
     clearChampionHistory();
     Reroll("champion");
   };
@@ -211,6 +225,7 @@ export default function Game() {
             {!correctGuess && guesses.length >= 15 ? (
               <button
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
+                type="button"
                 onClick={handleReroll}
               >
                 Reroll

@@ -97,6 +97,18 @@ const clearChampionHistory = () => {
   setLocalStorage("championGuessHistory", []);
 };
 
+const trimChampionGuessHistory = (serverGuessCount: number): boolean => {
+  if (!Number.isInteger(serverGuessCount) || serverGuessCount < 1) {
+    return false;
+  }
+  const history = getChampionGuessHistory();
+  if (history.length <= serverGuessCount) {
+    return false;
+  }
+  setLocalStorage("championGuessHistory", history.slice(-serverGuessCount));
+  return true;
+};
+
 const clearItemHistory = () => {
   setLocalStorage("itemGuessHistory", []);
 };
@@ -147,4 +159,5 @@ export {
   getChampionGuessHistory,
   addToChampionGuessHistory,
   clearChampionHistory,
+  trimChampionGuessHistory,
 };

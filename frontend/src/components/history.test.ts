@@ -18,6 +18,7 @@ import {
   getOldItemGuessHistory,
   getSkinGuessHistory,
   setLocalStorage,
+  trimChampionGuessHistory,
 } from "./history";
 
 type Sample = 1 | 2;
@@ -198,5 +199,45 @@ describe("guess history", () => {
     setLocalStorage("text", undefined);
     expect(localStorage.getItem("text")).toBeNull();
     expect(localStorage.length).toBe(0);
+  });
+});
+
+describe("trimChampionGuessHistory", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    addToChampionGuessHistory(championSample(1));
+    addToChampionGuessHistory(championSample(2));
+  });
+
+  it("trimChampionGuessHistory keeps only the newest entries when the server count is lower", () => {
+    expect(trimChampionGuessHistory(1)).toBe(true);
+
+    expect(getChampionGuessHistory()).toEqual([championSample(2)]);
+  });
+
+  it("trimChampionGuessHistory leaves the history unchanged when the server count is equal or higher", () => {
+    const before = localStorage.getItem("championGuessHistory");
+
+    expect(trimChampionGuessHistory(2)).toBe(false);
+    expect(trimChampionGuessHistory(5)).toBe(false);
+
+    expect(localStorage.getItem("championGuessHistory")).toBe(before);
+  });
+
+  it("trimChampionGuessHistory ignores a server count that is not a positive integer", () => {
+    const before = localStorage.getItem("championGuessHistory");
+
+    for (const serverGuessCount of [0, -1, 1.5, Number.NaN]) {
+      expect(trimChampionGuessHistory(serverGuessCount)).toBe(false);
+      expect(localStorage.getItem("championGuessHistory")).toBe(before);
+    }
+  });
+
+  it("trimChampionGuessHistory does not create the key when there is no history", () => {
+    localStorage.clear();
+
+    expect(trimChampionGuessHistory(1)).toBe(false);
+
+    expect(localStorage.getItem("championGuessHistory")).toBeNull();
   });
 });
