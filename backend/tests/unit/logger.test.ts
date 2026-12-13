@@ -169,6 +169,14 @@ describe("createLogger", () => {
     expect(build({ LOG_LEVEL: "info" }).lines).toHaveLength(0);
     expect(build({ NODE_ENV: "production" }).lines).toHaveLength(0);
   });
+
+  it("does not warn for an empty or whitespace-only LOG_LEVEL", () => {
+    for (const value of ["", "   "]) {
+      const { log, lines } = build({ LOG_LEVEL: value, NODE_ENV: "production" });
+      expect(lines).toHaveLength(0);
+      expect(log.level).toBe("info");
+    }
+  });
 });
 
 describe("logger singleton", () => {
