@@ -63,6 +63,14 @@ const GuessItem = async (
     const guessCountKey = GuessCountKeys.item(user.id);
     await redisCache.increment(guessCountKey);
     const isCorrectGuess = guess === correctItem.name;
+
+    await gameTracking.recordGuess({
+      userId: user.id,
+      gameType: gameTracking.GameTypes.item,
+      targetId: correctItem.itemId,
+      guessId: guessItemObj.itemId,
+      isCorrect: isCorrectGuess,
+    });
     logger.debug(
       {
         game: "item",
@@ -75,14 +83,6 @@ const GuessItem = async (
       },
       "Guess evaluated",
     );
-
-    await gameTracking.recordGuess({
-      userId: user.id,
-      gameType: gameTracking.GameTypes.item,
-      targetId: correctItem.itemId,
-      guessId: guessItemObj.itemId,
-      isCorrect: isCorrectGuess,
-    });
 
     const guessCount = await redisCache.getGuessCount(guessCountKey);
 

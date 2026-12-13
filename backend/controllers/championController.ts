@@ -133,6 +133,16 @@ const Guess = async (
     const guessCountKey = GuessCountKeys.champion(user.id);
     await redisCache.increment(guessCountKey);
     const isCorrectGuess = guess === correctChampion.name;
+    const correctReleased = correctChampion.released ?? "";
+    const guessReleased = guessChampion.released ?? "";
+
+    await gameTracking.recordGuess({
+      userId: user.id,
+      gameType: gameTracking.GameTypes.champion,
+      targetId: correctChampion.id,
+      guessId: guessChampion.id,
+      isCorrect: isCorrectGuess,
+    });
     logger.debug(
       {
         game: "champion",
@@ -145,16 +155,6 @@ const Guess = async (
       },
       "Guess evaluated",
     );
-    const correctReleased = correctChampion.released ?? "";
-    const guessReleased = guessChampion.released ?? "";
-
-    await gameTracking.recordGuess({
-      userId: user.id,
-      gameType: gameTracking.GameTypes.champion,
-      targetId: correctChampion.id,
-      guessId: guessChampion.id,
-      isCorrect: isCorrectGuess,
-    });
 
     const champData = {
       guessedChampion: guessChampion.name,
@@ -324,6 +324,15 @@ const GuessSplash = async (
     const guessCountKey = GuessCountKeys.splash(userObj.id);
     await redisCache.increment(guessCountKey);
     const isCorrectGuess = guess === correctSkinData.champion.name;
+
+    await gameTracking.recordGuess({
+      userId: userObj.id,
+      gameType: gameTracking.GameTypes.splash,
+      targetId: correctSkinData.champion.id,
+      targetVariantId: correctSkinData.id,
+      guessId: guessChampion.id,
+      isCorrect: isCorrectGuess,
+    });
     logger.debug(
       {
         game: "splash",
@@ -338,15 +347,6 @@ const GuessSplash = async (
       },
       "Guess evaluated",
     );
-
-    await gameTracking.recordGuess({
-      userId: userObj.id,
-      gameType: gameTracking.GameTypes.splash,
-      targetId: correctSkinData.champion.id,
-      targetVariantId: correctSkinData.id,
-      guessId: guessChampion.id,
-      isCorrect: isCorrectGuess,
-    });
 
     if (!isCorrectGuess) {
       // Get current guess count to return to frontend
@@ -573,6 +573,14 @@ const GuessAbility = async (
     );
     const isCorrectGuess =
       guess.toLowerCase() === correctAbilityName.toLowerCase();
+
+    await gameTracking.recordGuess({
+      userId: userObj.id,
+      gameType: gameTracking.GameTypes.ability,
+      targetId: correctAbility.id,
+      guessId: guessedChampion.id,
+      isCorrect: isCorrectGuess,
+    });
     logger.debug(
       {
         game: "ability",
@@ -587,14 +595,6 @@ const GuessAbility = async (
       },
       "Guess evaluated",
     );
-
-    await gameTracking.recordGuess({
-      userId: userObj.id,
-      gameType: gameTracking.GameTypes.ability,
-      targetId: correctAbility.id,
-      guessId: guessedChampion.id,
-      isCorrect: isCorrectGuess,
-    });
 
     if (!isCorrectGuess) {
       // Get current guess count to return to frontend

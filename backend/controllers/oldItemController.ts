@@ -64,6 +64,14 @@ const GuessItem = async (
     const guessCountKey = GuessCountKeys.oldItem(user.id);
     await redisCache.increment(guessCountKey);
     const isCorrectGuess = guess === correctOldItem.name;
+
+    await gameTracking.recordGuess({
+      userId: user.id,
+      gameType: gameTracking.GameTypes.oldItem,
+      targetId: correctOldItem.id,
+      guessId: guessOldItem.id,
+      isCorrect: isCorrectGuess,
+    });
     logger.debug(
       {
         game: "oldItem",
@@ -76,14 +84,6 @@ const GuessItem = async (
       },
       "Guess evaluated",
     );
-
-    await gameTracking.recordGuess({
-      userId: user.id,
-      gameType: gameTracking.GameTypes.oldItem,
-      targetId: correctOldItem.id,
-      guessId: guessOldItem.id,
-      isCorrect: isCorrectGuess,
-    });
 
     const guessCount = await redisCache.getGuessCount(guessCountKey);
 
@@ -196,7 +196,7 @@ const GetItemSprite = (
 
     fs.readFile(imagePath, (err, data): Response | void => {
       if (err) {
-        logger.error({ imageName }, "Old item image is missing");
+        logger.error({ err, imageName }, "Old item image is missing");
         return res.status(404).json({
           status: "error",
           message: "File not found",
