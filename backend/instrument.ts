@@ -8,5 +8,8 @@ Sentry.init({
   tracesSampleRate: 0.3,
   integrations: [
     Sentry.consoleLoggingIntegration({ levels: ["log", "warn", "error"] }),
+    Sentry.pinoIntegration({
+      log: { levels: ["info", "warn", "error", "fatal"] },
+    }),
   ],
 });

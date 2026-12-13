@@ -15,13 +15,23 @@ import * as skin from "../models/v2/skin";
 import * as ability from "../models/v2/ability";
 import * as gameTracking from "../models/v2/gameTracking";
 import { getAuthUser } from "../middleware/authUser";
+import { logger } from "../configs/logger";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
 
-type NicknameRequestBody = { nickname?: string } | undefined;
+type NicknameRequestBody = { nickname?: unknown } | undefined;
 type CreateBody = ApiErrorBody | ApiSuccessBody<{ token: string }>;
 type CheckTokenBody =
   ApiErrorBody | ApiSuccessBody<{ message: string; player: unknown }>;
 type MessageBody = ApiErrorBody | ApiSuccessBody<{ message: string }>;
+
+// null is rejected too: JSON can carry it, and mysql2 would otherwise get a non-string.
+const isNicknameInput = (value: unknown): value is string | undefined =>
+  value === undefined || typeof value === "string";
+
+const INVALID_NICKNAME_BODY: ApiErrorBody = {
+  status: "error",
+  message: "Nickname must be a string",
+};
 
 const GetNickname = (nick: string | undefined): string => {
   let nickname = nick ? nick.trim() : "";
@@ -41,9 +51,14 @@ const Create = (
   req: Request<object, CreateBody, NicknameRequestBody>,
   res: Response<CreateBody>,
 ): void => {
+  const rawNickname = (req.body ?? {}).nickname;
+  if (!isNicknameInput(rawNickname)) {
+    return void res.status(400).json(INVALID_NICKNAME_BODY);
+  }
+
   crypto.randomBytes(46, (err, tokenBuffer) => {
     if (err) {
-      console.log(err);
+      logger.error({ err }, "Error on token creation");
       return void res.json({
         status: "error",
         message: "Error on token creation",
@@ -52,13 +67,13 @@ const Create = (
 
     const token = tokenBuffer.toString("base64");
 
-    const nickname = GetNickname((req.body ?? {}).nickname);
+    const nickname = GetNickname(rawNickname);
 
     const country = req.get("cf-ipcountry");
 
     champion.getAllIds((err, data) => {
       if (err) {
-        console.log(err);
+        logger.error({ err }, "Error on fetching champion ids");
         return void res.json({
           status: "error",
           message: "Error on fetching champion ids",
@@ -82,7 +97,7 @@ const Create = (
 
       item.getAllIds(async (err, itemData) => {
         if (err) {
-          console.log(err);
+          logger.error({ err }, "Error on fetching item ids");
           return void res.json({
             status: "error",
             message: "Error on fetching item ids",
@@ -106,9 +121,9 @@ const Create = (
           );
 
           if (skins.length === 0) {
-            console.log(
-              "FATAL: No skins found for champion ID",
-              currentSplashChampion["id"],
+            logger.error(
+              { championId: currentSplashChampion["id"] },
+              "No skins found for champion",
             );
             return void res.json({
               status: "error",
@@ -124,7 +139,7 @@ const Create = (
 
           oldItem.getAllIds(async (err, oldItemData) => {
             if (err) {
-              console.log(err);
+              logger.error({ err }, "Error on fetching old item ids");
               return void res.json({
                 status: "error",
                 message: "Error on fetching old item ids",
@@ -165,7 +180,7 @@ const Create = (
             res.json({ status: "success", token: token });
           });
         } catch (error) {
-          console.log(error);
+          logger.error({ err: error }, "Error on creating user");
           return void res.status(500).json({
             status: "error",
             message: "Error on creating user",
@@ -219,7 +234,7 @@ const CheckToken = (
       } else if (!err && !result) {
         res.json({ status: "error", message: "Token is not valid" });
       } else {
-        console.log(err);
+        logger.error({ err }, "Error on fetching user");
         return void res.status(500).json({
           status: "error",
           message: "Error on fetching user",
@@ -250,7 +265,7 @@ const ChangeCountry = (
 
   user.setCountry(data, (err, result) => {
     if (err) {
-      console.log(err);
+      logger.error({ err }, "Error on setting country");
       return void res.json({
         status: "error",
         message: "Error on setting country",
@@ -272,7 +287,12 @@ const ChangeNickname = (
   req: Request<object, MessageBody, NicknameRequestBody>,
   res: Response<MessageBody>,
 ): void => {
-  let { nickname } = req.body ?? {};
+  const rawNickname = (req.body ?? {}).nickname;
+  if (!isNicknameInput(rawNickname)) {
+    return void res.status(400).json(INVALID_NICKNAME_BODY);
+  }
+
+  let nickname = rawNickname;
 
   if (!nickname) {
     return void res.json({ status: "error", message: "Nickname is required" });
@@ -297,7 +317,7 @@ const ChangeNickname = (
 
   user.changeNickname(data, (err, result) => {
     if (err) {
-      console.log(err);
+      logger.error({ err }, "Error on changing nickname");
       return void res.json({
         status: "error",
         message: "Error on changing nickname",
@@ -329,7 +349,7 @@ const DeleteUser = (
 
   user.deleteUser(token, (err, result) => {
     if (err) {
-      console.log(err);
+      logger.error({ err }, "Error on deleting account");
       return void res.json({
         status: "error",
         message: "Error on deleting account",
@@ -387,7 +407,7 @@ const ChangeChampionGuess = async (
       message: "Changed guess to champion game",
     });
   } catch (err) {
-    console.log(err);
+    logger.error({ err }, "Error in ChangeChampionGuess");
     res.json({ status: "error", message: "Error on updating user data" });
   }
 };
@@ -414,7 +434,10 @@ const ChangeSplashGuess = async (
     const skins = await skin.findByChampionId(newChampionId);
 
     if (skins.length === 0) {
-      console.log("FATAL: No skins found for champion ID", newChampionId);
+      logger.error(
+        { championId: newChampionId },
+        "No skins found for champion",
+      );
       return res.json({
         status: "error",
         message: "No skins found for this champion",
@@ -449,7 +472,7 @@ const ChangeSplashGuess = async (
       message: "Changed splash guess",
     });
   } catch (err) {
-    console.log(err);
+    logger.error({ err }, "Error in ChangeSplashGuess");
     res.json({ status: "error", message: "Error on updating user data" });
   }
 };
@@ -494,7 +517,7 @@ const ChangeItemGuess = async (
       message: "Changed item guess",
     });
   } catch (err) {
-    console.log(err);
+    logger.error({ err }, "Error in ChangeItemGuess");
     res.json({ status: "error", message: "Error on updating user data" });
   }
 };
@@ -541,7 +564,7 @@ const ChangeOldItemGuess = async (
       message: "Changed old item guess",
     });
   } catch (err) {
-    console.log(err);
+    logger.error({ err }, "Error in ChangeOldItemGuess");
     res.json({ status: "error", message: "Error on updating user data" });
   }
 };
@@ -588,7 +611,7 @@ const ChangeAbilityGuess = async (
       message: "Changed ability guess",
     });
   } catch (err) {
-    console.log(err);
+    logger.error({ err }, "Error in ChangeAbilityGuess");
     res.json({ status: "error", message: "Error on updating user data" });
   }
 };

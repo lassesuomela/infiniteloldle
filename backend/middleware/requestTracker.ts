@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import redisCache from "../cache/cache";
 import * as statsModel from "../models/statsModel";
 import * as cache from "./cache";
+import { logger } from "../configs/logger";
 
 const REQUESTS_KEY = "stats:requests";
 const DAU_KEY = "stats:dau";
@@ -21,7 +22,7 @@ const trackRequests = async (_req: Request, _res: Response, next: NextFunction) 
       24 * 3600,
     );
   } catch (e) {
-    console.error("Error incrementing requests", e);
+    logger.error({ err: e }, "Error incrementing requests");
   }
   next();
 };
@@ -43,7 +44,7 @@ const trackDAU = async (req: Request, _res: Response, next: NextFunction) => {
     }
     await redisCache.updateTTL(TOKENS_KEY, 24 * 3600);
   } catch (e) {
-    console.error("Error tracking DAU token", e);
+    logger.error({ err: e }, "Error tracking DAU token");
   }
   next();
 };
@@ -51,10 +52,10 @@ const trackDAU = async (req: Request, _res: Response, next: NextFunction) => {
 // Save stats to DB and reset Redis counters
 const saveStats = async () => {
   if (process.env["NODE_ENV"] === "test") {
-    console.log("Skipping stats saving in test environment");
+    logger.debug("Skipping stats saving in test environment");
     return;
   }
-  console.log("Saving to db");
+  logger.info("Saving stats to DB");
 
   try {
     const requests =
@@ -66,7 +67,7 @@ const saveStats = async () => {
 
     statsModel.getUsersAndPlayers((err, data) => {
       if (err) {
-        console.log(err);
+        logger.error({ err }, "Failed to query stats");
       } else {
         const payload = {
           date: new Date(),
@@ -79,10 +80,9 @@ const saveStats = async () => {
 
         statsModel.create(payload, async (err, result) => {
           if (err) {
-            console.log("Error saving stats to DB:");
-            console.log(err);
+            logger.error({ err }, "Error saving stats to DB");
           } else {
-            console.log("Stats saved to DB:", result);
+            logger.info({ result }, "Stats saved to DB");
           }
 
           cache.deleteCache("/stats");
@@ -93,7 +93,7 @@ const saveStats = async () => {
       }
     });
   } catch (err) {
-    console.error("Failed to save stats", err);
+    logger.error({ err }, "Failed to save stats");
   }
 };
 
