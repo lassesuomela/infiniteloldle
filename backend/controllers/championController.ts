@@ -13,6 +13,7 @@ import { GetPartialSimilarites } from "../helpers/compare";
 import * as skin from "../models/v2/skin";
 import clueConfig from "../configs/clues";
 import * as gameTracking from "../models/v2/gameTracking";
+import { getAuthUser } from "../middleware/authUser";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
 import { logger } from "../configs/logger";
 
@@ -109,12 +110,9 @@ const Guess = async (
     if (!guess)
       return res.json({ status: "error", message: "Guess is required" });
 
+    const user = getAuthUser(req);
     const token = req.token;
-    if (!token)
-      return res.json({ status: "error", message: "Token is invalid" });
-    const user = await userV2.findByToken(token);
-    if (!user)
-      return res.json({ status: "error", message: "Token is invalid" });
+    if (!token) throw new Error("Request has no token");
 
     const correctChampion = await championV2.findById(user.currentChampion);
     if (!correctChampion)
@@ -293,13 +291,10 @@ const GuessSplash = async (
       return res.json({ status: "error", message: "Guess is required" });
     }
 
+    const userObj = getAuthUser(req);
     const token = req.token;
     if (!token) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
+      throw new Error("Request has no token");
     }
 
     // Get the correct champion for the user's current splash
@@ -453,15 +448,8 @@ const GetSplashArt = async (
   req: Request<object, SpriteBody>,
   res: Response<SpriteBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     if (!userObj.currentSplashSkinId) {
       return res.json({
@@ -537,13 +525,10 @@ const GuessAbility = async (
       return res.json({ status: "error", message: "Guess is required" });
     }
 
+    const userObj = getAuthUser(req);
     const token = req.token;
     if (!token) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
+      throw new Error("Request has no token");
     }
 
     // Get the correct ability
@@ -677,15 +662,8 @@ const GetAbilitySprite = async (
   req: Request<object, SpriteBody>,
   res: Response<SpriteBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    let userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    let userObj = getAuthUser(req);
 
     if (!userObj.currentAbilityId) {
       // No current ability set for this user
@@ -769,15 +747,8 @@ const GetSplashClueForChampionGame = async (
   req: Request<object, ClueBody>,
   res: Response<ClueBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     // Get guess count from Redis
     const guessCountKey = GuessCountKeys.champion(userObj.id);
@@ -900,15 +871,8 @@ const GetAbilityClueForChampionGame = async (
   req: Request<object, ClueBody>,
   res: Response<ClueBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     // Get guess count from Redis
     const guessCountKey = GuessCountKeys.champion(userObj.id);
@@ -1024,15 +988,8 @@ const GetAbilityClueForSplashGame = async (
   req: Request<object, ClueBody>,
   res: Response<ClueBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     // Get guess count from Redis for splash game
     const guessCountKey = GuessCountKeys.splash(userObj.id);
@@ -1161,15 +1118,8 @@ const GetSplashClueForAbilityGame = async (
   req: Request<object, ClueBody>,
   res: Response<ClueBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     // Get guess count from Redis for ability game
     const guessCountKey = GuessCountKeys.ability(userObj.id);

@@ -47,6 +47,7 @@ const mockedRedis = jest.mocked(redisCache);
 
 interface FakeRequest {
   token: string | undefined;
+  user?: users;
   body: unknown;
   headers: Record<string, string>;
   path: string;
@@ -68,8 +69,10 @@ const fakeRequest = (
   token: string | undefined,
   body: unknown,
   path = "/api/user",
+  authUser?: users,
 ): FakeRequest => ({
   token,
+  user: authUser,
   body,
   headers: {},
   path,
@@ -403,26 +406,31 @@ const guessChangeCases: GuessChangeCase[] = [
 ];
 
 describe.each(guessChangeCases)("$name", (testCase) => {
-  it("answers Token is invalid without a user lookup when req.token is missing", async () => {
-    const res = await invoke(testCase.handler, fakeRequest(undefined, undefined));
+  it("answers Error on updating user data without a lookup or round change when req.user is missing", async () => {
+    const res = await invoke(testCase.handler, fakeRequest(TOKEN, undefined));
 
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith({
       status: "error",
-      message: "Token is invalid",
+      message: "Error on updating user data",
     });
     expect(res.status).not.toHaveBeenCalled();
     expect(mockedUser.findByToken).not.toHaveBeenCalled();
+    expect(mockedTracking.markCurrentRoundAsGaveUp).not.toHaveBeenCalled();
+    expect(mockedUser.updateById).not.toHaveBeenCalled();
+    expect(mockedTracking.startRound).not.toHaveBeenCalled();
   });
 
   it("moves the user to the one unsolved target, starts its round and clears the guess count", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     testCase.arrangePool([1, 2], [1]);
     testCase.arrangeSkins([lastSkin]);
 
-    const res = await invoke(testCase.handler, fakeRequest(TOKEN, undefined));
+    const res = await invoke(
+      testCase.handler,
+      fakeRequest(TOKEN, undefined, "/api/user", user()),
+    );
 
-    expect(mockedUser.findByToken).toHaveBeenCalledWith(TOKEN);
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
     expect(mockedTracking.markCurrentRoundAsGaveUp).toHaveBeenCalledWith({
       userId: USER_ID,
       gameType: testCase.gameType,
@@ -446,11 +454,13 @@ describe.each(guessChangeCases)("$name", (testCase) => {
   });
 
   it("answers Error on updating user data and changes no round when every target is solved", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     testCase.arrangePool([1, 2], [1, 2]);
     testCase.arrangeSkins([lastSkin]);
 
-    const res = await invoke(testCase.handler, fakeRequest(TOKEN, undefined));
+    const res = await invoke(
+      testCase.handler,
+      fakeRequest(TOKEN, undefined, "/api/user", user()),
+    );
 
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith({
@@ -465,11 +475,16 @@ describe.each(guessChangeCases)("$name", (testCase) => {
   });
 
   it("logs the caught error at error when every target is solved", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     testCase.arrangePool([1, 2], [1, 2]);
     testCase.arrangeSkins([lastSkin]);
 
-    await invoke(testCase.handler, fakeRequest(TOKEN, undefined));
+    await invoke(
+
+      testCase.handler,
+
+      fakeRequest(TOKEN, undefined, "/api/user", user()),
+
+    );
 
     expect(loggerErrorSpy).toHaveBeenCalledWith(
       expect.objectContaining({ err: expect.any(Error) }),
@@ -481,14 +496,13 @@ describe.each(guessChangeCases)("$name", (testCase) => {
 
 describe("ChangeSplashGuess logging", () => {
   it("logs at error with the champion id when the next champion has no skins", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedChampion.findAllIds.mockResolvedValue([1, 2]);
     mockedUser.getSolvedSplashChampionIds.mockResolvedValue([1]);
     mockedSkin.findByChampionId.mockResolvedValue([]);
 
     const res = await invoke(
       userController.ChangeSplashGuess,
-      fakeRequest(TOKEN, undefined),
+      fakeRequest(TOKEN, undefined, "/api/user", user()),
     );
 
     expect(loggerErrorSpy).toHaveBeenCalledTimes(1);

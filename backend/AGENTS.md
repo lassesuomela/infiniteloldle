@@ -11,7 +11,9 @@ Unit tests only (no DB needed): `npm test -- tests/unit`. Plain `npx jest tests/
 - **Public routes** (mounted before `token`): `createUserRoutes`, `scoreboardRoutes`, `gameRoutes`, `statsRoutes`
 - **Authenticated routes** (mounted after `token`): `userRoutes`, `guessRoutes`
 
-`middleware/token.ts` only checks that a `Bearer <token>` header is present and puts it on `req.token`. Controllers currently resolve the user themselves (legacy, see below).
+`middleware/token.ts` only checks that a `Bearer <token>` header is present and puts it on `req.token`. `middleware/authUser.ts` then resolves the user for `req.token`, sets `req.user` and answers 401 `{ status: "error", message: "Token is invalid" }` for an unknown token. It is attached per route (`router.put("/user/champion", authUser, ...)`), not with `router.use`, because the routers also hold routes that stay unwired. Handlers behind it read the user with `getAuthUser(req)`. A failed lookup is not caught and ends in the error handler as 500.
+
+Still unwired and resolving the user themselves (legacy): `CheckToken`, `ChangeNickname`, `ChangeCountry`, `DeleteUser` and `GetItemSprite` in `itemController.ts` and `oldItemController.ts`. They use raw SQL in `models/userModel.ts`, and `GET /api/user` must keep its response for the frontend.
 
 ## Layers
 
@@ -81,7 +83,7 @@ Don't add more of the left column. When you touch it, migrate it.
 | ------ | ----------- |
 | Fat controllers mixing HTTP, validation, game rules, Redis and DB | The [layers](#layers) above |
 | Guess, prestige and clue flow copied for each game mode | One shared game service parameterized by game type |
-| Every controller calls `userV2.findByToken(req.token)` | Auth middleware resolves the user once, attaches `req.user` and rejects unknown tokens with 401 |
+| Handlers that look up the user from `req.token` themselves (the unwired ones listed in [Request flow](#request-flow)) | Add `authUser` to the route and read the user with `getAuthUser(req)` |
 | Manual checks such as `if (!guess) return res.json(...)` | zod schemas (see [Validation](#validation)) |
 | `try/catch` + `res.json` error in every handler | Typed errors + one error middleware (see [Responses and errors](#responses-and-errors)) |
 | `models/*Model.ts`: raw SQL through the `mysql2` pool (`configs/db.ts`) with callbacks | `models/v2/*.ts` (Prisma, `async`/`await`) |
@@ -101,4 +103,4 @@ Dependencies:
 
 Don't build new code on any of these.
 
-The backend uses ES `import`/`export`, one shared Prisma client (`models/v2/prismaClient.ts`) and `strict: true` with no `any`. Keep it that way. `tsconfig.json` type-checks the tests too, so `npm run typecheck` covers them; `npm run build` uses `tsconfig.build.json`, which leaves `tests/` out. `req.token` is `string | undefined`, so narrow it before use (`types/express.d.ts`).
+The backend uses ES `import`/`export`, one shared Prisma client (`models/v2/prismaClient.ts`) and `strict: true` with no `any`. Keep it that way. `tsconfig.json` type-checks the tests too, so `npm run typecheck` covers them; `npm run build` uses `tsconfig.build.json`, which leaves `tests/` out. `req.token` is `string | undefined`, so narrow it before use (`types/express.d.ts`). In handlers behind `authUser`, use `getAuthUser(req)` for the user; `req.token` is still used for the `/user:<token>` cache key.
