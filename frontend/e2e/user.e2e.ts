@@ -16,15 +16,23 @@ test.describe("user creation", () => {
         postCount += 1;
       }
     });
-    const created = page.waitForResponse(
-      (response) =>
-        response.request().method() === "POST" &&
-        response.url() === `${e2eEnv.apiUrl}/user`,
-    );
+    let resolveBody: (body: { status: string; token: string }) => void =
+      () => undefined;
+    const created = new Promise<{ status: string; token: string }>((resolve) => {
+      resolveBody = resolve;
+    });
+    await page.route(`${e2eEnv.apiUrl}/user`, async (route) => {
+      if (route.request().method() !== "POST") {
+        await route.fallback();
+        return;
+      }
+      const response = await route.fetch();
+      resolveBody((await response.json()) as { status: string; token: string });
+      await route.fulfill({ response });
+    });
 
-    await page.goto(e2eEnv.webUrl);
-    const response = await created;
-    const body = (await response.json()) as { status: string; token: string };
+    await page.goto(e2eEnv.webUrl, { waitUntil: "commit" });
+    const body = await created;
     expect(body.status).toBe("success");
 
     await expect(
