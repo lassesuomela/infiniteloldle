@@ -27,4 +27,5 @@ Current modes: `champion`, `splash`, `ability`, `item`, `oldItem`. Each one is w
 | Game component | `src/components/games/<Mode>Game.tsx` |
 | Guess history | `src/components/history.ts` |
 | Reroll type | `src/utils/reroll.ts` (`RerollType`) |
+| Settings reroll button | `src/components/Settings.tsx`: the mode's `ChangeGuess*` handler must call `Reroll("<mode>")` and then clear that mode's guess history from `history.ts`. Without the clear, stale entries stay in localStorage after the reroll. |
 | Images served by nginx | `public/<folder>/` |

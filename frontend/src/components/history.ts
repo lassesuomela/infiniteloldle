@@ -97,6 +97,10 @@ const clearChampionHistory = () => {
   setLocalStorage("championGuessHistory", []);
 };
 
+/**
+ * `serverGuessCount` is `guessCount` from `POST /api/guess`: the guesses in the user's current champion round, including this one.
+ * Keeps only the newest entries when the server counts fewer than are stored. Returns false and changes nothing otherwise.
+ */
 const trimChampionGuessHistory = (serverGuessCount: number): boolean => {
   if (!Number.isInteger(serverGuessCount) || serverGuessCount < 1) {
     return false;
