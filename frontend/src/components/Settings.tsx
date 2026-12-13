@@ -8,6 +8,7 @@ import Config from "../configs/config";
 import { Reroll } from "../utils/reroll";
 import {
   clearAbilityHistory,
+  clearChampionHistory,
   clearItemHistory,
   clearOldItemHistory,
   clearSkinHistory,
@@ -89,6 +90,7 @@ export default function Settings() {
 
   const ChangeGuessChampion = () => {
     Reroll("champion");
+    clearChampionHistory();
   };
 
   const ChangeGuessSplash = () => {
