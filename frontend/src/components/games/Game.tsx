@@ -42,6 +42,7 @@ export default function Game() {
   const [title, setTitle] = useState("");
   const [guessCount, setGuessCount] = useState(0);
   const [clueBoxKey, setClueBoxKey] = useState(0);
+  const rerollRound = useRef(0);
 
   const isColorBlindMode = useAppSelector(
     (state) => state.colorBlindReducer.isColorBlindMode,
@@ -83,8 +84,6 @@ export default function Game() {
         console.log(error);
       });
   };
-
-  const rerollRound = useRef(0);
 
   const Guess = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
