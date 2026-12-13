@@ -1,4 +1,5 @@
 import Redis from "ioredis";
+import { logger } from "../configs/logger";
 
 class Cache {
   redis: Redis;
@@ -10,23 +11,23 @@ class Cache {
     });
 
     this.redis.on("connect", () => {
-      console.log("✅ Redis connection established");
+      logger.info("Redis connection established");
     });
 
     this.redis.on("ready", () => {
-      console.log("🔄 Redis connection is ready to use");
+      logger.info("Redis connection is ready to use");
     });
 
     this.redis.on("error", (err: Error) => {
-      console.error("❌ Redis connection error:", err);
+      logger.error({ err }, "Redis connection error");
     });
 
     this.redis.on("end", () => {
-      console.warn("⚠️ Redis connection closed");
+      logger.warn("Redis connection closed");
     });
 
     this.redis.on("reconnecting", () => {
-      console.log("🔁 Redis reconnecting...");
+      logger.info("Redis reconnecting");
     });
   }
 
@@ -36,7 +37,7 @@ class Cache {
         typeof value === "string" ? value : JSON.stringify(value);
       await this.redis.set(key, stringValue, "EX", ttlInSeconds);
     } catch (err) {
-      console.error(`Redis SET error for key "${key}":`, err);
+      logger.error({ err, key }, "Redis SET error");
     }
   }
 
@@ -50,7 +51,7 @@ class Cache {
         return value;
       }
     } catch (err) {
-      console.error(`Redis GET error for key "${key}":`, err);
+      logger.error({ err, key }, "Redis GET error");
       return null;
     }
   }
@@ -59,7 +60,7 @@ class Cache {
     try {
       await this.redis.del(key);
     } catch (err) {
-      console.error(`Redis DEL error for key "${key}":`, err);
+      logger.error({ err, key }, "Redis DEL error");
     }
   }
 
@@ -68,7 +69,7 @@ class Cache {
       const exists = await this.redis.exists(key);
       return exists === 1;
     } catch (err) {
-      console.error(`Redis EXISTS error for key "${key}":`, err);
+      logger.error({ err, key }, "Redis EXISTS error");
       return false;
     }
   }
@@ -77,7 +78,7 @@ class Cache {
     try {
       await this.redis.flushall();
     } catch (err) {
-      console.error("Redis FLUSHALL error:", err);
+      logger.error({ err }, "Redis FLUSHALL error");
     }
   }
 
@@ -86,7 +87,7 @@ class Cache {
       const updated = await this.redis.expire(key, ttlInSeconds);
       return updated === 1;
     } catch (err) {
-      console.error(`Redis EXPIRE error for key "${key}":`, err);
+      logger.error({ err, key }, "Redis EXPIRE error");
       return false;
     }
   }
@@ -95,7 +96,7 @@ class Cache {
     try {
       return await this.redis.sadd(key, member);
     } catch (err) {
-      console.error(`Redis SADD error for key "${key}":`, err);
+      logger.error({ err, key }, "Redis SADD error");
       return false;
     }
   }
@@ -111,7 +112,7 @@ class Cache {
       }
       return value;
     } catch (err) {
-      console.error(`Redis INCR error for key "${key}":`, err);
+      logger.error({ err, key }, "Redis INCR error");
       return null;
     }
   }
@@ -121,7 +122,7 @@ class Cache {
       const value = await this.redis.get(key);
       return value ? parseInt(value, 10) : 0;
     } catch (err) {
-      console.error(`Redis GET error for key "${key}":`, err);
+      logger.error({ err, key }, "Redis GET error");
       return 0;
     }
   }
