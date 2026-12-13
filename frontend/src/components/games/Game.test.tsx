@@ -289,5 +289,30 @@ describe("Game (champion)", () => {
       expect(storedKeys()).toEqual(["ChampP", "ChampA"]);
       expect(screen.getByAltText("ChampP").isConnected).toBe(true);
     });
+
+    it("a correct guess does not trim the history or refetch champions", async () => {
+      vi.mocked(axios.post).mockResolvedValue({
+        data: {
+          ...guessResponse("ChampA", 1).data,
+          correctGuess: true,
+          title: "",
+        },
+      });
+      const user = userEvent.setup();
+      renderGame();
+
+      await selectChampion(user, "ChampA");
+      await user.click(screen.getByRole("button", { name: "Guess" }));
+      expect((await screen.findByText("Victory!")).isConnected).toBe(true);
+      await flush();
+
+      expect(localStorage.getItem("championGuessHistory")).toBe("[]");
+      expect(
+        vi
+          .mocked(axios.get)
+          .mock.calls.filter(([url]) => url === Config.url + "/champions"),
+      ).toHaveLength(1);
+      expect(screen.getByAltText("ChampP").isConnected).toBe(true);
+    });
   });
 });
