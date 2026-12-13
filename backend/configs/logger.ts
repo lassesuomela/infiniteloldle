@@ -1,3 +1,5 @@
+import pino from "pino";
+
 export type LogLevel =
   | "trace"
   | "debug"
@@ -12,41 +14,55 @@ export type LoggerEnv = {
   NODE_ENV?: string | undefined;
 };
 
-type LogMethod = (...args: unknown[]) => void;
+const LOG_LEVELS: readonly LogLevel[] = [
+  "trace",
+  "debug",
+  "info",
+  "warn",
+  "error",
+  "fatal",
+  "silent",
+];
 
-export interface Logger {
-  level: string;
-  trace: LogMethod;
-  debug: LogMethod;
-  info: LogMethod;
-  warn: LogMethod;
-  error: LogMethod;
-  fatal: LogMethod;
+function parseLogLevel(raw: string | undefined): LogLevel | undefined {
+  const value = raw?.trim().toLowerCase();
+  return LOG_LEVELS.find((level) => level === value);
 }
 
-export interface LogDestination {
-  write(line: string): void;
+function defaultLevel(nodeEnv: string | undefined): LogLevel {
+  if (nodeEnv === "dev" || nodeEnv === "development") return "debug";
+  if (nodeEnv === "test") return "silent";
+  return "info";
 }
 
-export function resolveLogLevel(_env: LoggerEnv): LogLevel {
-  throw new Error("not implemented");
+export function resolveLogLevel(env: LoggerEnv): LogLevel {
+  return parseLogLevel(env.LOG_LEVEL) ?? defaultLevel(env.NODE_ENV);
 }
 
 export function createLogger(
-  _env: LoggerEnv,
-  _destination?: LogDestination,
-): Logger {
-  throw new Error("not implemented");
+  env: LoggerEnv,
+  destination?: pino.DestinationStream,
+): pino.Logger {
+  const options: pino.LoggerOptions = {
+    level: resolveLogLevel(env),
+    formatters: { level: (label) => ({ level: label }) },
+    timestamp: pino.stdTimeFunctions.isoTime,
+    redact: {
+      paths: ["token", "*.token", "authorization", "*.authorization"],
+      censor: "[Redacted]",
+    },
+  };
+  const instance = destination ? pino(options, destination) : pino(options);
+
+  const rawLevel = env.LOG_LEVEL;
+  if (
+    rawLevel !== undefined &&
+    rawLevel.trim() !== "" &&
+    parseLogLevel(rawLevel) === undefined
+  ) {
+    instance.warn({ logLevel: rawLevel }, "Ignoring invalid LOG_LEVEL");
+  }
+  return instance;
 }
 
-const noop: LogMethod = () => undefined;
-
-export const logger: Logger = {
-  level: "info",
-  trace: noop,
-  debug: noop,
-  info: noop,
-  warn: noop,
-  error: noop,
-  fatal: noop,
-};
+export const logger = createLogger(process.env);
