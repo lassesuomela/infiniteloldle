@@ -7,6 +7,7 @@ import * as itemV2 from "../models/v2/item";
 import * as userV2 from "../models/v2/user";
 import * as gameTracking from "../models/v2/gameTracking";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
+import { logger } from "../configs/logger";
 
 type GuessItemRequestBody = { guess?: string } | undefined;
 type GuessItemBody =
@@ -62,6 +63,18 @@ const GuessItem = async (
     const guessCountKey = GuessCountKeys.item(user.id);
     await redisCache.increment(guessCountKey);
     const isCorrectGuess = guess === correctItem.name;
+    logger.debug(
+      {
+        game: "item",
+        userId: user.id,
+        guess,
+        guessId: guessItemObj.itemId,
+        target: correctItem.name,
+        targetId: correctItem.itemId,
+        correct: isCorrectGuess,
+      },
+      "Guess evaluated",
+    );
 
     await gameTracking.recordGuess({
       userId: user.id,
@@ -135,7 +148,7 @@ const GuessItem = async (
       guessCount: guessCount,
     });
   } catch (error) {
-    console.error("Error in GuessItem:", error);
+    logger.error({ err: error }, "Error in GuessItem");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });
@@ -156,7 +169,7 @@ const GetItemSprite = (
 
   item.getItemByToken(token, (err, result): Response | void => {
     if (err) {
-      console.log(err);
+      logger.error({ err }, "Error fetching item by token");
       return res.json({ status: "error", message: "Error on fetching item" });
     }
 

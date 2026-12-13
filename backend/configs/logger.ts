@@ -1,13 +1,7 @@
 import pino from "pino";
 
 export type LogLevel =
-  | "trace"
-  | "debug"
-  | "info"
-  | "warn"
-  | "error"
-  | "fatal"
-  | "silent";
+  "trace" | "debug" | "info" | "warn" | "error" | "fatal" | "silent";
 
 export type LoggerEnv = {
   LOG_LEVEL?: string | undefined;
@@ -54,6 +48,7 @@ export function createLogger(
         "authorization",
         "*.authorization",
         "err.command.args",
+        "err.sql",
       ],
       censor: "[Redacted]",
     },
