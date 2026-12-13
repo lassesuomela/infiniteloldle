@@ -8,6 +8,10 @@ const NO_USER = {
   status: "error",
   message: "No user was found with that token",
 };
+const NO_ITEM = {
+  status: "error",
+  message: "Item was not found for that token",
+};
 
 type Method = "PUT" | "POST" | "GET";
 
@@ -23,7 +27,11 @@ const authRoutes: AuthRoute[] = [
   { method: "PUT", path: "/api/user/item" },
   { method: "PUT", path: "/api/user/oldItem" },
   { method: "PUT", path: "/api/user/ability" },
+  { method: "POST", path: "/api/item", body: { guess: "Doran's Blade" } },
+  { method: "POST", path: "/api/oldItem", body: { guess: "Doran's Blade" } },
 ];
+
+const guessRoutes: string[] = ["/api/item", "/api/oldItem"];
 
 const send = (route: AuthRoute): request.Test => {
   const agent = request(app);
@@ -42,6 +50,16 @@ describe("authUser on authenticated routes", () => {
     "%s %s answers 401 Token is invalid for an unknown token",
     async (_method, _path, route) => {
       const res = await send(route);
+
+      expect(res.status).toBe(401);
+      expect(res.body).toEqual(TOKEN_INVALID);
+    },
+  );
+
+  it.each(guessRoutes)(
+    "POST %s without a guess answers 401 for an unknown token",
+    async (path) => {
+      const res = await request(app).post(path).set("Authorization", UNKNOWN);
 
       expect(res.status).toBe(401);
       expect(res.body).toEqual(TOKEN_INVALID);
@@ -75,4 +93,14 @@ describe("routes that are not behind authUser", () => {
     expect(res.status).not.toBe(401);
     expect(res.body.status).toBe("error");
   });
+
+  it.each(["/api/item", "/api/oldItem"])(
+    "GET %s is not behind authUser and still answers Item was not found for that token",
+    async (path) => {
+      const res = await request(app).get(path).set("Authorization", UNKNOWN);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual(NO_ITEM);
+    },
+  );
 });

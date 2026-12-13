@@ -28,6 +28,7 @@ const mockedRedis = jest.mocked(redisCache);
 
 interface FakeRequest {
   token: string | undefined;
+  user?: users;
   body: unknown;
   headers: Record<string, string>;
   path: string;
@@ -43,8 +44,13 @@ type Handler = (req: never, res: never) => unknown;
 
 const TOKEN = "token-abcdefghij";
 
-const fakeRequest = (token: string | undefined, body: unknown): FakeRequest => ({
+const fakeRequest = (
+  token: string | undefined,
+  body: unknown,
+  authUser?: users,
+): FakeRequest => ({
   token,
+  user: authUser,
   body,
   headers: {},
   path: "/api/item",
@@ -108,16 +114,19 @@ describe("itemController", () => {
   const doransBlade: items = { id: 1, itemId: 1055, name: "Doran's Blade" };
 
   it("GuessItem answers 500 Internal server error when the user has no current item", async () => {
-    mockedUser.findByToken.mockResolvedValue(user({ currentItemId: null }));
     mockedItem.findByItemId.mockResolvedValue(null);
     mockedItem.findByName.mockResolvedValue(doransBlade);
 
     const res = await invoke(
       itemController.GuessItem,
-      fakeRequest(TOKEN, { guess: "Doran's Blade" }),
+      fakeRequest(
+        TOKEN,
+        { guess: "Doran's Blade" },
+        user({ currentItemId: null }),
+      ),
     );
 
-    expect(mockedUser.findByToken).toHaveBeenCalledWith(TOKEN);
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
@@ -126,19 +135,19 @@ describe("itemController", () => {
     expect(mockedTracking.recordGuess).not.toHaveBeenCalled();
   });
 
-  it("GuessItem answers Token is invalid without a user lookup when req.token is missing", async () => {
+  it("GuessItem answers 500 Internal server error without a user lookup when req.user is missing", async () => {
     const res = await invoke(
       itemController.GuessItem,
-      fakeRequest(undefined, { guess: "x" }),
+      fakeRequest(TOKEN, { guess: "x" }),
     );
 
+    expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledTimes(1);
-    expect(res.json).toHaveBeenCalledWith({
-      status: "error",
-      message: "Token is invalid",
-    });
-    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
     expect(mockedUser.findByToken).not.toHaveBeenCalled();
+    expect(mockedItem.findByItemId).not.toHaveBeenCalled();
+    expect(mockedItem.findByName).not.toHaveBeenCalled();
+    expect(mockedRedis.increment).not.toHaveBeenCalled();
   });
 
   it("GetItemSprite answers Item was not found for that token without a query when req.token is missing", async () => {
@@ -157,9 +166,6 @@ describe("itemController", () => {
   });
 
   it("GuessItem answers 500 and skips the score update and new round when no unsolved item is left", async () => {
-    mockedUser.findByToken.mockResolvedValue(
-      user({ currentItemId: doransBlade.itemId }),
-    );
     mockedItem.findByItemId.mockResolvedValue(doransBlade);
     mockedItem.findByName.mockResolvedValue(doransBlade);
     mockedItem.findAllItemIds.mockResolvedValue([]);
@@ -167,9 +173,14 @@ describe("itemController", () => {
 
     const res = await invoke(
       itemController.GuessItem,
-      fakeRequest(TOKEN, { guess: doransBlade.name }),
+      fakeRequest(
+        TOKEN,
+        { guess: doransBlade.name },
+        user({ currentItemId: doransBlade.itemId }),
+      ),
     );
 
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
     expect(mockedTracking.recordGuess).toHaveBeenCalledTimes(1);
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledTimes(1);
@@ -183,16 +194,15 @@ describe("oldItemController", () => {
   const sheen: old_items = { id: 12, name: "Sheen", old_item_key: "3057" };
 
   it("GuessItem answers 500 Internal server error when the user has no current old item", async () => {
-    mockedUser.findByToken.mockResolvedValue(user({ currentOldItemId: null }));
     mockedOldItem.findById.mockResolvedValue(null);
     mockedOldItem.findByName.mockResolvedValue(sheen);
 
     const res = await invoke(
       oldItemController.GuessItem,
-      fakeRequest(TOKEN, { guess: "Sheen" }),
+      fakeRequest(TOKEN, { guess: "Sheen" }, user({ currentOldItemId: null })),
     );
 
-    expect(mockedUser.findByToken).toHaveBeenCalledWith(TOKEN);
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
@@ -201,19 +211,19 @@ describe("oldItemController", () => {
     expect(mockedTracking.recordGuess).not.toHaveBeenCalled();
   });
 
-  it("GuessItem answers Token is invalid without a user lookup when req.token is missing", async () => {
+  it("GuessItem answers 500 Internal server error without a user lookup when req.user is missing", async () => {
     const res = await invoke(
       oldItemController.GuessItem,
-      fakeRequest(undefined, { guess: "x" }),
+      fakeRequest(TOKEN, { guess: "x" }),
     );
 
+    expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledTimes(1);
-    expect(res.json).toHaveBeenCalledWith({
-      status: "error",
-      message: "Token is invalid",
-    });
-    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
     expect(mockedUser.findByToken).not.toHaveBeenCalled();
+    expect(mockedOldItem.findById).not.toHaveBeenCalled();
+    expect(mockedOldItem.findByName).not.toHaveBeenCalled();
+    expect(mockedRedis.increment).not.toHaveBeenCalled();
   });
 
   it("GetItemSprite answers Item was not found for that token without a query when req.token is missing", async () => {
@@ -232,9 +242,6 @@ describe("oldItemController", () => {
   });
 
   it("GuessItem answers 500 and skips the score update and new round when no unsolved old item is left", async () => {
-    mockedUser.findByToken.mockResolvedValue(
-      user({ currentOldItemId: sheen.id }),
-    );
     mockedOldItem.findById.mockResolvedValue(sheen);
     mockedOldItem.findByName.mockResolvedValue(sheen);
     mockedOldItem.findAllIds.mockResolvedValue([]);
@@ -242,9 +249,10 @@ describe("oldItemController", () => {
 
     const res = await invoke(
       oldItemController.GuessItem,
-      fakeRequest(TOKEN, { guess: sheen.name }),
+      fakeRequest(TOKEN, { guess: sheen.name }, user({ currentOldItemId: sheen.id })),
     );
 
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
     expect(mockedTracking.recordGuess).toHaveBeenCalledTimes(1);
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledTimes(1);
