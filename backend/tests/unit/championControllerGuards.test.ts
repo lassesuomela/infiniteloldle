@@ -37,6 +37,7 @@ const mockedRedis = jest.mocked(redisCache);
 
 interface FakeRequest {
   token: string | undefined;
+  user?: users;
   body: unknown;
   headers: Record<string, string>;
   path: string;
@@ -56,7 +57,6 @@ type AbilityWithChampion = abilities & { champion: champions };
 const TOKEN = "token-abcdefghij";
 const USER_ID = 7;
 const INTERNAL_ERROR = { status: "error", message: "Internal server error" };
-const TOKEN_INVALID = { status: "error", message: "Token is invalid" };
 const TTL = Date.UTC(2026, 0, 1);
 const TTL_ISO = "2026-01-01T00:00:00.000Z";
 
@@ -69,6 +69,11 @@ const fakeRequest = (
   body,
   headers: {},
   path,
+});
+
+const authedRequest = (body: unknown, authUser: users): FakeRequest => ({
+  ...fakeRequest(TOKEN, body),
+  user: authUser,
 });
 
 const fakeResponse = (): FakeResponse => {
@@ -210,18 +215,23 @@ const spriteHandlers: [string, Handler][] = [
   ["GetAbilitySprite", championController.GetAbilitySprite],
 ];
 
-describe.each(guessHandlers)("%s req.token guard", (_name, handler) => {
-  it("answers Token is invalid without a user lookup when req.token is missing", async () => {
-    const res = await invoke(handler, fakeRequest(undefined, { guess: "Ahri" }));
+describe.each(guessHandlers)("%s req.user guard", (_name, handler) => {
+  it("answers 500 Internal server error without a user lookup when req.user is missing", async () => {
+    const res = await invoke(handler, fakeRequest(TOKEN, { guess: "Ahri" }));
 
+    expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledTimes(1);
-    expect(res.json).toHaveBeenCalledWith(TOKEN_INVALID);
-    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
     expect(mockedUser.findByToken).not.toHaveBeenCalled();
+    expect(mockedChampion.findById).not.toHaveBeenCalled();
+    expect(mockedChampion.findByName).not.toHaveBeenCalled();
+    expect(mockedSkin.findById).not.toHaveBeenCalled();
+    expect(mockedAbility.findById).not.toHaveBeenCalled();
+    expect(mockedRedis.increment).not.toHaveBeenCalled();
   });
 
-  it("still answers Guess is required first when both guess and req.token are missing", async () => {
-    const res = await invoke(handler, fakeRequest(undefined, undefined));
+  it("still answers Guess is required first when both guess and req.user are missing", async () => {
+    const res = await invoke(handler, fakeRequest(TOKEN, undefined));
 
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith({
@@ -230,17 +240,38 @@ describe.each(guessHandlers)("%s req.token guard", (_name, handler) => {
     });
     expect(mockedUser.findByToken).not.toHaveBeenCalled();
   });
+
+  it("answers 500 Internal server error without touching the game state when req.token is missing", async () => {
+    const res = await invoke(
+      handler,
+      { ...authedRequest({ guess: "Ahri" }, user()), token: undefined },
+    );
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
+    expect(mockedChampion.findById).not.toHaveBeenCalled();
+    expect(mockedChampion.findByName).not.toHaveBeenCalled();
+    expect(mockedSkin.findById).not.toHaveBeenCalled();
+    expect(mockedAbility.findById).not.toHaveBeenCalled();
+    expect(mockedRedis.increment).not.toHaveBeenCalled();
+    expect(mockedTracking.recordGuess).not.toHaveBeenCalled();
+  });
 });
 
-describe.each(spriteHandlers)("%s req.token guard", (_name, handler) => {
-  it("answers Token is invalid without a user lookup when req.token is missing", async () => {
-    const res = await invoke(handler, fakeRequest(undefined, undefined));
+describe.each(spriteHandlers)("%s req.user guard", (_name, handler) => {
+  it("answers 500 Internal server error without a user lookup or cache read when req.user is missing", async () => {
+    const res = await invoke(handler, fakeRequest(TOKEN, undefined));
 
+    expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledTimes(1);
-    expect(res.json).toHaveBeenCalledWith(TOKEN_INVALID);
-    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
     expect(mockedUser.findByToken).not.toHaveBeenCalled();
     expect(mockedNodeCache.checkCache).not.toHaveBeenCalled();
+    expect(mockedSkin.findById).not.toHaveBeenCalled();
+    expect(mockedAbility.findById).not.toHaveBeenCalled();
+    expect(mockedUser.updateById).not.toHaveBeenCalled();
   });
 });
 
@@ -330,17 +361,16 @@ describe("GetAllChampions", () => {
 
 describe("Guess", () => {
   it("answers the guessed champion's properties and similarities on a wrong guess", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedChampion.findById.mockResolvedValue(ahri);
     mockedChampion.findByName.mockResolvedValue(lux);
     mockedRedis.getGuessCount.mockResolvedValue(2);
 
     const res = await invoke(
       championController.Guess,
-      fakeRequest(TOKEN, { guess: "Lux" }),
+      authedRequest({ guess: "Lux" }, user()),
     );
 
-    expect(mockedUser.findByToken).toHaveBeenCalledWith(TOKEN);
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
     expect(mockedChampion.findById).toHaveBeenCalledWith(1);
     expect(mockedRedis.increment).toHaveBeenCalledWith(
       "userId:7:champion:guessCount",
@@ -386,7 +416,6 @@ describe("Guess", () => {
   });
 
   it("moves the user to the one unsolved champion and answers the title on a correct guess", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedChampion.findById.mockResolvedValue(ahri);
     mockedChampion.findByName.mockResolvedValue(ahri);
     mockedRedis.getGuessCount.mockResolvedValue(4);
@@ -395,9 +424,10 @@ describe("Guess", () => {
 
     const res = await invoke(
       championController.Guess,
-      fakeRequest(TOKEN, { guess: "Ahri" }),
+      authedRequest({ guess: "Ahri" }, user()),
     );
 
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
     expect(mockedUser.addSolvedChampion).toHaveBeenCalledWith(USER_ID, 1, 4);
     expect(mockedRedis.delete).toHaveBeenCalledWith(
       "userId:7:champion:guessCount",
@@ -449,7 +479,6 @@ describe("Guess", () => {
   });
 
   it("answers 500 Internal server error and changes no user when the champion pool is empty", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedChampion.findById.mockResolvedValue(ahri);
     mockedChampion.findByName.mockResolvedValue(ahri);
     mockedRedis.getGuessCount.mockResolvedValue(4);
@@ -458,7 +487,7 @@ describe("Guess", () => {
 
     const res = await invoke(
       championController.Guess,
-      fakeRequest(TOKEN, { guess: "Ahri" }),
+      authedRequest({ guess: "Ahri" }, user()),
     );
 
     expect(res.status).toHaveBeenCalledWith(500);
@@ -472,13 +501,12 @@ describe("Guess", () => {
   it.each(comparedFields)(
     "answers 500 Internal server error after counting and recording a wrong guess whose guessed champion has a NULL %s",
     async (field) => {
-      mockedUser.findByToken.mockResolvedValue(user());
       mockedChampion.findById.mockResolvedValue(ahri);
       mockedChampion.findByName.mockResolvedValue({ ...lux, [field]: null });
 
       const res = await invoke(
         championController.Guess,
-        fakeRequest(TOKEN, { guess: "Lux" }),
+        authedRequest({ guess: "Lux" }, user()),
       );
 
       expect(mockedRedis.increment).toHaveBeenCalledTimes(1);
@@ -504,13 +532,12 @@ describe("Guess", () => {
   it.each(comparedFields)(
     "answers 500 Internal server error after counting and recording a wrong guess when the target champion has a NULL %s",
     async (field) => {
-      mockedUser.findByToken.mockResolvedValue(user());
       mockedChampion.findById.mockResolvedValue({ ...ahri, [field]: null });
       mockedChampion.findByName.mockResolvedValue(lux);
 
       const res = await invoke(
         championController.Guess,
-        fakeRequest(TOKEN, { guess: "Lux" }),
+        authedRequest({ guess: "Lux" }, user()),
       );
 
       expect(mockedRedis.increment).toHaveBeenCalledTimes(1);
@@ -532,7 +559,6 @@ describe("Guess", () => {
 
   it("answers 500 Internal server error and solves nothing on a correct guess when the target has a NULL damageType", async () => {
     const ahriWithoutDamageType: champions = { ...ahri, damageType: null };
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedChampion.findById.mockResolvedValue(ahriWithoutDamageType);
     mockedChampion.findByName.mockResolvedValue(ahriWithoutDamageType);
     mockedRedis.getGuessCount.mockResolvedValue(4);
@@ -541,7 +567,7 @@ describe("Guess", () => {
 
     const res = await invoke(
       championController.Guess,
-      fakeRequest(TOKEN, { guess: "Ahri" }),
+      authedRequest({ guess: "Ahri" }, user()),
     );
 
     expect(mockedRedis.increment).toHaveBeenCalledTimes(1);
@@ -565,15 +591,12 @@ describe("Guess", () => {
 
 describe("GuessSplash", () => {
   it("answers 500 Internal server error without counting the guess when the user has no current splash", async () => {
-    mockedUser.findByToken.mockResolvedValue(
-      user({ currentSplashSkinId: null }),
-    );
     mockedSkin.findById.mockRejectedValue(prismaNullIdError());
     mockedChampion.findByName.mockResolvedValue(ahri);
 
     const res = await invoke(
       championController.GuessSplash,
-      fakeRequest(TOKEN, { guess: "Ahri" }),
+      authedRequest({ guess: "Ahri" }, user({ currentSplashSkinId: null })),
     );
 
     expect(res.status).toHaveBeenCalledWith(500);
@@ -584,7 +607,6 @@ describe("GuessSplash", () => {
   });
 
   it("moves the user to a skin of the one unsolved champion on a correct guess", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedSkin.findById.mockResolvedValue(ahriSkin);
     mockedChampion.findByName.mockResolvedValue(ahri);
     mockedRedis.getGuessCount.mockResolvedValue(3);
@@ -594,9 +616,10 @@ describe("GuessSplash", () => {
 
     const res = await invoke(
       championController.GuessSplash,
-      fakeRequest(TOKEN, { guess: "Ahri" }),
+      authedRequest({ guess: "Ahri" }, user()),
     );
 
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
     expect(mockedSkin.findById).toHaveBeenCalledWith(40);
     expect(mockedRedis.increment).toHaveBeenCalledWith(
       "userId:7:splash:guessCount",
@@ -635,7 +658,6 @@ describe("GuessSplash", () => {
   });
 
   it("answers 500 Internal server error without a skin lookup or user change when the champion pool is empty", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedSkin.findById.mockResolvedValue(ahriSkin);
     mockedChampion.findByName.mockResolvedValue(ahri);
     mockedRedis.getGuessCount.mockResolvedValue(3);
@@ -645,7 +667,7 @@ describe("GuessSplash", () => {
 
     const res = await invoke(
       championController.GuessSplash,
-      fakeRequest(TOKEN, { guess: "Ahri" }),
+      authedRequest({ guess: "Ahri" }, user()),
     );
 
     expect(res.status).toHaveBeenCalledWith(500);
@@ -659,16 +681,13 @@ describe("GuessSplash", () => {
 
 describe("GetSplashArt", () => {
   it("answers No current splash art set for this user without a skin lookup when the user has none", async () => {
-    mockedUser.findByToken.mockResolvedValue(
-      user({ currentSplashSkinId: null }),
-    );
 
     const res = await invoke(
       championController.GetSplashArt,
-      fakeRequest(TOKEN, undefined),
+      authedRequest(undefined, user({ currentSplashSkinId: null })),
     );
 
-    expect(mockedUser.findByToken).toHaveBeenCalledWith(TOKEN);
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith({
       status: "error",
@@ -678,7 +697,6 @@ describe("GetSplashArt", () => {
   });
 
   it("answers the cached splash with X-CACHE HIT and its expiry", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedSkin.findById.mockResolvedValue(ahriSkin);
     mockedNodeCache.checkCache.mockReturnValue(true);
     mockedNodeCache.getCache.mockReturnValue("c3BsYXNo");
@@ -686,7 +704,7 @@ describe("GetSplashArt", () => {
 
     const res = await invoke(
       championController.GetSplashArt,
-      fakeRequest(TOKEN, undefined),
+      authedRequest(undefined, user()),
     );
 
     expect(mockedSkin.findById).toHaveBeenCalledWith(40);
@@ -704,7 +722,6 @@ describe("GetSplashArt", () => {
   it("reads the splash from disk and re-caches it when the cache entry has no TTL", async () => {
     const file = Buffer.from("splash-file");
     const readFile = jest.spyOn(fsp, "readFile").mockResolvedValue(file);
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedSkin.findById.mockResolvedValue(ahriSkin);
     mockedNodeCache.checkCache.mockReturnValue(true);
     mockedNodeCache.getCache.mockReturnValue("c3BsYXNo");
@@ -713,7 +730,7 @@ describe("GetSplashArt", () => {
     try {
       const res = await invoke(
         championController.GetSplashArt,
-        fakeRequest(TOKEN, undefined),
+        authedRequest(undefined, user()),
       );
 
       expect(res.set).not.toHaveBeenCalledWith("X-CACHE", "HIT");
@@ -739,13 +756,12 @@ describe("GetSplashArt", () => {
 
 describe("GuessAbility", () => {
   it("answers 500 Internal server error without counting the guess when the user has no current ability", async () => {
-    mockedUser.findByToken.mockResolvedValue(user({ currentAbilityId: null }));
     mockedAbility.findById.mockRejectedValue(prismaNullIdError());
     mockedChampion.findByName.mockResolvedValue(ahri);
 
     const res = await invoke(
       championController.GuessAbility,
-      fakeRequest(TOKEN, { guess: "Ahri" }),
+      authedRequest({ guess: "Ahri" }, user({ currentAbilityId: null })),
     );
 
     expect(res.status).toHaveBeenCalledWith(500);
@@ -756,7 +772,6 @@ describe("GuessAbility", () => {
   });
 
   it("matches the champion case-insensitively and moves the user to the one unsolved ability", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedAbility.findById.mockResolvedValue(ahriQ);
     mockedChampion.findByName.mockResolvedValue(ahri);
     mockedRedis.getGuessCount.mockResolvedValue(5);
@@ -765,9 +780,10 @@ describe("GuessAbility", () => {
 
     const res = await invoke(
       championController.GuessAbility,
-      fakeRequest(TOKEN, { guess: "ahri" }),
+      authedRequest({ guess: "ahri" }, user()),
     );
 
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
     expect(mockedAbility.findById.mock.calls[0]?.[0]).toBe(5);
     expect(mockedRedis.increment).toHaveBeenCalledWith(
       "userId:7:ability:guessCount",
@@ -804,7 +820,6 @@ describe("GuessAbility", () => {
   });
 
   it("answers 500 Internal server error and changes no user when the ability pool is empty", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedAbility.findById.mockResolvedValue(ahriQ);
     mockedChampion.findByName.mockResolvedValue(ahri);
     mockedRedis.getGuessCount.mockResolvedValue(5);
@@ -813,7 +828,7 @@ describe("GuessAbility", () => {
 
     const res = await invoke(
       championController.GuessAbility,
-      fakeRequest(TOKEN, { guess: "Ahri" }),
+      authedRequest({ guess: "Ahri" }, user()),
     );
 
     expect(res.status).toHaveBeenCalledWith(500);
@@ -825,7 +840,6 @@ describe("GuessAbility", () => {
   });
 
   it("answers 500 Internal server error after counting but without recording the guess when the target champion has a NULL name", async () => {
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedAbility.findById.mockResolvedValue({
       ...ahriQ,
       champion: { ...ahri, name: null },
@@ -834,7 +848,7 @@ describe("GuessAbility", () => {
 
     const res = await invoke(
       championController.GuessAbility,
-      fakeRequest(TOKEN, { guess: "Ahri" }),
+      authedRequest({ guess: "Ahri" }, user()),
     );
 
     expect(mockedRedis.increment).toHaveBeenCalledTimes(1);
@@ -852,7 +866,6 @@ describe("GuessAbility", () => {
 
 describe("GetAbilitySprite", () => {
   it("assigns the only ability, starts its round and answers the cached sprite when the user has none", async () => {
-    mockedUser.findByToken.mockResolvedValue(user({ currentAbilityId: null }));
     mockedAbility.findAllIds.mockResolvedValue([5]);
     mockedUser.updateById.mockResolvedValue(user({ currentAbilityId: 5 }));
     mockedAbility.findById.mockResolvedValue(ahriQ);
@@ -862,9 +875,10 @@ describe("GetAbilitySprite", () => {
 
     const res = await invoke(
       championController.GetAbilitySprite,
-      fakeRequest(TOKEN, undefined),
+      authedRequest(undefined, user({ currentAbilityId: null })),
     );
 
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
     expect(mockedUser.updateById).toHaveBeenCalledWith(USER_ID, {
       currentAbilityId: 5,
     });
@@ -888,7 +902,6 @@ describe("GetAbilitySprite", () => {
   it("reads the sprite from disk and re-caches it when the cache entry has no TTL", async () => {
     const file = Buffer.from("sprite-file");
     const readFile = jest.spyOn(fsp, "readFile").mockResolvedValue(file);
-    mockedUser.findByToken.mockResolvedValue(user());
     mockedAbility.findById.mockResolvedValue(ahriQ);
     mockedNodeCache.checkCache.mockReturnValue(true);
     mockedNodeCache.getCache.mockReturnValue("c3BsYXNo");
@@ -897,7 +910,7 @@ describe("GetAbilitySprite", () => {
     try {
       const res = await invoke(
         championController.GetAbilitySprite,
-        fakeRequest(TOKEN, undefined),
+        authedRequest(undefined, user()),
       );
 
       expect(res.set).not.toHaveBeenCalledWith("X-CACHE", "HIT");
@@ -925,12 +938,11 @@ describe("GetAbilitySprite", () => {
   });
 
   it("answers 500 Internal server error and assigns no ability when the ability pool is empty", async () => {
-    mockedUser.findByToken.mockResolvedValue(user({ currentAbilityId: null }));
     mockedAbility.findAllIds.mockResolvedValue([]);
 
     const res = await invoke(
       championController.GetAbilitySprite,
-      fakeRequest(TOKEN, undefined),
+      authedRequest(undefined, user({ currentAbilityId: null })),
     );
 
     expect(res.status).toHaveBeenCalledWith(500);

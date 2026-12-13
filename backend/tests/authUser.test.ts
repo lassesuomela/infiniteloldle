@@ -29,9 +29,20 @@ const authRoutes: AuthRoute[] = [
   { method: "PUT", path: "/api/user/ability" },
   { method: "POST", path: "/api/item", body: { guess: "Doran's Blade" } },
   { method: "POST", path: "/api/oldItem", body: { guess: "Doran's Blade" } },
+  { method: "POST", path: "/api/guess", body: { guess: "Ahri" } },
+  { method: "POST", path: "/api/splash", body: { guess: "Ahri" } },
+  { method: "POST", path: "/api/ability", body: { guess: "Ahri" } },
+  { method: "GET", path: "/api/splash" },
+  { method: "GET", path: "/api/ability" },
 ];
 
-const guessRoutes: string[] = ["/api/item", "/api/oldItem"];
+const guessRoutes: string[] = [
+  "/api/item",
+  "/api/oldItem",
+  "/api/guess",
+  "/api/splash",
+  "/api/ability",
+];
 
 const send = (route: AuthRoute): request.Test => {
   const agent = request(app);
