@@ -1,14 +1,24 @@
 import type { NextFunction, Request, Response } from "express";
 import type { users } from "../generated/prisma";
+import * as userV2 from "../models/v2/user";
 
 export async function authUser(
-  _req: Request,
-  _res: Response,
-  _next: NextFunction,
+  req: Request,
+  res: Response,
+  next: NextFunction,
 ): Promise<void> {
-  throw new Error("not implemented");
+  const user = req.token ? await userV2.findByToken(req.token) : null;
+  if (!user) {
+    res.status(401).json({ status: "error", message: "Token is invalid" });
+    return;
+  }
+  req.user = user;
+  next();
 }
 
-export function getAuthUser(_req: Request): users {
-  throw new Error("not implemented");
+export function getAuthUser(req: Request): users {
+  if (!req.user) {
+    throw new Error("authUser middleware did not run for this route");
+  }
+  return req.user;
 }
