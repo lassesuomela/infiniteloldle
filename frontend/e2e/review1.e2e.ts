@@ -257,6 +257,52 @@ test.describe("browser-followed redirect hops", () => {
   });
 });
 
+test.describe("allowed redirects from an opaque origin", () => {
+  test("a loopback 3xx is returned to the page unchanged and not followed by the proxy", async ({
+    browser,
+  }) => {
+    const hits: string[] = [];
+    const server = createServer((req, res) => {
+      hits.push(req.url ?? "");
+      if (req.url === "/redir") {
+        res.writeHead(302, {
+          Location: "/target",
+          "Access-Control-Allow-Origin": "*",
+        });
+        res.end();
+      } else {
+        res.writeHead(200, {
+          "Content-Type": "text/plain",
+          "Access-Control-Allow-Origin": "*",
+        });
+        res.end("target");
+      }
+    });
+    const port = await listen(server);
+    const context = await browser.newContext();
+    try {
+      const log = await installNetworkGuard(context);
+      const page = await context.newPage();
+      await page.goto("about:blank");
+      const result = await page.evaluate(async (url: string) => {
+        try {
+          const response = await fetch(url, { redirect: "manual" });
+          return { type: response.type, failed: false };
+        } catch {
+          return { type: "error", failed: true };
+        }
+      }, `http://127.0.0.1:${port}/redir`);
+      expect(hits).not.toContain("/target");
+      expect(result).toEqual({ type: "opaqueredirect", failed: false });
+      expect(hits).toEqual(["/redir"]);
+      expect(log.blocked).toEqual([]);
+    } finally {
+      await context.close();
+      await close(server);
+    }
+  });
+});
+
 test.describe("parseUserRow", () => {
   test("throws when currentChampion is NULL", () => {
     expect(() =>
@@ -302,9 +348,14 @@ test.describe("player fixture POST /user failure", () => {
     try {
       const page = await context.newPage();
       const userUrl = `http://127.0.0.1:${port}/user`;
+      let handler: ReturnType<typeof userPostRoute> | undefined;
       const created = new Promise<CreatedUser>((resolve, reject) => {
-        void page.route(userUrl, userPostRoute(resolve, reject));
+        handler = userPostRoute(resolve, reject);
       });
+      if (handler === undefined) {
+        throw new Error("Promise executor did not run");
+      }
+      await page.route(userUrl, handler);
       const rejection = expect(created).rejects.toThrow(
         /did not return a JSON body/,
       );
