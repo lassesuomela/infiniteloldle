@@ -1,10 +1,13 @@
 import { createServer } from "node:http";
-import type { Server } from "node:http";
+import type { RequestListener, Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, test, waitForApi } from "./support/fixtures";
-import { querySql } from "./support/db";
+import { expect, test, userPostRoute, waitForApi } from "./support/fixtures";
+import { parseUserRow, querySql } from "./support/db";
 import { resolveE2EEnv } from "./support/env";
 import { assertNoProductionHits, installNetworkGuard } from "./support/network";
+import type { NetworkLog } from "./support/network";
+import type { Browser, Page } from "@playwright/test";
+import type { CreatedUser } from "./support/fixtures";
 
 const AGENT_DB = { container: "loldle-agent-mysql" };
 
@@ -166,6 +169,156 @@ test.describe("network guard behaviour", () => {
         }
       }, `http://127.0.0.1:${port}/redirect`);
       expect(log.blocked).toContain(target);
+    } finally {
+      await context.close();
+      await close(server);
+    }
+  });
+});
+
+test.describe("browser-followed redirect hops", () => {
+  async function withLoopbackPage(
+    browser: Browser,
+    handler: RequestListener,
+    run: (page: Page, log: NetworkLog, port: number) => Promise<void>,
+  ): Promise<void> {
+    const server = createServer(handler);
+    const port = await listen(server);
+    const context = await browser.newContext();
+    try {
+      const log = await installNetworkGuard(context);
+      const page = await context.newPage();
+      await page.goto(`http://127.0.0.1:${port}/`);
+      await run(page, log, port);
+    } finally {
+      await context.close();
+      await close(server);
+    }
+  }
+
+  test("a redirect from the app's own origin to another host is recorded as blocked", async ({
+    browser,
+  }) => {
+    const target = "http://redirect-target.invalid/x";
+    await withLoopbackPage(
+      browser,
+      (req, res) => {
+        if (req.url === "/off") {
+          res.writeHead(302, {
+            Location: target,
+            "Access-Control-Allow-Origin": "*",
+          });
+        } else {
+          res.writeHead(200, { "Content-Type": "text/html" });
+        }
+        res.end("<html></html>");
+      },
+      async (page, log, port) => {
+        await page.evaluate(async (url: string) => {
+          try {
+            await fetch(url);
+          } catch {
+            return;
+          }
+        }, `http://127.0.0.1:${port}/off`);
+        expect(log.blocked).toContain(target);
+      },
+    );
+  });
+
+  test("a redirect to another path on the same loopback server is followed and not recorded", async ({
+    browser,
+  }) => {
+    await withLoopbackPage(
+      browser,
+      (req, res) => {
+        if (req.url === "/same") {
+          res.writeHead(302, { Location: "/ok" });
+          res.end();
+        } else if (req.url === "/ok") {
+          res.writeHead(200, { "Content-Type": "text/plain" });
+          res.end("ok");
+        } else {
+          res.writeHead(200, { "Content-Type": "text/html" });
+          res.end("<html></html>");
+        }
+      },
+      async (page, log, port) => {
+        const status = await page.evaluate(async (url: string) => {
+          const response = await fetch(url);
+          return response.status;
+        }, `http://127.0.0.1:${port}/same`);
+        expect(status).toBe(200);
+        expect(
+          log.blocked.filter((url) => new URL(url).hostname === "127.0.0.1"),
+        ).toEqual([]);
+      },
+    );
+  });
+});
+
+test.describe("parseUserRow", () => {
+  test("throws when currentChampion is NULL", () => {
+    expect(() =>
+      parseUserRow(["1", "Teemo#1", "NULL", "NULL", "NULL", "NULL", "NULL"]),
+    ).toThrow(/currentChampion is NULL/);
+  });
+
+  test("maps NULL in the nullable columns to null and keeps currentChampion a number", () => {
+    const row = parseUserRow(["7", "Teemo#1", "42", "NULL", "NULL", "NULL", "NULL"]);
+    expect(row).toEqual({
+      id: 7,
+      nickname: "Teemo#1",
+      currentChampion: 42,
+      currentSplashSkinId: null,
+      currentAbilityId: null,
+      currentItemId: null,
+      currentOldItemId: null,
+    });
+  });
+
+  test("maps present values to numbers", () => {
+    const row = parseUserRow(["7", "Teemo#1", "42", "1", "2", "3", "4"]);
+    expect(row.currentSplashSkinId).toBe(1);
+    expect(row.currentAbilityId).toBe(2);
+    expect(row.currentItemId).toBe(3);
+    expect(row.currentOldItemId).toBe(4);
+  });
+});
+
+test.describe("player fixture POST /user failure", () => {
+  test("a non-JSON response rejects created and aborts the page's request", async ({
+    browser,
+  }) => {
+    const server = createServer((_req, res) => {
+      res.writeHead(429, {
+        "Content-Type": "text/html",
+        "Access-Control-Allow-Origin": "*",
+      });
+      res.end("<html>Too many requests</html>");
+    });
+    const port = await listen(server);
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      const userUrl = `http://127.0.0.1:${port}/user`;
+      const created = new Promise<CreatedUser>((resolve, reject) => {
+        void page.route(userUrl, userPostRoute(resolve, reject));
+      });
+      const rejection = expect(created).rejects.toThrow(
+        /did not return a JSON body/,
+      );
+      await page.goto("about:blank");
+      const pageFetchFailed = await page.evaluate(async (url: string) => {
+        try {
+          await fetch(url, { method: "POST" });
+          return false;
+        } catch {
+          return true;
+        }
+      }, userUrl);
+      await rejection;
+      expect(pageFetchFailed).toBe(true);
     } finally {
       await context.close();
       await close(server);

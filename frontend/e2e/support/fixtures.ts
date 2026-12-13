@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { test as base, expect } from "@playwright/test";
-import type { APIResponse, Page } from "@playwright/test";
+import type { APIResponse, Page, Route } from "@playwright/test";
 import { resolveE2EEnv } from "./env";
 import type { E2EEnv } from "./env";
 import { assertNoProductionHits, installNetworkGuard } from "./network";
@@ -15,7 +15,14 @@ type WorkerFixtures = {
   e2eEnv: E2EEnv;
 };
 
-type CreatedUser = { status?: unknown; token?: unknown };
+export type CreatedUser = { status?: unknown; token?: unknown };
+
+export function userPostRoute(
+  _resolve: (body: CreatedUser) => void,
+  _reject: (error: Error) => void,
+): (route: Route) => Promise<void> {
+  throw new Error("not implemented");
+}
 
 const API_READY_TIMEOUT_MS = 60_000;
 const API_POLL_INTERVAL_MS = 1_000;

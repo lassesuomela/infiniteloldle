@@ -66,6 +66,10 @@ function toNullableInt(value: string | undefined): number | null {
   return value === undefined || value === "NULL" ? null : Number(value);
 }
 
+export function parseUserRow(_row: string[]): UserRow {
+  throw new Error("not implemented");
+}
+
 export function findUserByToken(token: string): UserRow | null {
   if (!TOKEN_PATTERN.test(token)) {
     throw new Error("findUserByToken needs a 64-character base64 token");
