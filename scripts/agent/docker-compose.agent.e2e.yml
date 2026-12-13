@@ -1,0 +1,5 @@
+# Used only by `agent-stack.sh e2e`, on top of docker-compose.agent.yml: the browser under test needs to reach the API from the host.
+services:
+  loldle-agent-api:
+    ports:
+      - "127.0.0.1:${E2E_API_PORT:-8082}:8080"

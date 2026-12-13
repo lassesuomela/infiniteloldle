@@ -3,6 +3,7 @@
 # Only ever touches loldle-agent-* containers and the loldle-agent-mysql-data volume.
 #
 #   test                  rebuild the API image, fresh DB from backend/mysql-docker/db.sql, run npm test + typecheck inside it
+#   e2e [playwright args] same fresh stack with the API on 127.0.0.1:${E2E_API_PORT:-8082}, then run Playwright in frontend/
 #   reset [--sql <file>]  drop the DB volume and re-seed from db.sql or <file>
 #   exec-sql <file>       apply a SQL file to the agent DB (prisma db execute)
 #   diff                  print the SQL that takes the agent DB to backend/prisma/schema.prisma (prisma migrate diff)
@@ -13,6 +14,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 COMPOSE_FILE="$ROOT/scripts/agent/docker-compose.agent.yml"
+E2E_COMPOSE_FILE="$ROOT/scripts/agent/docker-compose.agent.e2e.yml"
 # Must match docker-compose.agent.yml.
 PASSWORD="agent-throwaway"
 HOST_URL="mysql://root:${PASSWORD}@127.0.0.1:3307/loldle"
@@ -20,6 +22,10 @@ DEFAULT_SEED="$ROOT/backend/mysql-docker/db.sql"
 
 compose() {
   docker compose -p loldle-agent -f "$COMPOSE_FILE" "$@"
+}
+
+compose_e2e() {
+  docker compose -p loldle-agent -f "$COMPOSE_FILE" -f "$E2E_COMPOSE_FILE" "$@"
 }
 
 abs_path() {
@@ -42,6 +48,22 @@ cmd_test() {
     compose logs --no-color --tail 200 || true
   fi
   echo "agent-stack test: exit=$rc"
+  return $rc
+}
+
+cmd_e2e() {
+  export SEED_SQL="$DEFAULT_SEED"
+  export E2E_API_PORT="${E2E_API_PORT:-8082}"
+  compose_e2e down -v --remove-orphans
+  compose_e2e up --build -d --wait --wait-timeout 300
+  local rc=0
+  echo "== playwright test (frontend) =="
+  (cd "$ROOT/frontend" && E2E_API_URL="http://127.0.0.1:${E2E_API_PORT}/api" npx playwright test "$@") || rc=$?
+  if [[ $rc -ne 0 ]]; then
+    echo "== container logs =="
+    compose_e2e logs --no-color --tail 200 || true
+  fi
+  echo "agent-stack e2e: exit=$rc"
   return $rc
 }
 
@@ -73,6 +95,7 @@ cmd_query() {
 
 case "${1:-}" in
   test) cmd_test ;;
+  e2e) shift; cmd_e2e "$@" ;;
   reset) shift; cmd_reset "$@" ;;
   exec-sql) shift; cmd_exec_sql "$@" ;;
   diff) cmd_diff ;;

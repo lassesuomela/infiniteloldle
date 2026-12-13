@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
+import { resolveE2EEnv } from "./e2e/support/env";
 
-const apiUrl = process.env["E2E_API_URL"] ?? "http://127.0.0.1:8082/api";
-const webPort = Number(process.env["E2E_WEB_PORT"] ?? "5174");
+const { apiUrl, webPort, webUrl } = resolveE2EEnv(process.env);
 
 export default defineConfig({
   testDir: "e2e",
@@ -11,14 +11,14 @@ export default defineConfig({
   fullyParallel: false,
   reporter: "list",
   use: {
-    baseURL: `http://127.0.0.1:${webPort}`,
+    baseURL: webUrl,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `npm run dev -- --host 127.0.0.1 --port ${webPort} --strictPort`,
-    url: `http://127.0.0.1:${webPort}`,
+    url: webUrl,
     reuseExistingServer: false,
     env: { VITE_API_URL: apiUrl },
     timeout: 120_000,
