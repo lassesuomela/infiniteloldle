@@ -215,6 +215,29 @@ const expectLoggedError = (): void => {
   );
 };
 
+const expectDebugAfterRecordGuess = (): void => {
+  expect(mockedTracking.recordGuess).toHaveBeenCalledTimes(1);
+  expect(debugSpy).toHaveBeenCalledTimes(1);
+  const [recordedAt] = mockedTracking.recordGuess.mock.invocationCallOrder;
+  const [loggedAt] = debugSpy.mock.invocationCallOrder;
+  expect(loggedAt).toBeGreaterThan(recordedAt ?? Number.POSITIVE_INFINITY);
+};
+
+const expectRecordGuessFailureLogged = (
+  res: FakeResponse,
+  err: Error,
+): void => {
+  expect(debugSpy).not.toHaveBeenCalled();
+  expect(loggerErrorSpy).toHaveBeenCalledTimes(1);
+  expect(loggerErrorSpy).toHaveBeenCalledWith(
+    expect.objectContaining({ err }),
+    expect.any(String),
+  );
+  expect(res.status).toHaveBeenCalledWith(500);
+  expect(res.json).toHaveBeenCalledTimes(1);
+  expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+};
+
 const guessHandlers: [string, Handler][] = [
   ["Guess", championController.Guess],
   ["GuessSplash", championController.GuessSplash],
@@ -682,6 +705,38 @@ describe("Guess", () => {
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
   });
+
+  it("does not log a guess when recordGuess rejects", async () => {
+    const err = new Error("db");
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedChampion.findById.mockResolvedValue(ahri);
+    mockedChampion.findByName.mockResolvedValue(lux);
+    mockedTracking.recordGuess.mockRejectedValue(err);
+
+    const res = await invoke(
+      championController.Guess,
+      fakeRequest(TOKEN, { guess: "Lux" }),
+    );
+
+    expectRecordGuessFailureLogged(res, err);
+  });
+
+  it("logs the evaluated guess after recordGuess", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedChampion.findById.mockResolvedValue(ahri);
+    mockedChampion.findByName.mockResolvedValue(lux);
+    mockedRedis.getGuessCount.mockResolvedValue(2);
+
+    const res = await invoke(
+      championController.Guess,
+      fakeRequest(TOKEN, { guess: "Lux" }),
+    );
+
+    expectDebugAfterRecordGuess();
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "success", correctGuess: false }),
+    );
+  });
 });
 
 describe("GuessSplash", () => {
@@ -854,6 +909,38 @@ describe("GuessSplash", () => {
     expect(errorSpy).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+  });
+
+  it("does not log a guess when recordGuess rejects", async () => {
+    const err = new Error("db");
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedSkin.findById.mockResolvedValue(ahriSkin);
+    mockedChampion.findByName.mockResolvedValue(lux);
+    mockedTracking.recordGuess.mockRejectedValue(err);
+
+    const res = await invoke(
+      championController.GuessSplash,
+      fakeRequest(TOKEN, { guess: "Lux" }),
+    );
+
+    expectRecordGuessFailureLogged(res, err);
+  });
+
+  it("logs the evaluated guess after recordGuess", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedSkin.findById.mockResolvedValue(ahriSkin);
+    mockedChampion.findByName.mockResolvedValue(lux);
+    mockedRedis.getGuessCount.mockResolvedValue(3);
+
+    const res = await invoke(
+      championController.GuessSplash,
+      fakeRequest(TOKEN, { guess: "Lux" }),
+    );
+
+    expectDebugAfterRecordGuess();
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "success", correctGuess: false }),
+    );
   });
 });
 
@@ -1155,6 +1242,38 @@ describe("GuessAbility", () => {
     expect(errorSpy).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+  });
+
+  it("does not log a guess when recordGuess rejects", async () => {
+    const err = new Error("db");
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedAbility.findById.mockResolvedValue(ahriQ);
+    mockedChampion.findByName.mockResolvedValue(lux);
+    mockedTracking.recordGuess.mockRejectedValue(err);
+
+    const res = await invoke(
+      championController.GuessAbility,
+      fakeRequest(TOKEN, { guess: "Lux" }),
+    );
+
+    expectRecordGuessFailureLogged(res, err);
+  });
+
+  it("logs the evaluated guess after recordGuess", async () => {
+    mockedUser.findByToken.mockResolvedValue(user());
+    mockedAbility.findById.mockResolvedValue(ahriQ);
+    mockedChampion.findByName.mockResolvedValue(lux);
+    mockedRedis.getGuessCount.mockResolvedValue(5);
+
+    const res = await invoke(
+      championController.GuessAbility,
+      fakeRequest(TOKEN, { guess: "Lux" }),
+    );
+
+    expectDebugAfterRecordGuess();
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "success", correctGuess: false }),
+    );
   });
 });
 

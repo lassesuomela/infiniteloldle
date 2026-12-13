@@ -121,6 +121,29 @@ const tokenQueryError = (): QueryError =>
     sql: `SELECT itemId FROM items WHERE users.token = '${TOKEN}'`,
   }) as QueryError;
 
+const expectDebugAfterRecordGuess = (): void => {
+  expect(mockedTracking.recordGuess).toHaveBeenCalledTimes(1);
+  expect(debugSpy).toHaveBeenCalledTimes(1);
+  const [recordedAt] = mockedTracking.recordGuess.mock.invocationCallOrder;
+  const [loggedAt] = debugSpy.mock.invocationCallOrder;
+  expect(loggedAt).toBeGreaterThan(recordedAt ?? Number.POSITIVE_INFINITY);
+};
+
+const expectRecordGuessFailureLogged = (
+  res: FakeResponse,
+  err: Error,
+): void => {
+  expect(debugSpy).not.toHaveBeenCalled();
+  expect(loggerErrorSpy).toHaveBeenCalledTimes(1);
+  expect(loggerErrorSpy).toHaveBeenCalledWith(
+    expect.objectContaining({ err }),
+    expect.any(String),
+  );
+  expect(res.status).toHaveBeenCalledWith(500);
+  expect(res.json).toHaveBeenCalledTimes(1);
+  expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+};
+
 describe("itemController", () => {
   const doransBlade: items = { id: 1, itemId: 1055, name: "Doran's Blade" };
 
@@ -268,6 +291,43 @@ describe("itemController", () => {
     expect(errorSpy).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+  });
+
+  it("GuessItem does not log a guess when recordGuess rejects", async () => {
+    const err = new Error("db");
+    const longSword: items = { id: 2, itemId: 1036, name: "Long Sword" };
+    mockedUser.findByToken.mockResolvedValue(
+      user({ currentItemId: doransBlade.itemId }),
+    );
+    mockedItem.findByItemId.mockResolvedValue(doransBlade);
+    mockedItem.findByName.mockResolvedValue(longSword);
+    mockedTracking.recordGuess.mockRejectedValue(err);
+
+    const res = await invoke(
+      itemController.GuessItem,
+      fakeRequest(TOKEN, { guess: longSword.name }),
+    );
+
+    expectRecordGuessFailureLogged(res, err);
+  });
+
+  it("GuessItem logs the evaluated guess after recordGuess", async () => {
+    const longSword: items = { id: 2, itemId: 1036, name: "Long Sword" };
+    mockedUser.findByToken.mockResolvedValue(
+      user({ currentItemId: doransBlade.itemId }),
+    );
+    mockedItem.findByItemId.mockResolvedValue(doransBlade);
+    mockedItem.findByName.mockResolvedValue(longSword);
+
+    const res = await invoke(
+      itemController.GuessItem,
+      fakeRequest(TOKEN, { guess: longSword.name }),
+    );
+
+    expectDebugAfterRecordGuess();
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "success", correctGuess: false }),
+    );
   });
 
   it("GetItemSprite logs a query failure at error with the caught err", async () => {
@@ -423,6 +483,51 @@ describe("oldItemController", () => {
     expect(errorSpy).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+  });
+
+  it("GuessItem does not log a guess when recordGuess rejects", async () => {
+    const err = new Error("db");
+    const triforce: old_items = {
+      id: 13,
+      name: "Trinity Force",
+      old_item_key: "3078",
+    };
+    mockedUser.findByToken.mockResolvedValue(
+      user({ currentOldItemId: sheen.id }),
+    );
+    mockedOldItem.findById.mockResolvedValue(sheen);
+    mockedOldItem.findByName.mockResolvedValue(triforce);
+    mockedTracking.recordGuess.mockRejectedValue(err);
+
+    const res = await invoke(
+      oldItemController.GuessItem,
+      fakeRequest(TOKEN, { guess: triforce.name }),
+    );
+
+    expectRecordGuessFailureLogged(res, err);
+  });
+
+  it("GuessItem logs the evaluated guess after recordGuess", async () => {
+    const triforce: old_items = {
+      id: 13,
+      name: "Trinity Force",
+      old_item_key: "3078",
+    };
+    mockedUser.findByToken.mockResolvedValue(
+      user({ currentOldItemId: sheen.id }),
+    );
+    mockedOldItem.findById.mockResolvedValue(sheen);
+    mockedOldItem.findByName.mockResolvedValue(triforce);
+
+    const res = await invoke(
+      oldItemController.GuessItem,
+      fakeRequest(TOKEN, { guess: triforce.name }),
+    );
+
+    expectDebugAfterRecordGuess();
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "success", correctGuess: false }),
+    );
   });
 
   it("GetItemSprite logs a query failure at error with the caught err", async () => {
