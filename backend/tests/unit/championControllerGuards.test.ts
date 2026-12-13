@@ -71,9 +71,9 @@ const fakeRequest = (
   path,
 });
 
-const authedRequest = (body: unknown, authUser: users): FakeRequest => ({
+const authedRequest = (body: unknown, reqUser: users): FakeRequest => ({
   ...fakeRequest(TOKEN, body),
-  user: authUser,
+  user: reqUser,
 });
 
 const fakeResponse = (): FakeResponse => {
@@ -424,7 +424,7 @@ describe("Guess", () => {
 
     const res = await invoke(
       championController.Guess,
-      authedRequest({ guess: "Ahri" }, user()),
+      authedRequest({ guess: "Ahri" }, user({ token: TOKEN.toUpperCase() })),
     );
 
     expect(mockedUser.findByToken).not.toHaveBeenCalled();
@@ -444,6 +444,9 @@ describe("Guess", () => {
       targetId: 2,
     });
     expect(mockedNodeCache.deleteCache).toHaveBeenCalledWith(`/user:${TOKEN}`);
+    expect(mockedNodeCache.deleteCache).not.toHaveBeenCalledWith(
+      `/user:${TOKEN.toUpperCase()}`,
+    );
     expect(res.status).not.toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith({
@@ -616,7 +619,7 @@ describe("GuessSplash", () => {
 
     const res = await invoke(
       championController.GuessSplash,
-      authedRequest({ guess: "Ahri" }, user()),
+      authedRequest({ guess: "Ahri" }, user({ token: TOKEN.toUpperCase() })),
     );
 
     expect(mockedUser.findByToken).not.toHaveBeenCalled();
@@ -646,6 +649,9 @@ describe("GuessSplash", () => {
       targetVariantId: 41,
     });
     expect(mockedNodeCache.deleteCache).toHaveBeenCalledWith(`/user:${TOKEN}`);
+    expect(mockedNodeCache.deleteCache).not.toHaveBeenCalledWith(
+      `/user:${TOKEN.toUpperCase()}`,
+    );
     expect(res.status).not.toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith({
@@ -681,7 +687,6 @@ describe("GuessSplash", () => {
 
 describe("GetSplashArt", () => {
   it("answers No current splash art set for this user without a skin lookup when the user has none", async () => {
-
     const res = await invoke(
       championController.GetSplashArt,
       authedRequest(undefined, user({ currentSplashSkinId: null })),
@@ -780,7 +785,7 @@ describe("GuessAbility", () => {
 
     const res = await invoke(
       championController.GuessAbility,
-      authedRequest({ guess: "ahri" }, user()),
+      authedRequest({ guess: "ahri" }, user({ token: TOKEN.toUpperCase() })),
     );
 
     expect(mockedUser.findByToken).not.toHaveBeenCalled();
@@ -807,6 +812,9 @@ describe("GuessAbility", () => {
       targetId: 6,
     });
     expect(mockedNodeCache.deleteCache).toHaveBeenCalledWith(`/user:${TOKEN}`);
+    expect(mockedNodeCache.deleteCache).not.toHaveBeenCalledWith(
+      `/user:${TOKEN.toUpperCase()}`,
+    );
     expect(res.status).not.toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith({
