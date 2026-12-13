@@ -150,6 +150,22 @@ describe("itemController", () => {
     expect(mockedRedis.increment).not.toHaveBeenCalled();
   });
 
+  it("GuessItem answers 500 Internal server error without touching the game state when req.token is missing", async () => {
+    const res = await invoke(
+      itemController.GuessItem,
+      fakeRequest(undefined, { guess: "x" }, user({})),
+    );
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
+    expect(mockedItem.findByItemId).not.toHaveBeenCalled();
+    expect(mockedItem.findByName).not.toHaveBeenCalled();
+    expect(mockedRedis.increment).not.toHaveBeenCalled();
+    expect(mockedTracking.recordGuess).not.toHaveBeenCalled();
+  });
+
   it("GetItemSprite answers Item was not found for that token without a query when req.token is missing", async () => {
     const res = await invoke(
       itemController.GetItemSprite,
@@ -226,6 +242,22 @@ describe("oldItemController", () => {
     expect(mockedRedis.increment).not.toHaveBeenCalled();
   });
 
+  it("GuessItem answers 500 Internal server error without touching the game state when req.token is missing", async () => {
+    const res = await invoke(
+      oldItemController.GuessItem,
+      fakeRequest(undefined, { guess: "x" }, user({})),
+    );
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(INTERNAL_ERROR);
+    expect(mockedUser.findByToken).not.toHaveBeenCalled();
+    expect(mockedOldItem.findById).not.toHaveBeenCalled();
+    expect(mockedOldItem.findByName).not.toHaveBeenCalled();
+    expect(mockedRedis.increment).not.toHaveBeenCalled();
+    expect(mockedTracking.recordGuess).not.toHaveBeenCalled();
+  });
+
   it("GetItemSprite answers Item was not found for that token without a query when req.token is missing", async () => {
     const res = await invoke(
       oldItemController.GetItemSprite,
@@ -249,7 +281,11 @@ describe("oldItemController", () => {
 
     const res = await invoke(
       oldItemController.GuessItem,
-      fakeRequest(TOKEN, { guess: sheen.name }, user({ currentOldItemId: sheen.id })),
+      fakeRequest(
+        TOKEN,
+        { guess: sheen.name },
+        user({ currentOldItemId: sheen.id }),
+      ),
     );
 
     expect(mockedUser.findByToken).not.toHaveBeenCalled();
