@@ -97,6 +97,10 @@ const clearChampionHistory = () => {
   setLocalStorage("championGuessHistory", []);
 };
 
+const trimChampionGuessHistory = (serverGuessCount: number): boolean => {
+  throw new Error("not implemented");
+};
+
 const clearItemHistory = () => {
   setLocalStorage("itemGuessHistory", []);
 };
@@ -147,4 +151,5 @@ export {
   getChampionGuessHistory,
   addToChampionGuessHistory,
   clearChampionHistory,
+  trimChampionGuessHistory,
 };

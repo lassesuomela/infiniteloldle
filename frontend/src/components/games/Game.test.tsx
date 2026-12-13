@@ -224,4 +224,70 @@ describe("Game (champion)", () => {
     expect(history[history.length - 1]?.[0].championKey).toBe("ChampP");
     expect(axios.put).not.toHaveBeenCalled();
   });
+
+  describe("history left stale by the old reroll bug", () => {
+    const storedKeys = () =>
+      getChampionGuessHistory().map((entry) => entry[0].championKey);
+
+    beforeEach(() => {
+      localStorage.setItem(
+        "championGuessHistory",
+        JSON.stringify([[info("ChampP"), cmp]]),
+      );
+    });
+
+    it("the next guess drops entries the server did not count and offers them again", async () => {
+      vi.mocked(axios.post)
+        .mockResolvedValueOnce(guessResponse("ChampA", 1))
+        .mockResolvedValueOnce(guessResponse("ChampP", 2));
+      const user = userEvent.setup();
+      renderGame();
+
+      expect((await screen.findByAltText("ChampP")).isConnected).toBe(true);
+
+      await selectChampion(user, "ChampA");
+      await user.click(screen.getByRole("button", { name: "Guess" }));
+      expect((await screen.findByAltText("ChampA")).isConnected).toBe(true);
+      await flush();
+
+      expect(storedKeys()).toEqual(["ChampA"]);
+      expect(screen.queryByAltText("ChampP")).toBeNull();
+
+      await selectChampion(user, "ChampP");
+      await user.click(screen.getByRole("button", { name: "Guess" }));
+      await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(2));
+
+      expect(vi.mocked(axios.post).mock.calls[1]?.[1]).toEqual({
+        guess: "ChampP",
+      });
+    });
+
+    it("a guess keeps the history when the server count is not lower", async () => {
+      vi.mocked(axios.post).mockResolvedValue(guessResponse("ChampA", 2));
+      const user = userEvent.setup();
+      renderGame();
+
+      await selectChampion(user, "ChampA");
+      await user.click(screen.getByRole("button", { name: "Guess" }));
+      expect((await screen.findByAltText("ChampA")).isConnected).toBe(true);
+      await flush();
+
+      expect(storedKeys()).toEqual(["ChampP", "ChampA"]);
+      expect(screen.getByAltText("ChampP").isConnected).toBe(true);
+    });
+
+    it("a guess keeps the history when the server reports a count of 0", async () => {
+      vi.mocked(axios.post).mockResolvedValue(guessResponse("ChampA", 0));
+      const user = userEvent.setup();
+      renderGame();
+
+      await selectChampion(user, "ChampA");
+      await user.click(screen.getByRole("button", { name: "Guess" }));
+      expect((await screen.findByAltText("ChampA")).isConnected).toBe(true);
+      await flush();
+
+      expect(storedKeys()).toEqual(["ChampP", "ChampA"]);
+      expect(screen.getByAltText("ChampP").isConnected).toBe(true);
+    });
+  });
 });
