@@ -52,6 +52,7 @@ REDIS_HOST=localhost
 REDIS_PORT=6379
 NODE_ENV=dev   # dev disables the WAF; use production in prod
 SENTRY_DSN=   # optional; Sentry is disabled when empty
+LOG_LEVEL=   # optional: trace|debug|info|warn|error|fatal|silent; default debug in dev, silent in test, info otherwise
 ```
 
 Start MySQL and Redis, for example with only those services from the compose file. The MySQL image is seeded from `mysql-docker/db.sql`:
