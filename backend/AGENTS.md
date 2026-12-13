@@ -91,6 +91,8 @@ Don't add more of the left column. When you touch it, migrate it.
 | `console.log` / `console.error` | `logger` from `configs/logger.ts` (see [Logging](#logging)) |
 | Plain JS cron scripts (`cron/scripts/*.js`) | Keep using them; convert to TypeScript when rewriting |
 
+Until zod is installed, check the type of every body field that reaches a legacy model (`typeof x === "string"`), not just that it is truthy. `mysql2` expands an object placeholder into a `col = val` list, so an object `nickname` could set other columns (`userController` rejects non-strings with 400).
+
 Database, migration and data-import legacy is covered in [../docs/agents/database.md](../docs/agents/database.md).
 
 Dependencies:
