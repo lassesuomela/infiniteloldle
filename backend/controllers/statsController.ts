@@ -3,6 +3,7 @@ import type { RowDataPacket } from "mysql2";
 import * as statsModel from "../models/statsModel";
 import * as cache from "../middleware/cache";
 import * as skin from "../models/v2/skin";
+import { logger } from "../configs/logger";
 
 type StatsBody =
   | { status: "error"; error: string }
@@ -20,7 +21,7 @@ const GetAll = (req: Request, res: Response<StatsBody>): Response | void => {
 
   statsModel.getAll(async (err, result): Promise<Response | void> => {
     if (err) {
-      console.log(err);
+      logger.error({ err }, "Error querying statistics");
       return res
         .status(500)
         .json({ status: "error", error: "No statistics data found" });
@@ -91,7 +92,7 @@ const GetAll = (req: Request, res: Response<StatsBody>): Response | void => {
 
       res.json(response);
     } catch (error) {
-      console.error("Error processing statistics data:", error);
+      logger.error({ err: error }, "Error processing statistics data");
       return res.status(500).json({
         status: "error",
         error: "Error processing statistics data",

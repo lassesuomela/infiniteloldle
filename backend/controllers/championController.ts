@@ -13,7 +13,9 @@ import { GetPartialSimilarites } from "../helpers/compare";
 import * as skin from "../models/v2/skin";
 import clueConfig from "../configs/clues";
 import * as gameTracking from "../models/v2/gameTracking";
+import { getAuthUser } from "../middleware/authUser";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
+import { logger } from "../configs/logger";
 
 const requireField = (value: string | null, name: string): string => {
   if (value === null) {
@@ -108,12 +110,9 @@ const Guess = async (
     if (!guess)
       return res.json({ status: "error", message: "Guess is required" });
 
+    const user = getAuthUser(req);
     const token = req.token;
-    if (!token)
-      return res.json({ status: "error", message: "Token is invalid" });
-    const user = await userV2.findByToken(token);
-    if (!user)
-      return res.json({ status: "error", message: "Token is invalid" });
+    if (!token) throw new Error("Request has no token");
 
     const correctChampion = await championV2.findById(user.currentChampion);
     if (!correctChampion)
@@ -142,6 +141,18 @@ const Guess = async (
       guessId: guessChampion.id,
       isCorrect: isCorrectGuess,
     });
+    logger.debug(
+      {
+        game: "champion",
+        userId: user.id,
+        guess,
+        guessId: guessChampion.id,
+        target: correctChampion.name,
+        targetId: correctChampion.id,
+        correct: isCorrectGuess,
+      },
+      "Guess evaluated",
+    );
 
     const champData = {
       guessedChampion: guessChampion.name,
@@ -263,7 +274,7 @@ const Guess = async (
       guessCount: guessCount,
     });
   } catch (error) {
-    console.error("Error in Guess function:", error);
+    logger.error({ err: error }, "Error in Guess");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });
@@ -280,13 +291,10 @@ const GuessSplash = async (
       return res.json({ status: "error", message: "Guess is required" });
     }
 
+    const userObj = getAuthUser(req);
     const token = req.token;
     if (!token) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
+      throw new Error("Request has no token");
     }
 
     // Get the correct champion for the user's current splash
@@ -320,6 +328,20 @@ const GuessSplash = async (
       guessId: guessChampion.id,
       isCorrect: isCorrectGuess,
     });
+    logger.debug(
+      {
+        game: "splash",
+        userId: userObj.id,
+        guess,
+        guessId: guessChampion.id,
+        target: correctSkinData.champion.name,
+        targetId: correctSkinData.champion.id,
+        targetVariantId: correctSkinData.id,
+        skin: correctSkinData.name,
+        correct: isCorrectGuess,
+      },
+      "Guess evaluated",
+    );
 
     if (!isCorrectGuess) {
       // Get current guess count to return to frontend
@@ -376,7 +398,10 @@ const GuessSplash = async (
     const skins = await skin.findByChampionId(newChampionId);
 
     if (skins.length === 0) {
-      console.log("FATAL: No skins found for champion ID", newChampionId);
+      logger.error(
+        { championId: newChampionId },
+        "No skins found for champion",
+      );
       return res.json({
         status: "error",
         message: "No skins found for this champion",
@@ -412,7 +437,7 @@ const GuessSplash = async (
       guessCount: guessCount,
     });
   } catch (error) {
-    console.error("Error in Splash Guess function:", error);
+    logger.error({ err: error }, "Error in Splash Guess");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });
@@ -423,15 +448,8 @@ const GetSplashArt = async (
   req: Request<object, SpriteBody>,
   res: Response<SpriteBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     if (!userObj.currentSplashSkinId) {
       return res.json({
@@ -474,7 +492,7 @@ const GetSplashArt = async (
 
     const file = await fsp.readFile(imagePath);
     if (!file) {
-      console.log(`FATAL: Image is missing for: ${imageName}`);
+      logger.error({ imageName }, "Splash image is missing");
       return res.status(404).json({
         status: "error",
         message: "File not found",
@@ -490,7 +508,7 @@ const GetSplashArt = async (
       result: base64,
     });
   } catch (error) {
-    console.error("Error in GetSplashArt function:", error);
+    logger.error({ err: error }, "Error in GetSplashArt");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });
@@ -507,13 +525,10 @@ const GuessAbility = async (
       return res.json({ status: "error", message: "Guess is required" });
     }
 
+    const userObj = getAuthUser(req);
     const token = req.token;
     if (!token) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
+      throw new Error("Request has no token");
     }
 
     // Get the correct ability
@@ -551,6 +566,20 @@ const GuessAbility = async (
       guessId: guessedChampion.id,
       isCorrect: isCorrectGuess,
     });
+    logger.debug(
+      {
+        game: "ability",
+        userId: userObj.id,
+        guess,
+        guessId: guessedChampion.id,
+        target: correctAbilityName,
+        targetId: correctAbility.id,
+        ability: correctAbility.name,
+        abilityKey: correctAbility.key,
+        correct: isCorrectGuess,
+      },
+      "Guess evaluated",
+    );
 
     if (!isCorrectGuess) {
       // Get current guess count to return to frontend
@@ -622,7 +651,7 @@ const GuessAbility = async (
       guessCount: guessCount,
     });
   } catch (error) {
-    console.error("Error in GuessAbility function:", error);
+    logger.error({ err: error }, "Error in GuessAbility");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });
@@ -633,15 +662,8 @@ const GetAbilitySprite = async (
   req: Request<object, SpriteBody>,
   res: Response<SpriteBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    let userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    let userObj = getAuthUser(req);
 
     if (!userObj.currentAbilityId) {
       // No current ability set for this user
@@ -698,7 +720,7 @@ const GetAbilitySprite = async (
 
     const file = await fsp.readFile(imagePath);
     if (!file) {
-      console.log(`FATAL: Ability sprite missing for: ${imageName}`);
+      logger.error({ imageName }, "Ability sprite is missing");
       return res.status(404).json({
         status: "error",
         message: "File not found",
@@ -714,7 +736,7 @@ const GetAbilitySprite = async (
       result: base64,
     });
   } catch (error) {
-    console.error("Error in GetAbilitySprite function:", error);
+    logger.error({ err: error }, "Error in GetAbilitySprite");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });
@@ -725,15 +747,8 @@ const GetSplashClueForChampionGame = async (
   req: Request<object, ClueBody>,
   res: Response<ClueBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     // Get guess count from Redis
     const guessCountKey = GuessCountKeys.champion(userObj.id);
@@ -838,14 +853,14 @@ const GetSplashClueForChampionGame = async (
         },
       });
     } catch (error) {
-      console.error(`Error processing image ${imageName}:`, error);
+      logger.error({ err: error, imageName }, "Error processing image");
       return res.status(404).json({
         status: "error",
         message: "Splash art not found",
       });
     }
   } catch (error) {
-    console.error("Error in GetChampionClue function:", error);
+    logger.error({ err: error }, "Error in GetChampionClue");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });
@@ -856,15 +871,8 @@ const GetAbilityClueForChampionGame = async (
   req: Request<object, ClueBody>,
   res: Response<ClueBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     // Get guess count from Redis
     const guessCountKey = GuessCountKeys.champion(userObj.id);
@@ -962,14 +970,14 @@ const GetAbilityClueForChampionGame = async (
         },
       });
     } catch (error) {
-      console.error(`Error processing image ${imageName}:`, error);
+      logger.error({ err: error, imageName }, "Error processing image");
       return res.status(404).json({
         status: "error",
         message: "Ability image not found",
       });
     }
   } catch (error) {
-    console.error("Error in GetAbilityClue function:", error);
+    logger.error({ err: error }, "Error in GetAbilityClue");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });
@@ -980,15 +988,8 @@ const GetAbilityClueForSplashGame = async (
   req: Request<object, ClueBody>,
   res: Response<ClueBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     // Get guess count from Redis for splash game
     const guessCountKey = GuessCountKeys.splash(userObj.id);
@@ -1099,14 +1100,14 @@ const GetAbilityClueForSplashGame = async (
         },
       });
     } catch (error) {
-      console.error(`Error processing image ${imageName}:`, error);
+      logger.error({ err: error, imageName }, "Error processing image");
       return res.status(404).json({
         status: "error",
         message: "Ability image not found",
       });
     }
   } catch (error) {
-    console.error("Error in GetSplashGameClue function:", error);
+    logger.error({ err: error }, "Error in GetSplashGameClue");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });
@@ -1117,15 +1118,8 @@ const GetSplashClueForAbilityGame = async (
   req: Request<object, ClueBody>,
   res: Response<ClueBody>,
 ) => {
-  const token = req.token;
-  if (!token) {
-    return res.json({ status: "error", message: "Token is invalid" });
-  }
   try {
-    const userObj = await userV2.findByToken(token);
-    if (!userObj) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
+    const userObj = getAuthUser(req);
 
     // Get guess count from Redis for ability game
     const guessCountKey = GuessCountKeys.ability(userObj.id);
@@ -1241,14 +1235,14 @@ const GetSplashClueForAbilityGame = async (
         },
       });
     } catch (error) {
-      console.error(`Error processing image ${imageName}:`, error);
+      logger.error({ err: error, imageName }, "Error processing image");
       return res.status(404).json({
         status: "error",
         message: "Splash art not found",
       });
     }
   } catch (error) {
-    console.error("Error in GetAbilityGameClue function:", error);
+    logger.error({ err: error }, "Error in GetAbilityGameClue");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });
@@ -1267,7 +1261,7 @@ const GetClueConfig = async (
       },
     });
   } catch (error) {
-    console.error("Error in GetClueConfig function:", error);
+    logger.error({ err: error }, "Error in GetClueConfig");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });

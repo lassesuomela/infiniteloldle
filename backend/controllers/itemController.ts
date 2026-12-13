@@ -6,7 +6,9 @@ import { GuessCountKeys } from "../helpers/redisKeys";
 import * as itemV2 from "../models/v2/item";
 import * as userV2 from "../models/v2/user";
 import * as gameTracking from "../models/v2/gameTracking";
+import { getAuthUser } from "../middleware/authUser";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
+import { logger } from "../configs/logger";
 
 type GuessItemRequestBody = { guess?: string } | undefined;
 type GuessItemBody =
@@ -33,13 +35,10 @@ const GuessItem = async (
       return res.json({ status: "error", message: "Guess is required" });
     }
 
+    const user = getAuthUser(req);
     const token = req.token;
     if (!token) {
-      return res.json({ status: "error", message: "Token is invalid" });
-    }
-    const user = await userV2.findByToken(token);
-    if (!user) {
-      return res.json({ status: "error", message: "Token is invalid" });
+      throw new Error("Request has no token");
     }
     if (user.currentItemId === null) {
       throw new Error("User has no current item");
@@ -70,6 +69,18 @@ const GuessItem = async (
       guessId: guessItemObj.itemId,
       isCorrect: isCorrectGuess,
     });
+    logger.debug(
+      {
+        game: "item",
+        userId: user.id,
+        guess,
+        guessId: guessItemObj.itemId,
+        target: correctItem.name,
+        targetId: correctItem.itemId,
+        correct: isCorrectGuess,
+      },
+      "Guess evaluated",
+    );
 
     const guessCount = await redisCache.getGuessCount(guessCountKey);
 
@@ -135,7 +146,7 @@ const GuessItem = async (
       guessCount: guessCount,
     });
   } catch (error) {
-    console.error("Error in GuessItem:", error);
+    logger.error({ err: error }, "Error in GuessItem");
     return res
       .status(500)
       .json({ status: "error", message: "Internal server error" });
@@ -156,7 +167,7 @@ const GetItemSprite = (
 
   item.getItemByToken(token, (err, result): Response | void => {
     if (err) {
-      console.log(err);
+      logger.error({ err }, "Error fetching item by token");
       return res.json({ status: "error", message: "Error on fetching item" });
     }
 

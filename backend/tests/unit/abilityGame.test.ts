@@ -1,6 +1,7 @@
 // __tests__/abilityRoutes.test.js
 import request from "supertest";
 import express from "express";
+import { authUser } from "../../middleware/authUser";
 
 // Mocks
 jest.mock("../../models/v2/user");
@@ -28,14 +29,24 @@ const {
 
 const app = express();
 app.use(express.json());
-app.post("/ability", (req, res, next) => {
-  req.token = req.headers.authorization;
-  GuessAbility(req, res, next);
-});
-app.get("/ability-sprite", (req, res, next) => {
-  req.token = req.headers.authorization;
-  GetAbilitySprite(req, res, next);
-});
+app.post(
+  "/ability",
+  (req, _res, next) => {
+    req.token = req.headers.authorization;
+    next();
+  },
+  authUser,
+  GuessAbility,
+);
+app.get(
+  "/ability-sprite",
+  (req, _res, next) => {
+    req.token = req.headers.authorization;
+    next();
+  },
+  authUser,
+  GetAbilitySprite,
+);
 
 describe("GuessAbility", () => {
   beforeEach(() => {
@@ -48,6 +59,7 @@ describe("GuessAbility", () => {
   });
 
   it("should return error if guess is missing", async () => {
+    userV2.findByToken.mockResolvedValue({ currentAbilityId: 1 });
     const res = await request(app)
       .post("/ability")
       .set("Authorization", "token123")
@@ -61,6 +73,7 @@ describe("GuessAbility", () => {
       .post("/ability")
       .set("Authorization", "token123")
       .send({ guess: "Ahri" });
+    expect(res.status).toBe(401);
     expect(res.body).toEqual({ status: "error", message: "Token is invalid" });
   });
 
@@ -153,6 +166,7 @@ describe("GetAbilitySprite", () => {
       .get("/ability-sprite")
       .set("Authorization", "token123");
 
+    expect(res.status).toBe(401);
     expect(res.body).toEqual({ status: "error", message: "Token is invalid" });
   });
 
