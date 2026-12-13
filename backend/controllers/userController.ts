@@ -348,7 +348,7 @@ const DeleteUser = (
 };
 
 const ChangeChampionGuess = async (
-  req: Request<Record<string, string>, MessageBody>,
+  req: Request<object, MessageBody>,
   res: Response<MessageBody>,
 ): Promise<Response | void> => {
   try {
@@ -393,7 +393,7 @@ const ChangeChampionGuess = async (
 };
 
 const ChangeSplashGuess = async (
-  req: Request<Record<string, string>, MessageBody>,
+  req: Request<object, MessageBody>,
   res: Response<MessageBody>,
 ): Promise<Response | void> => {
   try {
@@ -455,7 +455,7 @@ const ChangeSplashGuess = async (
 };
 
 const ChangeItemGuess = async (
-  req: Request<Record<string, string>, MessageBody>,
+  req: Request<object, MessageBody>,
   res: Response<MessageBody>,
 ): Promise<Response | void> => {
   try {
@@ -500,7 +500,7 @@ const ChangeItemGuess = async (
 };
 
 const ChangeOldItemGuess = async (
-  req: Request<Record<string, string>, MessageBody>,
+  req: Request<object, MessageBody>,
   res: Response<MessageBody>,
 ): Promise<Response | void> => {
   try {
@@ -547,7 +547,7 @@ const ChangeOldItemGuess = async (
 };
 
 const ChangeAbilityGuess = async (
-  req: Request<Record<string, string>, MessageBody>,
+  req: Request<object, MessageBody>,
   res: Response<MessageBody>,
 ): Promise<Response | void> => {
   try {

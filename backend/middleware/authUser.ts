@@ -16,7 +16,7 @@ export async function authUser(
   next();
 }
 
-export function getAuthUser(req: Request): users {
+export function getAuthUser(req: Pick<Request, "user">): users {
   if (!req.user) {
     throw new Error("authUser middleware did not run for this route");
   }
