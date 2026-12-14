@@ -156,7 +156,10 @@ test.describe("champion game", () => {
     await expect(victory.getByRole("heading", { level: 1, name: "Victory!" })).toBeVisible();
     await expect(victory.getByRole("heading", { level: 2 })).toHaveText(answer);
     await expect(victory.getByText(`It took ${splashClueThreshold + 1} tries`, { exact: true })).toBeVisible();
-    await expect(selectInput(page)).toBeDisabled();
+    // react-select sets visibility: hidden on its input while disabled, which getByRole skips by default.
+    await expect(
+      page.locator("#guess-form").getByRole("combobox", { includeHidden: true }),
+    ).toBeDisabled();
     await expect(page.getByRole("button", { name: "Next", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Guess", exact: true })).toHaveCount(0);
     expect(await storedHistory(page, HISTORY_KEY)).toEqual([]);
