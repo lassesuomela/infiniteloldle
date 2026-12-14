@@ -1,6 +1,6 @@
-import { expect, test } from "./support/fixtures";
-import { clueThresholds, guess, storedHistory, wrongNames } from "./support/play";
-import { currentTargetName } from "./support/targets";
+import { expect, test } from "../support/fixtures";
+import { clueThresholds, guess, storedHistory, wrongNames } from "../support/play";
+import { currentTargetName } from "../support/targets";
 
 const BASE64_WEBP = /^data:image\/webp;base64,.+/;
 

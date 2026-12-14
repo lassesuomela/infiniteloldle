@@ -1,8 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
-import { findUserByToken } from "./support/db";
-import { expect, test } from "./support/fixtures";
-import { clueThresholds, exactText, guess, storedHistory, wrongNames } from "./support/play";
-import { currentTargetName } from "./support/targets";
+import { findUserByToken } from "../support/db";
+import { expect, test } from "../support/fixtures";
+import { clueThresholds, exactText, guess, storedHistory, wrongNames } from "../support/play";
+import { currentTargetName } from "../support/targets";
 
 const HEADING = "Start guessing your champion";
 const HISTORY_KEY = "championGuessHistory";

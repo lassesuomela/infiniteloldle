@@ -1,10 +1,10 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./support/fixtures";
-import { guess, storedHistory, wrongNames } from "./support/play";
-import { currentItemTargetName } from "./support/itemTargets";
-import { currentTargetName } from "./support/targets";
-import { clickInGameReroll, currentAnswer, gameInfo, rerollFromSettings } from "./support/reroll";
-import type { GameInfo, GameMode } from "./support/reroll";
+import { expect, test } from "../support/fixtures";
+import { guess, storedHistory, wrongNames } from "../support/play";
+import { currentItemTargetName } from "../support/itemTargets";
+import { currentTargetName } from "../support/targets";
+import { clickInGameReroll, currentAnswer, gameInfo, rerollFromSettings } from "../support/reroll";
+import type { GameInfo, GameMode } from "../support/reroll";
 
 const MODES: readonly GameMode[] = ["champion", "splash", "ability", "item", "oldItem"];
 const UNKNOWN_TOKEN = `${"A".repeat(62)}==`;

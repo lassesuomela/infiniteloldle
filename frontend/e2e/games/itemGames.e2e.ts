@@ -1,6 +1,6 @@
-import { expect, test } from "./support/fixtures";
-import { guess, storedHistory, wrongNames } from "./support/play";
-import { currentItemTargetName } from "./support/itemTargets";
+import { expect, test } from "../support/fixtures";
+import { guess, storedHistory, wrongNames } from "../support/play";
+import { currentItemTargetName } from "../support/itemTargets";
 
 const BASE64_WEBP = /^data:image\/webp;base64,.+/;
 const ROWS = "#championsImgs img.championData";
