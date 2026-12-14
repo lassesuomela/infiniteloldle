@@ -8,6 +8,9 @@ import type { SettingsCall } from "./support/settings";
 
 const UNKNOWN_TOKEN = `${"A".repeat(62)}==`;
 const LOADEND_ATTRIBUTE = "e2eNicknameLoadend";
+// react-bootstrap puts the id on .modal-dialog. Its .modal parent drops "show" as soon as a close starts,
+// while the fading dialog still counts as visible.
+const OPEN_SETTINGS = ".modal.show > #settingsModal";
 
 function newNickname(): string {
   return `e2e-${randomUUID().slice(0, 8)}`;
@@ -96,7 +99,7 @@ test.describe("settings: nickname", () => {
     const modal = await openSettings(page);
     await modal.locator("form").getByRole("button", { name: "Save", exact: true }).click();
 
-    await expect(modal).toBeVisible();
+    await expect(page.locator(OPEN_SETTINGS)).toHaveCount(1);
     await expect(modal.locator("#nickname")).toHaveValue("");
 
     await changeNicknameInSettings(page, nick);
@@ -135,9 +138,7 @@ test.describe("settings: nickname", () => {
     expect(message).not.toContain(UNKNOWN_TOKEN);
     await expect.poll(handled).toBe(1);
     await expect(page.locator("#settingsModal")).toBeVisible();
-    // react-bootstrap puts the id on .modal-dialog. Its .modal parent drops "show" as soon as a close starts,
-    // while the fading dialog still counts as visible.
-    await expect(page.locator(".modal.show > #settingsModal")).toHaveCount(1);
+    await expect(page.locator(OPEN_SETTINGS)).toHaveCount(1);
     expect(nicknamePuts()).toBe(1);
     expect(userRow(token).nickname).toMatch(/^Teemo#/);
   });
