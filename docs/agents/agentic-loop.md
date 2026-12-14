@@ -111,7 +111,7 @@ These replace hooks. The loop doesn't block edits as they happen; it detects vio
 git log --reverse --format='--- %h %s' --name-only <baseSha>..HEAD
 ```
 
-The Playwright suite lives in `frontend/e2e/*.e2e.ts`, which the `*.test.*` globs below don't match. For red and tamper checks on it, use `'frontend/e2e/*.e2e.ts'` as the pathspec.
+The Playwright suite lives in `frontend/e2e/**/*.e2e.ts` (game-mode specs in `frontend/e2e/games/`), which the `*.test.*` globs below don't match. For red and tamper checks on it, use `':(glob)frontend/e2e/**/*.e2e.ts'` as the pathspec. A plain `frontend/e2e/**/*.e2e.ts` pathspec misses the top-level specs.
 
 **Tamper scan:** any hit in the first command fails the audit. Hits in the others must be justified by the plan.
 
