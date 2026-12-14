@@ -8,8 +8,9 @@
 #   exec-sql <file>       apply a SQL file to the agent DB (prisma db execute)
 #   diff                  print the SQL that takes the agent DB to backend/prisma/schema.prisma (prisma migrate diff)
 #   query "<sql>"         run SQL with the mysql client inside the agent DB container and print the result
-#   placeholders [--root <dir>]  write tiny placeholder .webp files at every image path the agent DB refers to (default root: repo;
-#                         never overwrites; used by the CI e2e job, which has no game images)
+#   placeholders [--root <dir>]
+#                         write tiny placeholder .webp files at every image path the agent DB refers to
+#                         (default root: repo; never overwrites; used by the CI e2e job, which has no game images)
 #   url                   print the host connection URL
 #   down                  stop and remove the stack and its volume
 set -euo pipefail
@@ -103,9 +104,9 @@ PLACEHOLDER_WEBP_B64="UklGRiQAAABXRUJQVlA4IBgAAABQAQCdASoQABAAAUAmJaQABHQAAORAAA
 
 cmd_placeholders() {
   local root="$ROOT"
-  if [[ "${1:-}" == "--root" ]]; then
-    root="${2:?--root needs a directory}"
-  elif [[ -n "${1:-}" ]]; then
+  if [[ $# -eq 2 && "$1" == "--root" ]]; then
+    root="$2"
+  elif [[ $# -ne 0 ]]; then
     echo "usage: agent-stack.sh placeholders [--root <dir>]" >&2
     exit 2
   fi
@@ -136,21 +137,18 @@ cmd_placeholders() {
     if [[ "$dir" == "frontend/public/items" ]]; then
       [[ "$name" =~ ^[0-9]+$ ]] || { echo "agent-stack placeholders: invalid item id: $name" >&2; exit 1; }
     else
-      [[ "$name" =~ ^[A-Za-z0-9_()-]+$ ]] || { echo "agent-stack placeholders: invalid key: $name" >&2; exit 1; }
+      [[ "$name" =~ ^[A-Za-z0-9_()-]+$ && "$name" != "NULL" ]] || { echo "agent-stack placeholders: invalid key: $name" >&2; exit 1; }
     fi
   done <<< "$rows"
 
-  local tmp wrote=0 kept=0
-  tmp="$(mktemp)"
-  trap 'rm -f "$tmp"' RETURN
-  printf '%s' "$PLACEHOLDER_WEBP_B64" | base64 -d > "$tmp"
+  local wrote=0 kept=0
   while IFS=$'\t' read -r dir name; do
     [[ -z "$dir" ]] && continue
     mkdir -p "$root/$dir"
     if [[ -e "$root/$dir/$name.webp" ]]; then
       kept=$((kept + 1))
     else
-      cp "$tmp" "$root/$dir/$name.webp"
+      printf '%s' "$PLACEHOLDER_WEBP_B64" | base64 -d > "$root/$dir/$name.webp"
       wrote=$((wrote + 1))
     fi
   done <<< "$rows"
@@ -168,7 +166,7 @@ case "${1:-}" in
   url) echo "$HOST_URL" ;;
   down) compose down -v --remove-orphans ;;
   *)
-    sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac
