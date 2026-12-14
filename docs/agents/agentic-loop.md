@@ -48,6 +48,7 @@ Work happens on a local branch `agent/<run-id>`. Ask the human before deleting i
 | Backend full suite, like CI | `scripts/agent/agent-stack.sh test` | repo root |
 | Frontend | `npm run typecheck`, `npm test`, `npm run build` | `frontend` |
 | Frontend image, like CI | `docker build -t loldle-frontend:agent frontend` | repo root |
+| Frontend e2e (Playwright) against the agent stack | `scripts/agent/agent-stack.sh e2e` | repo root |
 
 `npx jest tests/unit` exits 1 even when every test passes, because the Redis mock logs after the tests finish. `npm test` adds `--forceExit`, so use that. There is no lint in either package.
 
@@ -58,7 +59,9 @@ Work happens on a local branch `agent/<run-id>`. Ask the human before deleting i
 | Subcommand | Does |
 | ---------- | ---- |
 | `test` | Rebuilds the API image from `backend/Dockerfile`, seeds a fresh DB from `backend/mysql-docker/db.sql`, then runs `npm test` and `npm run typecheck` inside `loldle-agent-api` (like the CI backend job) |
+| `e2e [playwright args]` | Recreates the stack with the API published on `127.0.0.1:${E2E_API_PORT:-8082}` (`scripts/agent/docker-compose.agent.e2e.yml` on top of the base compose file), then runs `npx playwright test` in `frontend/`. Exits with `agent-stack e2e: exit=<n>` |
 | `reset [--sql <file>]` | Drops the DB volume and re-seeds from `db.sql` or `<file>` |
+| `placeholders [--root <dir>]` | Writes tiny placeholder `.webp` files at every image path the DB refers to. Default root is the repo. Fills only missing files. CI uses it because it has no game images |
 | `exec-sql <file>` | Applies a SQL file to the agent DB |
 | `diff` | Prints the SQL that takes the agent DB to `prisma/schema.prisma` |
 | `query "<sql>"` | Runs SQL in the agent DB and prints the result |
@@ -107,6 +110,8 @@ These replace hooks. The loop doesn't block edits as they happen; it detects vio
 ```sh
 git log --reverse --format='--- %h %s' --name-only <baseSha>..HEAD
 ```
+
+The Playwright suite lives in `frontend/e2e/*.e2e.ts`, which the `*.test.*` globs below don't match. For red and tamper checks on it, use `'frontend/e2e/*.e2e.ts'` as the pathspec.
 
 **Tamper scan:** any hit in the first command fails the audit. Hits in the others must be justified by the plan.
 

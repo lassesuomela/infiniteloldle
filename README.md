@@ -18,7 +18,7 @@
 
 Frontend is made with React, TypeScript, Vite, Redux Toolkit and Bootstrap 5 (react-bootstrap). Backend is made with Node.js, Express 5 and TypeScript, using MySQL (through Prisma) and Redis. Nginx serves the frontend build and static images, and acts as a reverse proxy for the backend at `/api`.
 
-Everything is packaged into Docker containers managed by `backend/docker-compose.yml`. GitHub Actions runs the same checks on every PR and on `main`: frontend typecheck and Docker image build, and backend tests and typecheck inside Docker. Pushes to `main` then deploy the tested commit to a VPS.
+Everything is packaged into Docker containers managed by `backend/docker-compose.yml`. GitHub Actions runs the same checks on every PR and on `main`: frontend typecheck and Docker image build, backend tests and typecheck inside Docker, and the Playwright e2e suite against a throwaway stack with placeholder images. Pushes to `main` deploy the tested commit to a VPS only after all three jobs pass.
 
 Champion, skin and ability data and images come from DDragon through the scripts in `backend/cron/scripts`. The Python scripts in `populateDBScripts` are the original, deprecated implementation.
 
@@ -125,7 +125,7 @@ echo "VITE_API_URL=http://localhost:8081/api" > .env.local   # otherwise the pro
 npm run dev   # Vite dev server
 ```
 
-Other scripts: `npm run build` (outputs to `build/`), `npm run preview`, `npm test` (Vitest), `npm run typecheck`.
+Other scripts: `npm run build` (outputs to `build/`), `npm run preview`, `npm test` (Vitest), `npm run typecheck`, `npm run test:e2e` (Playwright; needs the agent stack running, so use `scripts/agent/agent-stack.sh e2e` from the repo root. See [frontend/AGENTS.md](frontend/AGENTS.md#e2e-tests-playwright)).
 
 API config is in `frontend/src/configs/config.ts`.
 
