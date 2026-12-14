@@ -1,16 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
 import { findUserByToken } from "./support/db";
 import { expect, test } from "./support/fixtures";
-import { clueThresholds, guess, storedHistory, wrongNames } from "./support/play";
+import { clueThresholds, exactText, guess, storedHistory, wrongNames } from "./support/play";
 import { currentTargetName } from "./support/targets";
 
 const HEADING = "Start guessing your champion";
 const HISTORY_KEY = "championGuessHistory";
 const BASE64_WEBP = /^data:image\/webp;base64,.+/;
-
-function exactText(text: string): RegExp {
-  return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
-}
 
 function rows(page: Page): Locator {
   return page.locator("#champions .champion-container");

@@ -4,13 +4,20 @@ import { expect, test } from "./support/fixtures";
 import { clueThresholds, guess, storedHistory, wrongNames } from "./support/play";
 import { currentTargetName } from "./support/targets";
 
-type JsonServer = { url: string; close: () => Promise<void> };
+type TestServer = { url: string; close: () => Promise<void> };
+type RawReply = { status: number; contentType: string; body: string };
 
-async function serveJson(bodies: Record<string, unknown>): Promise<JsonServer> {
+const NOT_FOUND: RawReply = {
+  status: 404,
+  contentType: "application/json",
+  body: JSON.stringify({ status: "error", error: "not found" }),
+};
+
+async function serveRaw(replies: Record<string, RawReply>): Promise<TestServer> {
   const server = createServer((req, res) => {
-    const body = bodies[req.url ?? ""];
-    res.writeHead(body === undefined ? 404 : 200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(body ?? { status: "error", error: "not found" }));
+    const reply = replies[req.url ?? ""] ?? NOT_FOUND;
+    res.writeHead(reply.status, { "Content-Type": reply.contentType });
+    res.end(reply.body);
   });
   const { promise: listening, resolve } = Promise.withResolvers<number>();
   server.listen(0, "127.0.0.1", () => {
@@ -26,6 +33,17 @@ async function serveJson(bodies: Record<string, unknown>): Promise<JsonServer> {
       return closed;
     },
   };
+}
+
+function serveJson(bodies: Record<string, unknown>): Promise<TestServer> {
+  return serveRaw(
+    Object.fromEntries(
+      Object.entries(bodies).map(([path, body]) => [
+        path,
+        { status: 200, contentType: "application/json", body: JSON.stringify(body) },
+      ]),
+    ),
+  );
 }
 
 function configBody(championSplash: unknown): unknown {
@@ -218,5 +236,75 @@ test.describe("guess body validation", () => {
 test.describe("currentTargetName", () => {
   test("throws for a well-formed token with no user row", () => {
     expect(() => currentTargetName(`${"A".repeat(62)}==`, "champion")).toThrow(/no user row/);
+  });
+});
+
+test.describe("non-2xx and non-JSON responses", () => {
+  test("wrongNames names the HTTP status and URL of a 404", async ({ request }) => {
+    const api = await serveJson({});
+    try {
+      await expect(wrongNames(request, api.url, "/champions", "nobody", 1)).rejects.toThrow(
+        /GET \/api\/champions returned HTTP 404 \(http:\/\/127\.0\.0\.1:\d+\/api\/champions\)/,
+      );
+    } finally {
+      await api.close();
+    }
+  });
+
+  test("clueThresholds names the HTTP status of a 404", async ({ request }) => {
+    const api = await serveJson({});
+    try {
+      await expect(clueThresholds(request, api.url)).rejects.toThrow(
+        /GET \/api\/config returned HTTP 404 \(http:\/\/127\.0\.0\.1:\d+\/api\/config\)/,
+      );
+    } finally {
+      await api.close();
+    }
+  });
+
+  test("clueThresholds reports a 200 HTML body as an unexpected body", async ({ request }) => {
+    const api = await serveRaw({
+      "/api/config": { status: 200, contentType: "text/html", body: "<html>oops</html>" },
+    });
+    try {
+      await expect(clueThresholds(request, api.url)).rejects.toThrow(
+        /unexpected body: "<html>oops<\/html>"/,
+      );
+    } finally {
+      await api.close();
+    }
+  });
+
+  test("storedHistory reports a non-JSON value as not an array", async ({ player }) => {
+    const { page } = player;
+    await page.evaluate(() => localStorage.setItem("e2eNotJson", "not json"));
+    await expect(storedHistory(page, "e2eNotJson")).rejects.toThrow(/is not an array: not json/);
+  });
+
+  test("guess reports a non-JSON 502 body as an unexpected body", async ({
+    player,
+    request,
+    e2eEnv,
+  }) => {
+    const { page, token } = player;
+    const [name] = await wrongNames(
+      request,
+      e2eEnv.apiUrl,
+      "/champions",
+      currentTargetName(token, "champion"),
+      1,
+    );
+    expect(name).toBeDefined();
+    await page.route(`${e2eEnv.apiUrl}/guess`, async (route) => {
+      if (route.request().method() !== "POST") {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({ status: 502, contentType: "text/plain", body: "Bad Gateway" });
+    });
+
+    await expect(guess(page, String(name), "/guess")).rejects.toThrow(
+      /unexpected body: "Bad Gateway"/,
+    );
   });
 });
