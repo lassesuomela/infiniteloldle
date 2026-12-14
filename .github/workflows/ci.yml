@@ -74,3 +74,42 @@ jobs:
       - name: Show container logs
         if: failure()
         run: docker compose -f backend/docker-compose.test.yml logs --no-color
+
+  # No game images are in git, so placeholder .webp files stand in for the artwork.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+        working-directory: frontend
+
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - run: scripts/agent/agent-stack.sh reset
+
+      - run: scripts/agent/agent-stack.sh placeholders
+
+      - run: scripts/agent/agent-stack.sh e2e
+
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: frontend/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Stop agent stack
+        if: always()
+        run: scripts/agent/agent-stack.sh down

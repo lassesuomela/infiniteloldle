@@ -5,3 +5,5 @@ coverage
 *.pem
 *.key
 Dockerfile
+test-results
+playwright-report

@@ -26,9 +26,21 @@ nginx serves `public/{champions,items,old_items,splash_arts,abilities}`. Use web
 
 - Use `useAppSelector` / `useAppDispatch` from `store/hooks.ts`.
 - Add new settings as an RTK `createSlice` and persist them to localStorage like the existing settings.
-- Tests: Vitest + Testing Library (jsdom). Settings slices and `utils/saveStats` already have tests. Put new ones next to the component as `*.test.tsx`.
+- Tests: Vitest + Testing Library (jsdom). Settings slices and `utils/saveStats` already have tests. Put new ones next to the component as `*.test.tsx`. For the real app against the real API, see E2E below.
 
 The frontend uses `strict: true` with no `any`; the settings store is five `createSlice` slices (`store/*Slice.ts`) with typed `useAppSelector` / `useAppDispatch`. Import `describe/it/expect/vi` from `"vitest"` in tests (no `vitest/globals` types).
+
+## E2E tests (Playwright)
+
+- Files: `frontend/e2e/**/*.e2e.ts` (Chromium only). The game-mode specs (champion, splash, ability, item, reroll) are in `frontend/e2e/games/`, and a new game-mode spec goes there too. The other specs (harness, network, user, placeholders, playHelpers, review1, settingsNickname, settingsDeleteUser) are in `frontend/e2e/`. Shared helpers are in `e2e/support/`. `playwright.config.ts` matches only `*.e2e.ts`, so `npm test` (Vitest) never runs them. `npm run typecheck` also checks `e2e/tsconfig.json`.
+- Run from the repo root: `scripts/agent/agent-stack.sh e2e [playwright args]`. It recreates the throwaway stack (MySQL, Redis, API on `127.0.0.1:8082`), then runs `npx playwright test` in `frontend/`. Recreating the stack each run avoids the API rate limit (429) on repeated runs. Running `npm run test:e2e` by hand needs the stack already up.
+- Prerequisites: `npx playwright install chromium` once (downloads to `~/.cache/ms-playwright`). Local images must exist in `backend/images`, `backend/old_items` and `frontend/public`. A missing image fails the sprite or clue test for the target that was picked at random.
+- Test-only env vars, all optional, not in any `.env.example`: `E2E_API_URL` (must be `127.0.0.1` or `localhost`), `E2E_WEB_PORT` (default `5174`), `E2E_API_PORT` (default `8082`, read by `agent-stack.sh`), `E2E_MYSQL_CONTAINER` (must start with `loldle-agent-`) and `E2E_MYSQL_PASSWORD`.
+- Never runs against production. A network guard aborts requests to any host other than loopback and the CDN allow-list (Bootstrap, Google Fonts). A request to `infiniteloldle.com` fails the test.
+- Each test creates its own user with the `player` fixture. Targets are read from the DB through `e2e/support/db.ts`, which runs only `SELECT` on a container whose name starts with `loldle-agent-`. Tests never assert which target is picked. They read the answer from the DB.
+- Config: one worker, no retries, traces and screenshots kept on failure in `frontend/test-results/`.
+- CI: the `e2e` job in `.github/workflows/ci.yml` runs the same agent stack, with `scripts/agent/agent-stack.sh placeholders` standing in for the game images. The suite checks that images load, not their artwork. A failed run uploads the `playwright-traces` artifact.
+- `scripts/agent/agent-stack.sh placeholders` (no `--root`) writes grey placeholder `.webp` files into the real `backend/images`, `backend/old_items` and `frontend/public`. It only fills in missing files. Those files are gitignored, so delete them to get a "missing image" state back.
 
 ## Legacy → use instead
 

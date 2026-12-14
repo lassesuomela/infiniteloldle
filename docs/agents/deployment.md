@@ -4,11 +4,12 @@
 
 ## GitHub Actions (`.github/workflows/`)
 
-- `ci.yml` is a reusable workflow holding all checks. It has two parallel jobs:
+- `ci.yml` is a reusable workflow holding all checks. It has three parallel jobs:
   - `frontend`: `npm ci`, typecheck, and a build of the production Docker image, which also runs the Vite build.
   - `backend`: writes `backend/.env` from `TEST_*` secrets, starts `docker-compose.test.yml` with `--wait`, runs tests and typecheck inside `loldle-api`, and prints the container logs if anything fails.
-- `backend.yml` (PRs to `main`) calls `ci.yml`.
-- `node.js.yml` (push to `main` touching `backend/` or `frontend/`) calls `ci.yml`, then deploys over SSH. The deploy fast-forwards the server checkout to exactly the tested commit (`git merge --ff-only <sha>`) and runs `backend/restart.sh`. Runs are queued (`concurrency: production-deploy`), so deploys never overlap or go out of order.
+  - `e2e`: no secrets. Runs `scripts/agent/agent-stack.sh reset`, `placeholders` (grey stand-in `.webp` files, since CI has no game images) and `e2e` (Playwright against the agent stack), uploads the `playwright-traces` artifact on failure, and stops the stack with `down`. About 10–15 minutes.
+- `backend.yml` (PRs to `main`) calls `ci.yml`. The PR checks are `ci / frontend`, `ci / backend` and `ci / e2e`.
+- `node.js.yml` (push to `main` touching `backend/` or `frontend/`) calls `ci.yml`, then deploys over SSH. `deploy` has `needs: ci`, so a failing `e2e` job blocks the deploy; re-run the failed job if it was flaky. The deploy fast-forwards the server checkout to exactly the tested commit (`git merge --ff-only <sha>`) and runs `backend/restart.sh`. Runs are queued (`concurrency: production-deploy`), so deploys never overlap or go out of order.
 
 Put new checks in `ci.yml` so PRs and deploys stay in sync. Workflows use `permissions: contents: read`; widen them per job only when a step needs it.
 
