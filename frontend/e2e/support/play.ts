@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, APIResponse, Page } from "@playwright/test";
 import { resolveE2EEnv } from "./env";
 
 export type GuessPath = "/guess" | "/splash" | "/ability" | "/item" | "/oldItem";
@@ -21,8 +21,27 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function exactText(text: string): RegExp {
+export function exactText(text: string): RegExp {
   return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+// A 429 or an HTML error page would otherwise surface as a bare SyntaxError from .json().
+async function successJson(response: APIResponse, label: string): Promise<unknown> {
+  const text = await response.text();
+  if (!response.ok()) {
+    throw new Error(
+      `${label} returned HTTP ${response.status()} (${response.url()}): ${text.slice(0, 200)}`,
+    );
+  }
+  return parseJson(text);
 }
 
 function toGuessResult(body: unknown, path: GuessPath): GuessResult {
@@ -51,7 +70,7 @@ export async function guess(page: Page, name: string, path: GuessPath): Promise<
     (candidate) => candidate.url() === guessUrl && candidate.request().method() === "POST",
   );
   await form.getByRole("button", { name: "Guess", exact: true }).click();
-  return toGuessResult(await (await response).json(), path);
+  return toGuessResult(parseJson(await (await response).text()), path);
 }
 
 function listNames(body: unknown, listPath: ListPath): string[] {
@@ -79,9 +98,8 @@ export async function wrongNames(
 ): Promise<string[]> {
   const response = await request.get(`${apiUrl}${listPath}`);
   const excluded = answer.toLowerCase();
-  const candidates = listNames(await response.json(), listPath).filter(
-    (name) => name.toLowerCase() !== excluded,
-  );
+  const body = await successJson(response, `GET /api${listPath}`);
+  const candidates = listNames(body, listPath).filter((name) => name.toLowerCase() !== excluded);
   if (candidates.length < count) {
     throw new Error(
       `GET /api${listPath} has ${candidates.length} names other than the answer, but ${count} are needed`,
@@ -103,7 +121,7 @@ export async function clueThresholds(
   request: APIRequestContext,
   apiUrl: string,
 ): Promise<ClueThresholds> {
-  const body: unknown = await (await request.get(`${apiUrl}/config`)).json();
+  const body = await successJson(await request.get(`${apiUrl}/config`), "GET /api/config");
   const config = isRecord(body) && body["status"] === "success" ? body["config"] : undefined;
   const clue = isRecord(config) ? config["clue"] : undefined;
   if (!isRecord(clue)) {
@@ -124,7 +142,7 @@ export async function storedHistory(page: Page, key: string): Promise<unknown[]>
   if (raw === null) {
     return [];
   }
-  const parsed: unknown = JSON.parse(raw);
+  const parsed = parseJson(raw);
   if (!Array.isArray(parsed)) {
     throw new Error(`localStorage ${key} is not an array: ${raw}`);
   }
