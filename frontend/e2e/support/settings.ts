@@ -5,10 +5,12 @@ export type SettingsCall = { authorization: string | undefined; requestBody: unk
 
 export async function openSettings(page: Page): Promise<Locator> {
   const modal = page.locator("#settingsModal");
-  if (!(await modal.isVisible())) {
+  // #settingsModal stays visible while the dialog fades out, so ".show" decides whether it is open
+  if ((await page.locator(".modal.show > #settingsModal").count()) === 0) {
+    await modal.waitFor({ state: "hidden" });
     await page.locator('[data-tooltip-content="Settings"]').click();
   }
-  await modal.waitFor({ state: "visible" });
+  await page.locator(".modal.show > #settingsModal").waitFor({ state: "visible" });
   return modal;
 }
 
@@ -18,7 +20,9 @@ export async function changeNicknameInSettings(page: Page, nickname: string): Pr
   const modal = await openSettings(page);
 
   // keyboard input, so the browser applies the input's maxLength; fill would bypass it
-  await modal.locator("#nickname").pressSequentially(nickname);
+  const input = modal.locator("#nickname");
+  await input.clear();
+  await input.pressSequentially(nickname);
 
   const responsePromise = page.waitForResponse(
     (response) => response.url() === url && response.request().method() === "PUT",
@@ -37,7 +41,7 @@ export async function changeNicknameInSettings(page: Page, nickname: string): Pr
       message = "message" in body ? body.message : undefined;
     }
   } catch {
-    status = undefined;
+    // non-JSON body: status stays undefined and the check below rejects
   }
   if (!response.ok() || status !== "success") {
     throw new Error(
