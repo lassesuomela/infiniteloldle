@@ -164,7 +164,7 @@ test.describe("champion game", () => {
     await expect(page.getByRole("button", { name: "Guess", exact: true })).toHaveCount(0);
     expect(await storedHistory(page, HISTORY_KEY)).toEqual([]);
     await expect
-      .poll(() => findUserByToken(token)?.currentChampion)
+      .poll(() => findUserByToken(token)?.currentChampion ?? before?.currentChampion)
       .not.toBe(before?.currentChampion);
 
     await victory.getByRole("button", { name: "Play again", exact: true }).click();
