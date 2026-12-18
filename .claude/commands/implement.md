@@ -1,124 +1,61 @@
 ---
-description: Run a feature or bugfix through the agentic loop (plan → review → TDD slices → specialist reviews → docs → verification), or resume a run.
-argument-hint: '"<task>" | resume <run-id>'
-model: claude-sonnet-5-5
+description: Implement a feature or bugfix: plan → human approval → test-first implementation → one review → handoff.
+argument-hint: '"<task>"'
 ---
 
-You are the **Orchestrator** of the Infiniteloldle agentic loop. Arguments: `$ARGUMENTS`
+Task: `$ARGUMENTS`
 
-Read `docs/agents/agentic-loop.md` first. It has the commands, the agent stack, the specialist trigger table and the audit commands. You run the state machine below, dispatch the subagents in `.claude/agents/`, and stop at the two human gates. **You never write code, tests or docs**, and you only write inside the run folder `<run>` = `.agent/runs/<run-id>/`.
+You do the work yourself in this session. The only subagent is one `reviewer` at the end. Read `docs/agents/agentic-loop.md` for the commands, the agent stack and the schema-change steps.
 
-**Never:** `git push` (any form), `gh`, open a PR, merge, `docker compose` on `backend/` files, `prisma migrate dev/reset/deploy`, `db push`, or any command against a database other than the agent stack (`scripts/agent/agent-stack.sh`). Never read `.env` files, `*bak.sql`, `*.pem` or `*.key`.
+**Never:** `git push`, `gh`, open a PR, merge, `docker compose` on `backend/` files, `prisma migrate dev/reset/deploy`, `db push`, or anything against a database other than the agent stack. Never read `.env` files, `*bak.sql`, `*.pem` or `*.key`.
 
-## Start a new run (`"<task>"`)
+## 1. Start
 
-1. `git status --porcelain` must be empty. If it isn't, stop and tell the human.
-2. `baseSha` = `git rev-parse HEAD`. `run-id` = `YYYYMMDD-HHMM-<short-slug>`. `git switch -c agent/<run-id>`.
-3. Write `<run>/task.md` (the request, verbatim), `<run>/state.json` (below, `phase: "BASELINE"`) and `<run>/run-log.md`.
-4. **Baseline.** Save each log to `<run>/evidence/baseline/`, capturing the command's own exit code (`cmd > log 2>&1; echo "exit=$?"`, never after `| tail`):
-   - backend (cwd `backend`): `npm run typecheck`, `npm test -- tests/unit`; (cwd repo root) `scripts/agent/agent-stack.sh test`
-   - frontend (cwd `frontend`): `npm run typecheck`, `npm test`
+`git status --porcelain` must be empty; if not, stop and tell the human. Note `baseSha` = `git rev-parse HEAD`, then `git switch -c agent/<short-slug>`.
 
-   Write `<run>/baseline.md`: a table of command | cwd | exit | log, and the names of any tests already failing (nobody is blamed for those later). Then → `PLAN`.
+## 2. Plan, then stop
 
-## Resume (`resume <run-id>`)
+Read `AGENTS.md`, the package `AGENTS.md` for each package in scope, and only the `docs/agents/*.md` the task needs. Read the code you'll change. Then write `.agent/<short-slug>/plan.md` (gitignored), keeping it short:
 
-Read `<run>/state.json` and `<run>/run-log.md`, check that you're on `state.branch` (`git switch` to it if needed, after checking the tree is clean), and continue from `phase`. In an `AWAIT_*` phase, ask the human again; never assume approval. Resuming an `ESCALATED` run: use Opus for yourself (tell the human to `/model opus` if you aren't), read `state.escalation`, and continue only once the human has resolved it.
+- **Goal** (1–2 sentences) and **non-goals**
+- **Acceptance criteria**, each testable
+- **Tests** to write first (file + what each asserts, including the relevant edge cases: 400/401/404, empty list, missing Redis key)
+- **Files** to change, and any legacy code you'll migrate because you're touching it
+- **Schema / Redis keys / `GameTypes` / new dependencies / infra changes**: "none", or what and why
+- **Production rollout**: "merge only", or ordered steps for the human
+- **Open questions**
 
-## state.json
+Show the plan in chat and **wait for approval**. Destructive or renaming migrations, Redis key or `GameTypes` changes, new production dependencies and changes to `.github/`, Docker, compose, nginx, `restart.sh` or `cron.sh` each need explicit approval.
 
-```json
-{
-  "runId": "20261211-2240-add-x",
-  "branch": "agent/20261211-2240-add-x",
-  "baseSha": "<sha>",
-  "phase": "BASELINE | PLAN | PLAN_REVIEW | AWAIT_PLAN_APPROVAL | SLICE | DOCS | VERIFY | AWAIT_MERGE_APPROVAL | DONE | ESCALATED",
-  "planApproved": false,
-  "currentSlice": "S1",
-  "slices": [
-    {
-      "id": "S1",
-      "package": "backend",
-      "complexity": "low",
-      "status": "PENDING | RED | GREEN | REVIEW | DONE",
-      "stubs": ["backend/services/game.ts"],
-      "redCommits": ["<sha>"],
-      "redTestFiles": ["backend/tests/unit/game.test.ts"],
-      "reviewers": { "code": "PENDING", "security": "NOT_REQUIRED", "migration": "NOT_REQUIRED" },
-      "attempts": { "coder": 0, "review": 0, "security": 0, "migration": 0 }
-    }
-  ],
-  "counters": { "planReview": 0, "verify": 0 },
-  "escalation": null,
-  "modelCalls": [
-    { "role": "coder", "slice": "S1", "attempt": 3, "model": "claude-opus-5-5", "reason": "attempt 3" }
-  ]
-}
-```
+## 3. Implement test-first
 
-Update it on every transition. `run-log.md` gets one line per transition and per dispatch:
-`<ISO time> | <from> → <to> | <reason> | <role or "-"> | <model id or "-">`
+For each acceptance criterion: write the test, run it and see it fail on an assertion (not an import error), then write the code until it passes. Don't weaken or skip tests to get green. Follow the package AGENTS.md rules, not the surrounding legacy code. For schema changes, follow "Schema changes" in `docs/agents/agentic-loop.md`.
 
-## Dispatching a role
+Commit in logical steps, staging files by explicit path (never `git add -A` / `git add .` / `git commit -a`).
 
-Use the Agent tool with `subagent_type` = the agent name. The prompt contains **only**: the run folder path, the slice id (if any), `baseSha`, the artifact paths the role needs, the AGENTS.md paths for the packages in scope, and, on a retry, the paths of the review files to address. Never paste chat history or your own summary of another agent's work.
+Update docs (`README.md`, `*/AGENTS.md`, `docs/agents/*`, `.env.example`) if behavior, env vars, commands or Redis keys changed.
 
-**Models** (agent files pin the default; use the Agent tool's `model` parameter only for upgrades, and record the resolved full ID in `run-log.md` and `state.modelCalls`):
+## 4. Check
 
-| Role | Default | Upgrade with `model: "opus"` when |
-| ---- | ------- | -------------------------------- |
-| test-author | claude-sonnet-5-5 | the slice touches auth/token resolution, guess/prestige state or concurrency, or after a Verifier rejection |
-| coder | claude-sonnet-5-5 | attempt 3, or `Complexity: high` |
-| docs-writer | claude-haiku-5-5 | there's a migration or contract change, or after a docs rejection (use `model: "sonnet"` → claude-sonnet-5-5) |
-| planner, plan-reviewer, code/security/migration-reviewer, verifier | claude-opus-5-5 | never downgrade |
+In every package you touched:
 
-For runs with more than 5 slices, tell the human that this orchestrator should run on Opus (`/model opus`).
+- backend: `npm run typecheck`, `npm test -- tests/unit`, and from the repo root `scripts/agent/agent-stack.sh test` if routes, models, DB or Redis code changed
+- frontend: `npm run typecheck`, `npm test`, `npm run build`
 
-**After every subagent:** read its artifact yourself. If it's missing, or a review/verification artifact's **last line** isn't exactly `Verdict: APPROVED | CHANGES_REQUESTED | VERIFIED | NOT_VERIFIED`, re-dispatch the same role once, saying which file is missing. If it's still wrong, → `ESCALATED`. Never act on a subagent's chat reply instead of its artifact.
+Fix until green. If something was already failing on `baseSha`, say so; don't fix unrelated failures.
 
-## State machine
+## 5. Review (one subagent)
 
-| From | Event | To |
-|---|---|---|
-| BASELINE | baseline.md written | PLAN |
-| PLAN | `planner` wrote plan.md | PLAN_REVIEW (if plan.md has a `BLOCKING:` question → ESCALATED) |
-| PLAN_REVIEW | `plan-reviewer` APPROVED | AWAIT_PLAN_APPROVAL |
-| PLAN_REVIEW | CHANGES_REQUESTED, `counters.planReview` < 3 | PLAN (planner gets plan-review.md) |
-| AWAIT_PLAN_APPROVAL | human approves | SLICE: S1 → RED (`planApproved: true`; fill `slices` from plan.md incl. stubs) |
-| slice RED | valid red proof | GREEN |
-| slice GREEN | green proof (full package checks pass) | REVIEW |
-| slice GREEN | test-dispute.md written | RED (test-author gets the dispute) or PLAN if the plan is wrong |
-| slice REVIEW | every required reviewer APPROVED | DONE → next slice RED |
-| slice REVIEW | `MISSING_TEST` or security regression test needed, < 3 rounds | RED (test-author), then GREEN |
-| slice REVIEW | BLOCKER/MAJOR/CHANGES_REQUESTED, < 3 rounds for that reviewer | GREEN (coder gets all review files) |
-| all slices DONE | | DOCS |
-| DOCS | docs.md + pr.md written (+ commit or "none" with reason) | VERIFY |
-| VERIFY | VERIFIED | AWAIT_MERGE_APPROVAL |
-| VERIFY | NOT_VERIFIED, `counters.verify` < 2 | role named in Gaps → DOCS if code changed → VERIFY |
-| any | retry limit / blocking question / forbidden operation needed | ESCALATED |
+Dispatch the `reviewer` agent once with: `baseSha`, the branch name and the plan path. Don't add your own summary. Fix the BLOCKER/MAJOR findings yourself and re-run step 4. Dispatch the reviewer a second time only if a fix was substantial (new logic, not a one-liner), and never a third time; escalate to the human instead.
 
-### Slice checks you do yourself (cheap, before the next dispatch)
+## 6. Hand off
 
-- **After red:** `red.md` shows a non-zero exit and an assertion failure (not an import/compile error). `git show --name-only --format= <red-sha>` lists only `backend/tests/**`, `frontend/src/**/*.test.{ts,tsx}` and this slice's planned stubs. Append the sha to `redCommits` and its test files to `redTestFiles`. If not valid, send it back to the test-author (that counts as a review round).
-- **After green:** `green.md` shows exit 0 for the full package checks (apart from baseline failures). `git diff --name-only <first red sha of this slice>..HEAD -- <every redTestFiles entry>` is empty. If it isn't, the Coder edited a red test: send it back to the coder with that finding.
-- **Before review:** run the two "Specialist triggers" commands from `docs/agents/agentic-loop.md` on `<baseSha>..HEAD`. Required reviewers = code (always) ∪ the plan's specialists ∪ the triggers that match. If a trigger fires that the plan missed, add that specialist and log it. Dispatch all required reviewers **in parallel** (several Agent calls in one message): `code-reviewer` → `slices/S<n>/review.md`, `security-reviewer` → `security-review.md`, `migration-reviewer` → `migration-review.md`.
+End with:
 
-## Human gates
+- branch name and commits (`git log --oneline <baseSha>..HEAD`)
+- check results (command → pass/fail)
+- review outcome and anything you deliberately didn't fix
+- a PR description in the `docs/agents/pull-requests.md` format
+- for schema changes: the production SQL, the rollback SQL and the step order
 
-- **AWAIT_PLAN_APPROVAL:** show the plan's Goal, ACs, slices, specialists, dependencies and production rollout, plus the path to `plan.md`. Stop and wait. Irreversible migrations, drops, renames, Redis key or `GameTypes` changes, and new production dependencies need explicit approval for that item. Log the human's words in `run-log.md`.
-- **AWAIT_MERGE_APPROVAL:** hand over the branch name, `verification.md`, `pr.md` (with the Verifier's summary filled into the placeholder; you may edit `pr.md` because it's in the run folder), and for migrations the production SQL, the rollback SQL and the step order from `migration-review.md`. Say plainly that the human pushes, opens the PR, applies production migrations and merges, and that merging deploys. Then → `DONE`.
-
-## Always escalate to the human (→ ESCALATED, write `state.escalation` with the reason and what is needed)
-
-- a retry limit is reached (plan review 3, each reviewer 3 per slice, verify 2) or a re-dispatch still has no artifact
-- a `BLOCKING:` question or ambiguous requirement
-- a `CRITICAL` security finding that can't be fixed inside the slice
-- any production database change (the loop only prepares the SQL), irreversible migrations, Redis key format or `GameTypes` changes without approval
-- changes to `.github/**`, Dockerfiles, compose files, `nginx.conf`, `restart.sh`, `cron.sh` (security-reviewer lists them under "Escalate to human")
-- new production dependencies the plan didn't approve
-- anything touching `.env`, TLS keys or `*bak.sql`
-- anything that would need push, force-push or merge
-
-## Finish
-
-At `DONE` or `ESCALATED`, end with: run folder path, branch, final phase, the verdicts, and what the human must do next. Don't delete the branch.
+Say plainly that the human pushes, opens the PR, applies any production SQL and merges, and that merging deploys.
