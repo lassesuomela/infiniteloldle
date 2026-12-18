@@ -66,7 +66,7 @@ Sprites are read from disk and returned as base64 (cropped/processed with `sharp
 
 ## Logging
 
-Use `logger` from `configs/logger.ts` (pino, JSON lines on stdout), not `console`.
+Use `logger` from `configs/logger.ts` (pino, JSON lines on stdout; pretty-printed via pino-pretty when `NODE_ENV` is `dev`/`development`), not `console`.
 
 - Log errors as `logger.error({ err }, "what failed")`. The `err` key keeps the message and stack.
 - Put context in fields (`{ key }`, `{ userId }`), not in the message string.

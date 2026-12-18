@@ -33,6 +33,4 @@ Read only what your task needs:
 
 ## Agentic loop
 
-`/implement "<task>"` runs a feature or bugfix through fixed agent roles: plan, plan review, test-first slices with code and security/migration review, docs, and independent verification. `/implement resume <run-id>` continues a run. Run artifacts and evidence logs go to `.agent/runs/<run-id>/` (gitignored), and the work is on a local branch `agent/<run-id>`.
-
-It stops at two human gates: plan approval, and merge. The loop never pushes, opens PRs, merges or touches the production database; merging deploys, so a human does those. It uses a throwaway DB stack (`scripts/agent/agent-stack.sh`, port 3307) instead of your local `loldle-mysql`. Details: [docs/agents/agentic-loop.md](docs/agents/agentic-loop.md).
+`/implement "<task>"` plans a feature or bugfix and stops for your approval. It then implements it test-first in the main session, runs the package checks, gets one review from the `reviewer` subagent, and hands over a local branch `agent/<slug>` with a PR description. It never pushes, opens PRs, merges or touches the production database; merging deploys, so a human does those. It uses a throwaway DB stack (`scripts/agent/agent-stack.sh`, port 3307) instead of your local `loldle-mysql`. Details: [docs/agents/agentic-loop.md](docs/agents/agentic-loop.md).

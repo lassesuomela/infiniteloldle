@@ -29,8 +29,12 @@ function parseLogLevel(raw: string | undefined): LogLevel | undefined {
   return LOG_LEVELS.find((level) => level === value);
 }
 
+function isDev(nodeEnv: string | undefined): boolean {
+  return nodeEnv === "dev" || nodeEnv === "development";
+}
+
 function defaultLevel(nodeEnv: string | undefined): LogLevel {
-  if (nodeEnv === "dev" || nodeEnv === "development") return "debug";
+  if (isDev(nodeEnv)) return "debug";
   if (nodeEnv === "test") return "silent";
   return "info";
 }
@@ -59,6 +63,14 @@ export function createLogger(
       censor: "[Redacted]",
     },
   };
+  if (!destination && isDev(env.NODE_ENV)) {
+    options.transport = {
+      target: "pino-pretty",
+      options: { colorize: true, translateTime: "SYS:HH:MM:ss.l" },
+    };
+    delete options.formatters;
+    delete options.timestamp;
+  }
   const instance = destination ? pino(options, destination) : pino(options);
 
   const rawLevel = env.LOG_LEVEL;
