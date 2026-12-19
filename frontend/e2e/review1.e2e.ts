@@ -263,7 +263,9 @@ test.describe("browser-followed redirect hops", () => {
     }
   }
 
-  test("a redirect from the app's own origin to another host is recorded as blocked", async ({
+  // Flaky: in a few percent of runs Chromium reports no redirect hop, only the first request failing with the target's
+  // DNS error, so the guard has nothing to record.
+  test.fixme("a redirect from the app's own origin to another host is recorded as blocked", async ({
     browser,
   }) => {
     const target = "http://redirect-target.invalid/x";
