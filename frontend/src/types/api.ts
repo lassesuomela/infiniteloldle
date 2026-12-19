@@ -1,115 +1,42 @@
-import type { ChampionInfo } from "../components/history";
+import type { z } from "zod";
+import type * as requests from "../schemas/requests";
+import type * as responses from "../schemas/responses";
 
-export type ApiErrorResponse = {
-  status: "error";
-  message: string;
-};
+export type GuessBody = z.infer<typeof requests.guessBody>;
+export type ChangeNicknameBody = z.infer<typeof requests.changeNicknameBody>;
 
-// /champions, /items and /oldItems still send the caught error itself instead of a message.
-export type ApiLegacyErrorResponse = {
-  status: "error";
-  error: unknown;
-};
-
+export type ApiErrorResponse = z.infer<typeof responses.apiError>;
+export type ApiLegacyErrorResponse = z.infer<typeof responses.apiLegacyError>;
 export type ApiSuccess<T> = { status: "success" } & T;
 
-export type ChampionComparison = {
-  sameResource: boolean;
-  sameGender: boolean;
-  sameReleaseYear: "=" | "<" | ">";
-  samePosition: boolean | "partial";
-  sameRangeType: boolean | "partial";
-  sameRegion: boolean | "partial";
-  sameGenre: boolean | "partial";
-  sameDamageType: boolean | "partial";
-};
+export type ChampionInfo = z.infer<typeof responses.championInfo>;
+export type ChampionComparison = z.infer<typeof responses.championComparison>;
+export type ChampionComparisonResult = z.infer<
+  typeof responses.championComparisonResult
+>;
+export type ChampionListItem = z.infer<typeof responses.championListItem>;
 
-export type ChampionListItem = {
-  value: string | null;
-  image: string | null;
-};
+export type ChampionResult = z.infer<typeof responses.championResult>;
+export type ItemResult = z.infer<typeof responses.itemResult>;
+export type OldItemResult = z.infer<typeof responses.oldItemResult>;
 
-export type ChampionsResponse =
-  | ApiSuccess<{ champions: ChampionListItem[] }>
-  | ApiErrorResponse
-  | ApiLegacyErrorResponse;
-
-export type ChampionGuessResponse =
-  | ApiSuccess<{
-      correctGuess: boolean;
-      properties: [ChampionInfo, ChampionComparison];
-      guessCount: number;
-      title?: string | null;
-    }>
-  | ApiErrorResponse;
-
-export type ItemsResponse =
-  ApiSuccess<{ items: { value: string }[] }> | ApiLegacyErrorResponse;
+export type ChampionsResponse = z.infer<typeof responses.champions>;
+export type ChampionGuessResponse = z.infer<typeof responses.championGuess>;
+export type ItemsResponse = z.infer<typeof responses.items>;
 export type OldItemsResponse = ItemsResponse;
-
-export type ItemSpriteResponse =
-  ApiSuccess<{ result: number }> | ApiErrorResponse;
-export type OldItemSpriteResponse =
-  ApiSuccess<{ result: string }> | ApiErrorResponse;
+export type ItemSpriteResponse = z.infer<typeof responses.itemSprite>;
+export type OldItemSpriteResponse = z.infer<typeof responses.imageSprite>;
 export type SplashSpriteResponse = OldItemSpriteResponse;
 export type AbilitySpriteResponse = OldItemSpriteResponse;
+export type ItemGuessResponse = z.infer<typeof responses.itemGuess>;
+export type OldItemGuessResponse = z.infer<typeof responses.oldItemGuess>;
+export type SplashGuessResponse = z.infer<typeof responses.splashGuess>;
+export type AbilityGuessResponse = z.infer<typeof responses.abilityGuess>;
+export type ClueConfigResponse = z.infer<typeof responses.clueConfig>;
+export type ClueResponse = z.infer<typeof responses.clue>;
 
-export type ItemGuessResponse =
-  | ApiSuccess<{
-      correctGuess: boolean;
-      itemId: number;
-      name: string;
-      guessCount: number;
-    }>
-  | ApiErrorResponse;
-
-export type OldItemGuessResponse =
-  | ApiSuccess<{
-      correctGuess: boolean;
-      itemId: string | null;
-      name: string;
-      guessCount: number;
-    }>
-  | ApiErrorResponse;
-
-export type SplashGuessResponse =
-  | ApiSuccess<{
-      correctGuess: boolean;
-      championKey: string | null;
-      name?: string | null;
-      title?: string | null;
-      guessCount: number;
-    }>
-  | ApiErrorResponse;
-
-export type AbilityGuessResponse =
-  | ApiSuccess<{
-      correctGuess: boolean;
-      championKey: string | null;
-      name: string | null;
-      abilityName?: string;
-      guessCount: number;
-    }>
-  | ApiErrorResponse;
-
-export type ClueConfigResponse =
-  | ApiSuccess<{
-      config: {
-        clue: {
-          champion: {
-            abilityClueThreshold: number;
-            splashClueThreshold: number;
-          };
-          ability: { splashClueThreshold: number };
-          splash: { abilityClueThreshold: number };
-        };
-      };
-    }>
-  | ApiErrorResponse;
-
-export type ClueResponse =
-  | ApiSuccess<{
-      clue: { type: "splash_art" | "ability"; data: string } | null;
-      message?: string;
-    }>
-  | ApiErrorResponse;
+export type MessageResponse = z.infer<typeof responses.message>;
+export type CreateUserResponse = z.infer<typeof responses.createUser>;
+export type Player = z.infer<typeof responses.player>;
+export type CheckUserResponse = z.infer<typeof responses.checkUser>;
+export type ScoreboardResponse = z.infer<typeof responses.scoreboard>;

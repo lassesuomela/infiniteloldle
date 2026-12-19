@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import type { RowDataPacket } from "mysql2";
 import type { skins, users } from "../../generated/prisma";
 import * as userController from "../../controllers/userController";
 import * as userModel from "../../models/userModel";
@@ -286,20 +286,6 @@ describe("ChangeCountry, ChangeNickname and DeleteUser", () => {
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith(NO_USER);
     expect(res.status).not.toHaveBeenCalled();
-    expect(mockedUserModel.changeNickname).not.toHaveBeenCalled();
-  });
-
-  it("ChangeNickname still answers Nickname is required first when both nickname and req.token are missing", async () => {
-    const res = await invoke(
-      userController.ChangeNickname,
-      fakeRequest(undefined, undefined),
-    );
-
-    expect(res.json).toHaveBeenCalledTimes(1);
-    expect(res.json).toHaveBeenCalledWith({
-      status: "error",
-      message: "Nickname is required",
-    });
     expect(mockedUserModel.changeNickname).not.toHaveBeenCalled();
   });
 
@@ -676,31 +662,6 @@ describe("Create", () => {
   });
 });
 
-const NON_STRING_NICKNAMES: { label: string; nickname: unknown }[] = [
-  {
-    label: "an object",
-    nickname: { nickname: "x", score: 999999, prestige: 99 },
-  },
-  { label: "an array", nickname: ["Teemo"] },
-  {
-    label: "an array longer than 30",
-    nickname: Array.from({ length: 31 }, () => "x"),
-  },
-  { label: "a number", nickname: 1 },
-  { label: "a boolean", nickname: true },
-  { label: "null", nickname: null },
-];
-
-const nicknameTypeError = {
-  status: "error",
-  message: "Nickname must be a string",
-};
-
-const validationError = {
-  status: "error",
-  message: expect.any(String),
-};
-
 const callCatching = (call: () => unknown): unknown => {
   try {
     call();
@@ -709,69 +670,6 @@ const callCatching = (call: () => unknown): unknown => {
     return error;
   }
 };
-
-describe("ChangeNickname nickname type", () => {
-  it.each(NON_STRING_NICKNAMES)(
-    "answers 400 without a query when the nickname is $label",
-    ({ nickname }) => {
-      const res = fakeResponse();
-
-      const thrown = callCatching(() =>
-        userController.ChangeNickname(
-          fakeRequest(TOKEN, { nickname }) as never,
-          res as never,
-        ),
-      );
-
-      expect(thrown).toBeUndefined();
-      expect(mockedUserModel.changeNickname).not.toHaveBeenCalled();
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledTimes(1);
-      expect(res.json).toHaveBeenCalledWith(validationError);
-    },
-  );
-
-  it("answers 400 Nickname must be a string for a null nickname", () => {
-    const res = fakeResponse();
-
-    const thrown = callCatching(() =>
-      userController.ChangeNickname(
-        fakeRequest(TOKEN, { nickname: null }) as never,
-        res as never,
-      ),
-    );
-
-    expect(thrown).toBeUndefined();
-    expect(mockedUserModel.changeNickname).not.toHaveBeenCalled();
-    expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledTimes(1);
-    expect(res.json).toHaveBeenCalledWith(nicknameTypeError);
-  });
-
-  it("truncates a string nickname longer than 30 characters and updates it", () => {
-    mockedUserModel.changeNickname.mockImplementation((_data, cb) => {
-      cb(null, { affectedRows: 1 } as ResultSetHeader, []);
-      return undefined as never;
-    });
-    const res = fakeResponse();
-
-    userController.ChangeNickname(
-      fakeRequest(TOKEN, { nickname: "N".repeat(40) }) as never,
-      res as never,
-    );
-
-    expect(mockedUserModel.changeNickname).toHaveBeenCalledTimes(1);
-    expect(mockedUserModel.changeNickname).toHaveBeenCalledWith(
-      { nickname: "N".repeat(30), token: TOKEN },
-      expect.any(Function),
-    );
-    expect(res.json).toHaveBeenCalledWith({
-      status: "success",
-      message: "Nickname updated",
-    });
-    expect(res.status).not.toHaveBeenCalled();
-  });
-});
 
 // randomBytes answers synchronously here so that a throw inside its callback
 // reaches the test instead of becoming an uncaughtException that kills Jest.
@@ -811,7 +709,7 @@ const runCreate = async (
   return { res, thrown };
 };
 
-describe("Create nickname type", () => {
+describe("Create default nickname", () => {
   let randomBytesSpy: jest.SpyInstance;
 
   beforeEach(() => {
@@ -823,37 +721,7 @@ describe("Create nickname type", () => {
     randomBytesSpy.mockRestore();
   });
 
-  it.each(NON_STRING_NICKNAMES)(
-    "answers 400 without creating a user when the nickname is $label",
-    async ({ nickname }) => {
-      const { res, thrown } = await runCreate(
-        fakeRequest(undefined, { nickname }),
-      );
-
-      expect(thrown).toBeUndefined();
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledTimes(1);
-      expect(res.json).toHaveBeenCalledWith(validationError);
-      expect(mockedUser.create).not.toHaveBeenCalled();
-    },
-  );
-
-  it("answers 400 Nickname must be a string for a null nickname", async () => {
-    const { res, thrown } = await runCreate(
-      fakeRequest(undefined, { nickname: null }),
-    );
-
-    expect(thrown).toBeUndefined();
-    expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledTimes(1);
-    expect(res.json).toHaveBeenCalledWith(nicknameTypeError);
-    expect(mockedUser.create).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    { label: "has no nickname", body: {} },
-    { label: "is missing", body: undefined },
-  ])(
+  it.each([{ label: "has no nickname", body: {} }])(
     "creates a user with a default Teemo# nickname when the body $label",
     async ({ body }) => {
       const { res, thrown } = await runCreate(fakeRequest(undefined, body));
@@ -869,18 +737,4 @@ describe("Create nickname type", () => {
       expect(mockedUser.create.mock.calls[0]?.[0].nickname).toMatch(/^Teemo#/);
     },
   );
-
-  it("truncates a string nickname longer than 30 characters", async () => {
-    const { res, thrown } = await runCreate(
-      fakeRequest(undefined, { nickname: "N".repeat(40) }),
-    );
-
-    expect(thrown).toBeUndefined();
-    expect(res.json).toHaveBeenCalledWith({
-      status: "success",
-      token: expect.any(String),
-    });
-    expect(mockedUser.create).toHaveBeenCalledTimes(1);
-    expect(mockedUser.create.mock.calls[0]?.[0].nickname).toBe("N".repeat(30));
-  });
 });

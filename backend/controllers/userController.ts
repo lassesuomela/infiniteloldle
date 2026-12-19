@@ -17,45 +17,20 @@ import * as gameTracking from "../models/v2/gameTracking";
 import { getAuthUser } from "../middleware/authUser";
 import { logger } from "../configs/logger";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
+import type { ChangeNicknameBody, CreateUserBody } from "../schemas/nickname";
 
-type NicknameRequestBody = { nickname?: unknown } | undefined;
 type CreateBody = ApiErrorBody | ApiSuccessBody<{ token: string }>;
 type CheckTokenBody =
   ApiErrorBody | ApiSuccessBody<{ message: string; player: unknown }>;
 type MessageBody = ApiErrorBody | ApiSuccessBody<{ message: string }>;
 
-// null is rejected too: JSON can carry it, and mysql2 would otherwise get a non-string.
-const isNicknameInput = (value: unknown): value is string | undefined =>
-  value === undefined || typeof value === "string";
-
-const INVALID_NICKNAME_BODY: ApiErrorBody = {
-  status: "error",
-  message: "Nickname must be a string",
-};
-
-const GetNickname = (nick: string | undefined): string => {
-  let nickname = nick ? nick.trim() : "";
-  if (nick && nick.length > 30) {
-    nickname = nick.substring(0, 30);
-  }
-
-  if (!nick) {
-    const randomStr = Math.random().toString(36).slice(-5).toUpperCase();
-    nickname = `Teemo#${randomStr}`;
-  }
-
-  return nickname;
-};
+const randomNickname = (): string =>
+  `Teemo#${Math.random().toString(36).slice(-5).toUpperCase()}`;
 
 const Create = (
-  req: Request<object, CreateBody, NicknameRequestBody>,
+  req: Request<object, CreateBody, CreateUserBody>,
   res: Response<CreateBody>,
 ): void => {
-  const rawNickname = (req.body ?? {}).nickname;
-  if (!isNicknameInput(rawNickname)) {
-    return void res.status(400).json(INVALID_NICKNAME_BODY);
-  }
-
   crypto.randomBytes(46, (err, tokenBuffer) => {
     if (err) {
       logger.error({ err }, "Error on token creation");
@@ -67,7 +42,7 @@ const Create = (
 
     const token = tokenBuffer.toString("base64");
 
-    const nickname = GetNickname(rawNickname);
+    const nickname = req.body.nickname ?? randomNickname();
 
     const country = req.get("cf-ipcountry");
 
@@ -287,20 +262,9 @@ const ChangeCountry = (
 };
 
 const ChangeNickname = (
-  req: Request<object, MessageBody, NicknameRequestBody>,
+  req: Request<object, MessageBody, ChangeNicknameBody>,
   res: Response<MessageBody>,
 ): void => {
-  const rawNickname = (req.body ?? {}).nickname;
-  if (!isNicknameInput(rawNickname)) {
-    return void res.status(400).json(INVALID_NICKNAME_BODY);
-  }
-
-  let nickname = rawNickname;
-
-  if (!nickname) {
-    return void res.json({ status: "error", message: "Nickname is required" });
-  }
-
   const token = req.token;
   if (!token) {
     return void res.json({
@@ -309,12 +273,8 @@ const ChangeNickname = (
     });
   }
 
-  if (nickname.length > 30) {
-    nickname = nickname.substring(0, 30);
-  }
-
   const data = {
-    nickname: nickname,
+    nickname: req.body.nickname,
     token: token,
   };
 

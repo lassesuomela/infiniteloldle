@@ -7,6 +7,8 @@ import type {
   ItemGuessResponse,
   ItemSpriteResponse,
   ItemsResponse,
+  GuessBody,
+  ItemResult,
 } from "../../types/api";
 import { Reroll } from "../../utils/reroll";
 import {
@@ -28,7 +30,6 @@ import {
 } from "./styles/selectStyles";
 
 type GuessOption = { value: string; label: string };
-type ItemResult = ReturnType<typeof getItemGuessHistory>[number];
 
 export default function ItemGame() {
   const [history] = useState(() => getItemGuessHistory().reverse());
@@ -144,7 +145,7 @@ export default function ItemGame() {
     axios
       .post<ItemGuessResponse>(
         Config.url + "/item",
-        { guess: currentGuess },
+        { guess: currentGuess } satisfies GuessBody,
         {
           headers: { authorization: "Bearer " + localStorage.getItem("token") },
         },

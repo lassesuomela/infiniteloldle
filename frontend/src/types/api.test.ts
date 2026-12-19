@@ -15,6 +15,12 @@ import type {
   ChampionComparison,
   ChampionGuessResponse,
   ChampionsResponse,
+  ScoreboardResponse,
+  MessageResponse,
+  GuessBody,
+  CreateUserResponse,
+  CheckUserResponse,
+  ChangeNicknameBody,
   ClueConfigResponse,
   ClueResponse,
   ItemGuessResponse,
@@ -318,5 +324,24 @@ describe("game API response types", () => {
     expectTypeOf<keyof Failure<ClueResponse>>().toEqualTypeOf<
       "status" | "message"
     >();
+  });
+
+  it("request bodies mirror the backend schemas", () => {
+    expectTypeOf<GuessBody>().toEqualTypeOf<{ guess: string }>();
+    expectTypeOf<ChangeNicknameBody>().toEqualTypeOf<{ nickname: string }>();
+  });
+
+  it("user and scoreboard endpoints", () => {
+    expectTypeOf<Success<MessageResponse>["message"]>().toEqualTypeOf<string>();
+    expectTypeOf<
+      Success<CreateUserResponse>["token"]
+    >().toEqualTypeOf<string>();
+    expectTypeOf<Success<CheckUserResponse>["player"]["score"]>().toBeNumber();
+    expectTypeOf<
+      Success<CheckUserResponse>["player"]["user_rank"]
+    >().toEqualTypeOf<number | "n/a">();
+    expectTypeOf<
+      Success<ScoreboardResponse>["scores"][number]["nickname"]
+    >().toEqualTypeOf<string>();
   });
 });

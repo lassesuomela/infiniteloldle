@@ -16,6 +16,7 @@ import * as gameTracking from "../models/v2/gameTracking";
 import { getAuthUser } from "../middleware/authUser";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
 import { logger } from "../configs/logger";
+import type { GuessBody } from "../schemas/guess";
 
 const requireField = (value: string | null, name: string): string => {
   if (value === null) {
@@ -24,7 +25,6 @@ const requireField = (value: string | null, name: string): string => {
   return value;
 };
 
-type GuessRequestBody = { guess?: string } | undefined;
 type ChampionListBody =
   | ApiErrorBody
   | { status: "error"; error: unknown }
@@ -102,13 +102,11 @@ const GetAllChampions = (
 };
 
 const Guess = async (
-  req: Request<object, ChampionGuessBody, GuessRequestBody>,
+  req: Request<object, ChampionGuessBody, GuessBody>,
   res: Response<ChampionGuessBody>,
 ) => {
   try {
-    const { guess } = req.body ?? {};
-    if (!guess)
-      return res.json({ status: "error", message: "Guess is required" });
+    const { guess } = req.body;
 
     const user = getAuthUser(req);
     const token = req.token;
@@ -282,14 +280,11 @@ const Guess = async (
 };
 
 const GuessSplash = async (
-  req: Request<object, SplashGuessBody, GuessRequestBody>,
+  req: Request<object, SplashGuessBody, GuessBody>,
   res: Response<SplashGuessBody>,
 ) => {
   try {
-    const { guess } = req.body ?? {};
-    if (!guess) {
-      return res.json({ status: "error", message: "Guess is required" });
-    }
+    const { guess } = req.body;
 
     const userObj = getAuthUser(req);
     const token = req.token;
@@ -516,14 +511,11 @@ const GetSplashArt = async (
 };
 
 const GuessAbility = async (
-  req: Request<object, AbilityGuessBody, GuessRequestBody>,
+  req: Request<object, AbilityGuessBody, GuessBody>,
   res: Response<AbilityGuessBody>,
 ) => {
   try {
-    const { guess } = req.body ?? {};
-    if (!guess) {
-      return res.json({ status: "error", message: "Guess is required" });
-    }
+    const { guess } = req.body;
 
     const userObj = getAuthUser(req);
     const token = req.token;

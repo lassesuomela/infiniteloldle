@@ -30,7 +30,8 @@
     "p-limit": "3.0.0",
     "pino": "^10.4.0",
     "sharp": "^0.34.3",
-    "ua-parser-js": "^2.0.9"
+    "ua-parser-js": "^2.0.9",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",

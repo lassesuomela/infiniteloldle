@@ -4,17 +4,14 @@ import ReactCountryFlag from "react-country-flag";
 import { Tooltip } from "react-tooltip";
 
 import Config from "../configs/config";
+import type {
+  CheckUserResponse,
+  MessageResponse,
+  Player,
+  ScoreboardResponse,
+} from "../types/api";
 import { getCountryName } from "../utils/resolveCountryCode";
 import { saveScore } from "../utils/saveStats";
-
-type Player = {
-  user_rank?: number;
-  nickname: string;
-  prestige: number;
-  score: number;
-  country: string | null;
-  timestamp: string;
-};
 
 export default function ScoreBoardData() {
   const [players, setPlayers] = useState<Player[]>([]);
@@ -24,13 +21,14 @@ export default function ScoreBoardData() {
 
   useEffect(() => {
     axios
-      .get(Config.url + "/scoreboard")
+      .get<ScoreboardResponse>(Config.url + "/scoreboard")
       .then((response) => {
-        const data = response.data.scores;
+        setPlayers(response.data.scores);
 
-        setPlayerCount(response.data.player_count);
-        setRegisteredCount(response.data.registered_count);
-        setPlayers(data);
+        if (response.data.status === "success") {
+          setPlayerCount(response.data.player_count);
+          setRegisteredCount(response.data.registered_count);
+        }
       })
       .catch((error) => {
         console.log(error);
@@ -41,7 +39,7 @@ export default function ScoreBoardData() {
     }
 
     axios
-      .get(Config.url + "/user", {
+      .get<CheckUserResponse>(Config.url + "/user", {
         headers: { authorization: "Bearer " + localStorage.getItem("token") },
       })
       .then((response) => {
@@ -55,7 +53,7 @@ export default function ScoreBoardData() {
             // do put request to server to update country code
 
             axios
-              .put(
+              .put<MessageResponse>(
                 Config.url + "/user/country",
                 {},
                 {

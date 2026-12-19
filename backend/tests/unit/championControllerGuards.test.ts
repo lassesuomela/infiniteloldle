@@ -265,17 +265,6 @@ describe.each(guessHandlers)("%s req.user guard", (_name, handler) => {
     expect(mockedRedis.increment).not.toHaveBeenCalled();
   });
 
-  it("still answers Guess is required first when both guess and req.user are missing", async () => {
-    const res = await invoke(handler, fakeRequest(TOKEN, undefined));
-
-    expect(res.json).toHaveBeenCalledTimes(1);
-    expect(res.json).toHaveBeenCalledWith({
-      status: "error",
-      message: "Guess is required",
-    });
-    expect(mockedUser.findByToken).not.toHaveBeenCalled();
-  });
-
   it("answers 500 Internal server error without touching the game state when req.token is missing", async () => {
     const res = await invoke(handler, {
       ...authedRequest({ guess: "Ahri" }, user()),

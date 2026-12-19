@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import Config from "../../../configs/config";
+import type { ClueConfigResponse, ClueResponse } from "../../../types/api";
 
 type GameType = "champion" | "skin" | "ability" | "splash";
 
@@ -13,9 +14,9 @@ type ClueEndpoint = {
 
 type ClueThresholds = Record<string, Record<string, number>>;
 
-type ClueData = {
-  data: string;
-};
+type ClueData = NonNullable<
+  Extract<ClueResponse, { status: "success" }>["clue"]
+>;
 
 type ClueBoxProps = {
   guessCount: number;
@@ -37,7 +38,7 @@ export default function ClueBox({
 
   const FetchClueConfig = () => {
     axios
-      .get(Config.url + "/config")
+      .get<ClueConfigResponse>(Config.url + "/config")
       .then((response) => {
         if (response.data.status === "success") {
           setClueThresholds(response.data.config.clue);
@@ -68,15 +69,13 @@ export default function ClueBox({
     }
 
     axios
-      .get(Config.url + endpoint, {
+      .get<ClueResponse>(Config.url + endpoint, {
         headers: { authorization: "Bearer " + localStorage.getItem("token") },
       })
       .then((response) => {
         if (response.data.status === "success" && response.data.clue) {
-          setClueData((prev) => ({
-            ...prev,
-            [clueType]: response.data.clue,
-          }));
+          const clue = response.data.clue;
+          setClueData((prev) => ({ ...prev, [clueType]: clue }));
           setActiveClue(clueType);
         }
       })

@@ -17,6 +17,8 @@ Adding or changing a game mode? See [../docs/agents/game-modes.md](../docs/agent
 - Build the base URL from `Config.url` (`src/configs/config.ts`). It reads `VITE_API_URL` and falls back to **production**. For local development, set `VITE_API_URL=http://localhost:8081/api` in `.env.local`.
 - Authenticated calls send `Authorization: Bearer <token>`, where the token is in `localStorage` under `token`.
 - Backend responses look like `{ status: "success" | "error", ... }`. Check `status` as well as the HTTP code.
+- API types are `z.infer` types of the zod schemas in `src/schemas/`, exported from `src/types/api.ts`. Change the schema, not the type. The frontend imports the schemas with `import type` only, so nothing is validated at runtime and zod stays out of the bundle. `requests.ts` mirrors `backend/schemas/`.
+- Invalid request bodies get 400, which axios reports in `.catch`.
 
 ## Static assets
 

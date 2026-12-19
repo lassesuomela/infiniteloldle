@@ -1,8 +1,10 @@
 import express from "express";
 import * as userController from "../controllers/userController";
+import { validateBody } from "../middleware/validateBody";
+import { createUserBodySchema } from "../schemas/nickname";
 
 const router = express.Router();
 
-router.post("/user", userController.Create);
+router.post("/user", validateBody(createUserBodySchema), userController.Create);
 
 export default router;
