@@ -15,6 +15,13 @@ Unit tests only (no DB needed): `npm test -- tests/unit`. Plain `npx jest tests/
 
 Still unwired and resolving the user themselves (legacy): `CheckToken`, `ChangeNickname`, `ChangeCountry`, `DeleteUser` and `GetItemSprite` in `itemController.ts` and `oldItemController.ts`. They use raw SQL in `models/userModel.ts`, and `GET /api/user` must keep its response for the frontend.
 
+## API docs
+
+With `NODE_ENV` `dev` or `development`, Swagger UI is served at `/api-docs` and the OpenAPI document at `/api-docs/openapi.json`. Any other value serves neither.
+
+- Every route needs an entry in `openapi/endpoints.ts`; `tests/unit/openapiDocument.test.ts` fails without one, or if its `auth` doesn't match the middleware the route is behind.
+- Request bodies are generated from the zod schemas in `schemas/`. Response shapes are in `openapi/responses.ts`. They only describe the API, and `tests/openapiContract.test.ts` checks them against the real one, so update them when a handler's response changes.
+
 ## Layers
 
 **Today** the controllers are fat: `championController.ts` is about 1,100 lines and `userController.ts` about 500. They mix HTTP handling, validation, game rules, Redis and DB access, and the guess and prestige flow is copied for every game mode.
