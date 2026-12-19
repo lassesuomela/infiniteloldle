@@ -56,15 +56,25 @@ describe("changeNicknameBodySchema", () => {
     );
   });
 
-  it("cuts a nickname to 30 characters without trimming it", () => {
-    expect(
-      changeNicknameBodySchema.parse({ nickname: " " + "N".repeat(40) }),
-    ).toEqual({ nickname: " " + "N".repeat(29) });
+  it.each([
+    ["  Teemo  ", "Teemo"],
+    ["  " + "N".repeat(40), "N".repeat(30)],
+    ["N".repeat(29) + " Teemo", "N".repeat(29)],
+  ])("turns %j into %j", (nickname, expected) => {
+    expect(changeNicknameBodySchema.parse({ nickname })).toEqual({
+      nickname: expected,
+    });
+  });
+
+  it("requires a nickname that is more than whitespace", () => {
+    expect(firstMessage(changeNicknameBodySchema, { nickname: " \t\n " })).toBe(
+      "Nickname is required",
+    );
   });
 });
 
 describe("createUserBodySchema", () => {
-  it.each([{}, { nickname: "" }])(
+  it.each([{}, { nickname: "" }, { nickname: "   " }])(
     "leaves the nickname unset for %j",
     (body) => {
       expect(createUserBodySchema.parse(body).nickname).toBeUndefined();
@@ -79,8 +89,8 @@ describe("createUserBodySchema", () => {
 
   it.each([
     ["  Teemo  ", "Teemo"],
-    ["   ", ""],
-    [" " + "N".repeat(40), " " + "N".repeat(29)],
+    ["  " + "N".repeat(40), "N".repeat(30)],
+    ["N".repeat(29) + " Teemo", "N".repeat(29)],
   ])("turns %j into %j", (nickname, expected) => {
     expect(createUserBodySchema.parse({ nickname })).toEqual({
       nickname: expected,

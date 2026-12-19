@@ -52,6 +52,15 @@ const postUser = (body?: object) => {
   return body ? req.send(body) : req;
 };
 
+const NON_STRING_NICKNAMES: [string, unknown][] = [
+  ["an object", { nickname: "x", score: 999999, prestige: 99 }],
+  ["an array", ["Teemo"]],
+  ["an array longer than 30", Array.from({ length: 31 }, () => "x")],
+  ["a number", 1],
+  ["a boolean", true],
+  ["null", null],
+];
+
 const putNickname = (body?: object) => {
   const req = request(app).put("/api/user/nickname").set("Authorization", AUTH);
   return body ? req.send(body) : req;
@@ -102,11 +111,17 @@ describe("PUT /api/user/nickname", () => {
     });
   });
 
-  it.each([
+  it.each<[string, object | undefined, string]>([
     ["no body", undefined, "Nickname is required"],
     ["an empty nickname", { nickname: "" }, "Nickname is required"],
-    ["an object", { nickname: { score: 999 } }, "Nickname must be a string"],
-    ["null", { nickname: null }, "Nickname must be a string"],
+    ["only spaces", { nickname: "   " }, "Nickname is required"],
+    ...NON_STRING_NICKNAMES.map(
+      ([label, nickname]): [string, object, string] => [
+        label,
+        { nickname },
+        "Nickname must be a string",
+      ],
+    ),
   ])("answers 400 without a query for %s", async (_label, body, message) => {
     const res = await putNickname(body);
 
@@ -115,15 +130,15 @@ describe("PUT /api/user/nickname", () => {
     expect(mockedUserModel.changeNickname).not.toHaveBeenCalled();
   });
 
-  it("stores a long nickname cut to 30 characters", async () => {
-    const res = await putNickname({ nickname: "N".repeat(40) });
+  it("stores a long nickname trimmed and cut to 30 characters", async () => {
+    const res = await putNickname({ nickname: "  " + "N".repeat(40) });
 
     expect(res.body).toEqual({
       status: "success",
       message: "Nickname updated",
     });
     expect(mockedUserModel.changeNickname).toHaveBeenCalledWith(
-      expect.objectContaining({ nickname: "N".repeat(30) }),
+      { nickname: "N".repeat(30), token: "token-abcdefghij" },
       expect.any(Function),
     );
   });
@@ -145,25 +160,26 @@ describe("POST /api/user", () => {
   const createdNickname = (): unknown =>
     mockedUser.create.mock.calls[0]?.[0].nickname;
 
-  it.each([
-    ["an object", { nickname: { score: 999 } }],
-    ["null", { nickname: null }],
-  ])("answers 400 without a query for %s", async (_label, body) => {
-    const res = await postUser(body);
+  it.each(NON_STRING_NICKNAMES)(
+    "answers 400 without a query for %s",
+    async (_label, nickname) => {
+      const res = await postUser({ nickname });
 
-    expect(res.status).toBe(400);
-    expect(res.body).toEqual({
-      status: "error",
-      message: "Nickname must be a string",
-    });
-    expect(mockedChampionModel.getAllIds).not.toHaveBeenCalled();
-    expect(mockedUser.create).not.toHaveBeenCalled();
-  });
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({
+        status: "error",
+        message: "Nickname must be a string",
+      });
+      expect(mockedChampionModel.getAllIds).not.toHaveBeenCalled();
+      expect(mockedUser.create).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ["no body", undefined],
     ["an empty body", {}],
     ["an empty nickname", { nickname: "" }],
+    ["a nickname of only spaces", { nickname: "   " }],
   ])("gives a default nickname for %s", async (_label, body) => {
     const res = await postUser(body);
 
@@ -171,8 +187,8 @@ describe("POST /api/user", () => {
     expect(createdNickname()).toMatch(/^Teemo#/);
   });
 
-  it("cuts a long nickname to 30 characters", async () => {
-    await postUser({ nickname: "N".repeat(40) });
+  it("trims and cuts a long nickname to 30 characters", async () => {
+    await postUser({ nickname: "  " + "N".repeat(40) });
 
     expect(createdNickname()).toBe("N".repeat(30));
   });

@@ -4,18 +4,16 @@ const MAX_LENGTH = 30;
 const NOT_A_STRING = "Nickname must be a string";
 const NOT_AN_OBJECT = "Request body must be a JSON object";
 
+// The second trim covers a cut that ends on a space.
+const tidy = (nickname: string): string =>
+  nickname.trim().substring(0, MAX_LENGTH).trimEnd();
+
 export const createUserBodySchema = z.object(
   {
     nickname: z
       .string(NOT_A_STRING)
       .optional()
-      .transform((nickname) => {
-        if (!nickname) return undefined;
-        // Over-long names are cut but not trimmed, as before validation moved here.
-        return nickname.length > MAX_LENGTH
-          ? nickname.substring(0, MAX_LENGTH)
-          : nickname.trim();
-      }),
+      .transform((nickname) => tidy(nickname ?? "") || undefined),
   },
   NOT_AN_OBJECT,
 );
@@ -27,8 +25,8 @@ export const changeNicknameBodySchema = z.object(
         error: (issue) =>
           issue.input === undefined ? "Nickname is required" : NOT_A_STRING,
       })
-      .min(1, "Nickname is required")
-      .transform((nickname) => nickname.substring(0, MAX_LENGTH)),
+      .transform(tidy)
+      .refine((nickname) => nickname.length > 0, "Nickname is required"),
   },
   NOT_AN_OBJECT,
 );
