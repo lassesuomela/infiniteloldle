@@ -5,12 +5,23 @@ React 19 + Vite + TypeScript, react-bootstrap, Redux Toolkit store. **Existing c
 ## Layout
 
 - `src/views/`: route-level pages (routes are in `src/App.tsx`)
-- `src/components/games/`: one component per game mode. Shared pieces are in `games/components/`, react-select styles in `games/styles/`
+- `src/components/games/`: one component per game mode, mostly configuration. Shared pieces are in `games/components/` (see [Guessing games](#guessing-games)), react-select styles in `games/styles/`
 - `src/components/history.ts`: per-game guess history in localStorage
 - `src/store/`: settings state (colorblind, blur, monochrome, rotate, hide resource) and typed hooks in `hooks.ts`
 - `src/utils/`: user creation, stats saving, reroll, the API client and its 429 interceptor, localStorage helpers
 
 Adding or changing a game mode? See [../docs/agents/game-modes.md](../docs/agents/game-modes.md).
+
+## Guessing games
+
+Build a game from `components/games/components/` instead of copying another game:
+
+- `ImageGuessGame`: a whole "guess from a picture" game from one config (see `SplashArtGame.tsx`).
+- `useGuessGame`: the round itself (options, guesses, history, stats, win, Next, Reroll), for a game with its own layout (see `Game.tsx`).
+- `useGuessImage`, `GuessImage`, `GuessForm`, `ResultTile`, `Victory`, `ClueBox`: the parts.
+- `loaders.ts` and `selectPresets.tsx`: API calls and dropdown settings for champion and item games.
+
+Define a game's config at module level: the hooks refetch when its functions change identity.
 
 ## API
 
@@ -53,4 +64,5 @@ Don't add more of the left column. When you touch it, migrate it.
 | Legacy | Use instead |
 | ------ | ----------- |
 | `useEffect(..., []) // eslint-disable-line react-hooks/exhaustive-deps` | Correct dependencies, or move the logic out of the effect |
-| Game components of about 300 lines each, duplicating fetch, history and guess logic | Shared hooks and components in `components/games/components/` |
+| Fetch, history or guess logic inside a game component | `useGuessGame` / `ImageGuessGame` in `components/games/components/` |
+| Changing element styles with `document.getElementById` | Derive the style from state while rendering, as `GuessImage` does |
