@@ -180,6 +180,16 @@ small {
   background-color: var(--darkBtn-bg-color);
 }
 
+/* Bootstrap 5.0 styles :focus, which would leave a link looking pressed after a mouse click. */
+a.darkBtn:focus:not(:focus-visible) {
+  box-shadow: none;
+}
+
+a.darkBtn:focus:not(:focus-visible, :hover) {
+  background-color: var(--darkBtn-bg-color);
+  border-color: var(--darkBtn-bg-color);
+}
+
 .scoreboard {
   color: var(--title-color);
   background-color: var(--primary-color);
