@@ -18,6 +18,7 @@ import gameRoutes from "./routes/gameRoutes";
 import guessRoutes from "./routes/guessRoutes";
 import scoreboardRoutes from "./routes/scoreboardRoutes";
 import statsRoutes from "./routes/statsRoutes";
+import docsRouter from "./openapi/docsRouter";
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -62,6 +63,11 @@ app.use("/api", createUserRoutes);
 app.use("/api", scoreboardRoutes);
 app.use("/api", gameRoutes);
 app.use("/api", statsRoutes);
+
+// Opt-in, so a production server with an unset or unexpected NODE_ENV never exposes the docs.
+if (["dev", "development"].includes(process.env["NODE_ENV"] ?? "")) {
+  app.use("/api-docs", docsRouter);
+}
 
 app.use(token);
 app.use(requestTracker.trackDAU);

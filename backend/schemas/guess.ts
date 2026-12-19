@@ -8,7 +8,8 @@ const guess = z
         : "Guess must be a string",
   })
   .min(1, "Guess is required")
-  .max(100, "Guess is too long");
+  .max(100, "Guess is too long")
+  .meta({ description: "Exact name of a champion or item" });
 
 export const guessBodySchema = z.object(
   { guess },

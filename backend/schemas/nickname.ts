@@ -12,6 +12,7 @@ export const createUserBodySchema = z.object(
   {
     nickname: z
       .string(NOT_A_STRING)
+      .meta({ description: "Trimmed and cut to 30 characters" })
       .optional()
       .transform((nickname) => tidy(nickname ?? "") || undefined),
   },
@@ -25,6 +26,7 @@ export const changeNicknameBodySchema = z.object(
         error: (issue) =>
           issue.input === undefined ? "Nickname is required" : NOT_A_STRING,
       })
+      .meta({ description: "Trimmed and cut to 30 characters" })
       .transform(tidy)
       .refine((nickname) => nickname.length > 0, "Nickname is required"),
   },
