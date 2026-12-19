@@ -1,6 +1,8 @@
 import request from "supertest";
 import app from "../../app";
 import { logger } from "../../configs/logger";
+import { errorHandler } from "../../middleware/errorHandler";
+import { GameError, NotFoundError } from "../../services/errors";
 
 jest.mock("@sentry/node", () => ({
   init: jest.fn(),
@@ -10,7 +12,7 @@ jest.mock("@sentry/node", () => ({
 }));
 
 jest.mock("../../controllers/statsController", () => ({
-  GetAll: async (): Promise<void> => {
+  getStatistics: async (): Promise<void> => {
     throw new Error("boom");
   },
 }));
@@ -51,5 +53,34 @@ describe("app error handler", () => {
       status: "error",
       message: "Internal server error",
     });
+  });
+});
+
+describe("errorHandler", () => {
+  const handle = (err: Error) => {
+    const res = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+    const error = jest
+      .spyOn(logger, "error")
+      .mockImplementation(() => undefined);
+    errorHandler(err, {} as never, res as never, jest.fn());
+    return { res, error };
+  };
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    [new GameError("No item with that name"), 200],
+    [new NotFoundError("File not found"), 404],
+  ])("answers %s with its status without logging", (err, status) => {
+    const { res, error } = handle(err);
+
+    expect(res.status).toHaveBeenCalledWith(status);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "error",
+      message: err.message,
+    });
+    expect(error).not.toHaveBeenCalled();
   });
 });

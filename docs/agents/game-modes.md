@@ -10,9 +10,9 @@ Current modes: `champion`, `splash`, `ability`, `item`, `oldItem`. Each one is w
 | Data access | `models/v2/<mode>.ts`, plus the solved-ID helpers in `models/v2/user.ts` |
 | Guess and sprite endpoints (`POST`/`GET /api/<mode>`), clue endpoints | `routes/guessRoutes.ts` |
 | Public list endpoint (e.g. `GET /api/items`) | `routes/gameRoutes.ts` |
-| Reroll endpoint (`PUT /api/user/<mode>`) | `routes/userRoutes.ts` → `userController.Change*Guess` |
-| Initial target when a user is created | `controllers/userController.ts` (user creation) |
-| Guess, prestige and clue logic | Today: `controllers/*Controller.ts`. Target: the shared game service |
+| Reroll endpoint (`PUT /api/user/<mode>`) | `routes/userRoutes.ts` → `controllers/rerollController.ts` |
+| Initial target when a user is created | `services/players/createPlayer.ts` |
+| Guess, prestige and clue logic | A `GameMode` in `services/modes/` and its `Progress` in `services/modes/progress.ts`; clues in `services/clues/` |
 | Guess-count Redis key | `helpers/redisKeys.ts` |
 | Game type for round and guess tracking | `GameTypes` in `models/v2/gameTracking.ts` |
 | Images on disk | `images/…` or `old_items/` (see the Images section in `backend/AGENTS.md`) |

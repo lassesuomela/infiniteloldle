@@ -1,593 +1,64 @@
 import type { Request, Response } from "express";
-import * as user from "../models/userModel";
-import * as champion from "../models/championModel";
-import * as item from "../models/itemModel";
-import * as oldItem from "../models/oldItemModel";
-import crypto from "crypto";
-import * as cache from "../middleware/cache";
-import redisCache from "../cache/cache";
-import { GuessCountKeys } from "../helpers/redisKeys";
-import * as userV2 from "../models/v2/user";
-import * as championV2 from "../models/v2/champion";
-import * as itemV2 from "../models/v2/item";
-import * as oldItemV2 from "../models/v2/oldItem";
-import * as skin from "../models/v2/skin";
-import * as ability from "../models/v2/ability";
-import * as gameTracking from "../models/v2/gameTracking";
-import { getAuthUser } from "../middleware/authUser";
-import { logger } from "../configs/logger";
-import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
 import type { ChangeNicknameBody, CreateUserBody } from "../schemas/nickname";
+import {
+  changeCountry,
+  changeNickname,
+  deleteAccount,
+} from "../services/players/account";
+import { createPlayer } from "../services/players/createPlayer";
+import { getProfile } from "../services/players/profile";
+import { getToken } from "../middleware/token";
+import type { ApiErrorBody, ApiSuccessBody, MessageBody } from "../types/api";
+import { setCacheHeaders } from "./cacheHeaders";
 
-type CreateBody = ApiErrorBody | ApiSuccessBody<{ token: string }>;
-type CheckTokenBody =
-  ApiErrorBody | ApiSuccessBody<{ message: string; player: unknown }>;
-type MessageBody = ApiErrorBody | ApiSuccessBody<{ message: string }>;
+type CreateBody = ApiSuccessBody<{ token: string }>;
+type Player = NonNullable<Awaited<ReturnType<typeof getProfile>>["value"]>;
+type UserBody =
+  ApiErrorBody | ApiSuccessBody<{ message: string; player: Player }>;
 
-const randomNickname = (): string =>
-  `Teemo#${Math.random().toString(36).slice(-5).toUpperCase()}`;
-
-const Create = (
+// Only createUser is public. The others answer 200 or 500 for an unknown token
+// instead of authUser's 401, which the frontend relies on.
+export const createUser = async (
   req: Request<object, CreateBody, CreateUserBody>,
   res: Response<CreateBody>,
-): void => {
-  crypto.randomBytes(46, (err, tokenBuffer) => {
-    if (err) {
-      logger.error({ err }, "Error on token creation");
-      return void res.json({
-        status: "error",
-        message: "Error on token creation",
-      });
-    }
+) => {
+  const token = await createPlayer(req.body.nickname, req.get("cf-ipcountry"));
+  res.json({ status: "success", token });
+};
 
-    const token = tokenBuffer.toString("base64");
-
-    const nickname = req.body.nickname ?? randomNickname();
-
-    const country = req.get("cf-ipcountry");
-
-    champion.getAllIds((championErr, data) => {
-      if (championErr) {
-        logger.error({ err: championErr }, "Error on fetching champion ids");
-        return void res.json({
-          status: "error",
-          message: "Error on fetching champion ids",
-        });
-      }
-
-      const random = Math.floor(Math.random() * data.length);
-
-      const currentChampion = data[random];
-
-      const randomSplash = Math.floor(Math.random() * data.length);
-
-      const currentSplashChampion = data[randomSplash];
-
-      if (!currentChampion || !currentSplashChampion) {
-        return void res.status(500).json({
-          status: "error",
-          message: "Error on creating user",
-        });
-      }
-
-      item.getAllIds(async (itemErr, itemData) => {
-        if (itemErr) {
-          logger.error({ err: itemErr }, "Error on fetching item ids");
-          return void res.json({
-            status: "error",
-            message: "Error on fetching item ids",
-          });
-        }
-
-        const randomItemIdx = Math.floor(Math.random() * itemData.length);
-
-        const currentItemId = itemData[randomItemIdx];
-
-        if (!currentItemId) {
-          return void res.status(500).json({
-            status: "error",
-            message: "Error on fetching item ids",
-          });
-        }
-
-        try {
-          const skins = await skin.findByChampionId(
-            currentSplashChampion["id"],
-          );
-
-          if (skins.length === 0) {
-            logger.error(
-              { championId: currentSplashChampion["id"] },
-              "No skins found for champion",
-            );
-            return void res.json({
-              status: "error",
-              message: "No skins found for this champion",
-            });
-          }
-
-          const randomSkinIndex = Math.floor(Math.random() * skins.length);
-          const randomSkin = skins[randomSkinIndex];
-          if (!randomSkin) {
-            throw new Error("No skin selected");
-          }
-
-          oldItem.getAllIds(async (oldItemErr, oldItemData) => {
-            if (oldItemErr) {
-              logger.error(
-                { err: oldItemErr },
-                "Error on fetching old item ids",
-              );
-              return void res.json({
-                status: "error",
-                message: "Error on fetching old item ids",
-              });
-            }
-
-            const randomOldItemIdx = Math.floor(
-              Math.random() * oldItemData.length,
-            );
-
-            const currentOldItemId = oldItemData[randomOldItemIdx];
-
-            const abilityIds = await ability.findAllIds();
-            const randomAbilityId =
-              abilityIds[Math.floor(Math.random() * abilityIds.length)];
-
-            if (!currentOldItemId) {
-              return void res.status(500).json({
-                status: "error",
-                message: "Error on creating user",
-              });
-            }
-
-            const userData = {
-              nickname: nickname,
-              token: token,
-              currentChampion: currentChampion["id"],
-              timestamp: new Date().toLocaleDateString("en"),
-              country: country,
-              currentItemId: currentItemId["itemId"],
-              currentOldItemId: currentOldItemId["id"],
-              currentSplashSkinId: randomSkin.id,
-              currentAbilityId: randomAbilityId,
-            };
-
-            await userV2.create(userData);
-
-            res.json({ status: "success", token: token });
-          });
-        } catch (error) {
-          logger.error({ err: error }, "Error on creating user");
-          return void res.status(500).json({
-            status: "error",
-            message: "Error on creating user",
-          });
-        }
-      });
-    });
+export const getUser = async (req: Request, res: Response<UserBody>) => {
+  const profile = await getProfile(getToken(req));
+  if (!profile.value) {
+    res
+      .status(500)
+      .json({ status: "error", message: "Error on fetching user" });
+    return;
+  }
+  setCacheHeaders(res, profile);
+  res.json({
+    status: "success",
+    message: "Token is valid",
+    player: profile.value,
   });
 };
 
-const CheckToken = (
-  req: Request<object, CheckTokenBody>,
-  res: Response<CheckTokenBody>,
-): void => {
-  const token = req.token;
-  if (!token) {
-    return void res.json({ status: "error", message: "Token is not valid" });
-  }
-
-  const key = req.path + ":" + token;
-
-  if (cache.checkCache(key)) {
-    res.set("X-CACHE", "HIT");
-    res.set(
-      "X-CACHE-REMAINING",
-      new Date(cache.getTtl(key) ?? 0).toISOString(),
-    );
-    return void res.json(cache.getCache(key) as CheckTokenBody);
-  }
-
-  user.fetchByTokenForUserDataAPI(token, (err, result) => {
-    const player = result?.[0]?.[0];
-    if (result && player) {
-      player["user_rank"] = result[1]?.[0] ? result[1][0]["user_rank"] : "n/a";
-      const response: CheckTokenBody = {
-        status: "success",
-        message: "Token is valid",
-        player,
-      };
-
-      cache.saveCache(key, response);
-      cache.changeTTL(key, 30);
-      res.set("X-CACHE", "MISS");
-
-      res.json(response);
-    } else {
-      if (err?.errno === -111) {
-        return void res
-          .status(500)
-          .json({ status: "error", message: "Error on fetching user" });
-      } else if (!err && !result) {
-        res.json({ status: "error", message: "Token is not valid" });
-      } else {
-        logger.error({ err }, "Error on fetching user");
-        return void res.status(500).json({
-          status: "error",
-          message: "Error on fetching user",
-        });
-      }
-    }
-  });
-};
-
-const ChangeCountry = (
-  req: Request<object, MessageBody>,
-  res: Response<MessageBody>,
-): void => {
-  const token = req.token;
-  if (!token) {
-    return void res.json({
-      status: "error",
-      message: "No user was found with that token",
-    });
-  }
-
-  const country = req.get("cf-ipcountry");
-
-  const data = {
-    country: country,
-    token: token,
-  };
-
-  user.setCountry(data, (err, result) => {
-    if (err) {
-      logger.error({ err }, "Error on setting country");
-      return void res.json({
-        status: "error",
-        message: "Error on setting country",
-      });
-    }
-
-    if (result.affectedRows !== 0) {
-      return void res.json({ status: "success", message: "Country updated" });
-    } else {
-      return void res.json({
-        status: "error",
-        message: "No user was found with that token",
-      });
-    }
-  });
-};
-
-const ChangeNickname = (
+export const updateNickname = async (
   req: Request<object, MessageBody, ChangeNicknameBody>,
   res: Response<MessageBody>,
-): void => {
-  const token = req.token;
-  if (!token) {
-    return void res.json({
-      status: "error",
-      message: "No user was found with that token",
-    });
-  }
-
-  const data = {
-    nickname: req.body.nickname,
-    token: token,
-  };
-
-  user.changeNickname(data, (err, result) => {
-    if (err) {
-      logger.error({ err }, "Error on changing nickname");
-      return void res.json({
-        status: "error",
-        message: "Error on changing nickname",
-      });
-    }
-
-    if (result.affectedRows !== 0) {
-      return void res.json({ status: "success", message: "Nickname updated" });
-    } else {
-      return void res.json({
-        status: "error",
-        message: "No user was found with that token",
-      });
-    }
-  });
+) => {
+  await changeNickname(getToken(req), req.body.nickname);
+  res.json({ status: "success", message: "Nickname updated" });
 };
 
-const DeleteUser = (
-  req: Request<object, MessageBody>,
+export const updateCountry = async (
+  req: Request,
   res: Response<MessageBody>,
-): void => {
-  const token = req.token;
-  if (!token) {
-    return void res.json({
-      status: "error",
-      message: "No user was found with that token",
-    });
-  }
-
-  user.deleteUser(token, (err, result) => {
-    if (err) {
-      logger.error({ err }, "Error on deleting account");
-      return void res.json({
-        status: "error",
-        message: "Error on deleting account",
-      });
-    }
-
-    if (result.affectedRows !== 0) {
-      return void res.json({ status: "success", message: "Account deleted" });
-    } else {
-      return void res.json({
-        status: "error",
-        message: "No user was found with that token",
-      });
-    }
-  });
+) => {
+  await changeCountry(getToken(req), req.get("cf-ipcountry"));
+  res.json({ status: "success", message: "Country updated" });
 };
 
-const ChangeChampionGuess = async (
-  req: Request<object, MessageBody>,
-  res: Response<MessageBody>,
-): Promise<Response | void> => {
-  try {
-    const userObj = getAuthUser(req);
-
-    const allChampionIds = await championV2.findAllIds();
-    const solvedIds = await userV2.getSolvedChampionIds(userObj.id);
-    const champPool = allChampionIds.filter(
-      (id: number) => !solvedIds.includes(id),
-    );
-
-    const random = Math.floor(Math.random() * champPool.length);
-    const newChampionId = champPool[random];
-    if (newChampionId === undefined) {
-      throw new Error("No unsolved target left");
-    }
-
-    await gameTracking.markCurrentRoundAsGaveUp({
-      userId: userObj.id,
-      gameType: gameTracking.GameTypes.champion,
-    });
-
-    await userV2.updateById(userObj.id, { currentChampion: newChampionId });
-    await gameTracking.startRound({
-      userId: userObj.id,
-      gameType: gameTracking.GameTypes.champion,
-      targetId: newChampionId,
-    });
-
-    // Reset guess count in Redis
-    const guessCountKey = GuessCountKeys.champion(userObj.id);
-    await redisCache.delete(guessCountKey);
-
-    res.json({
-      status: "success",
-      message: "Changed guess to champion game",
-    });
-  } catch (err) {
-    logger.error({ err }, "Error in ChangeChampionGuess");
-    res.json({ status: "error", message: "Error on updating user data" });
-  }
-};
-
-const ChangeSplashGuess = async (
-  req: Request<object, MessageBody>,
-  res: Response<MessageBody>,
-): Promise<Response | void> => {
-  try {
-    const userObj = getAuthUser(req);
-
-    const allChampionIds = await championV2.findAllIds();
-    const solvedIds = await userV2.getSolvedSplashChampionIds(userObj.id);
-    const champPool = allChampionIds.filter(
-      (id: number) => !solvedIds.includes(id),
-    );
-
-    const random = Math.floor(Math.random() * champPool.length);
-    const newChampionId = champPool[random];
-    if (newChampionId === undefined) {
-      throw new Error("No unsolved target left");
-    }
-
-    const skins = await skin.findByChampionId(newChampionId);
-
-    if (skins.length === 0) {
-      logger.error(
-        { championId: newChampionId },
-        "No skins found for champion",
-      );
-      return res.json({
-        status: "error",
-        message: "No skins found for this champion",
-      });
-    }
-
-    const randomSkinIndex = Math.floor(Math.random() * skins.length);
-    const randomSkin = skins[randomSkinIndex];
-    if (!randomSkin) {
-      throw new Error("No skin selected");
-    }
-
-    await gameTracking.markCurrentRoundAsGaveUp({
-      userId: userObj.id,
-      gameType: gameTracking.GameTypes.splash,
-    });
-
-    await userV2.updateById(userObj.id, { currentSplashSkinId: randomSkin.id });
-    await gameTracking.startRound({
-      userId: userObj.id,
-      gameType: gameTracking.GameTypes.splash,
-      targetId: newChampionId,
-      targetVariantId: randomSkin.id,
-    });
-
-    // Reset guess count in Redis
-    const guessCountKey = GuessCountKeys.splash(userObj.id);
-    await redisCache.delete(guessCountKey);
-
-    res.json({
-      status: "success",
-      message: "Changed splash guess",
-    });
-  } catch (err) {
-    logger.error({ err }, "Error in ChangeSplashGuess");
-    res.json({ status: "error", message: "Error on updating user data" });
-  }
-};
-
-const ChangeItemGuess = async (
-  req: Request<object, MessageBody>,
-  res: Response<MessageBody>,
-): Promise<Response | void> => {
-  try {
-    const userObj = getAuthUser(req);
-
-    const allItemIds = await itemV2.findAllItemIds();
-    const solvedIds = await userV2.getSolvedItemIds(userObj.id);
-    const itemPool = allItemIds.filter((id: number) => !solvedIds.includes(id));
-
-    const random = Math.floor(Math.random() * itemPool.length);
-    const newItemId = itemPool[random];
-    if (newItemId === undefined) {
-      throw new Error("No unsolved target left");
-    }
-
-    await gameTracking.markCurrentRoundAsGaveUp({
-      userId: userObj.id,
-      gameType: gameTracking.GameTypes.item,
-    });
-
-    await userV2.updateById(userObj.id, {
-      currentItemId: newItemId,
-    });
-    await gameTracking.startRound({
-      userId: userObj.id,
-      gameType: gameTracking.GameTypes.item,
-      targetId: newItemId,
-    });
-
-    // Reset guess count in Redis
-    const guessCountKey = GuessCountKeys.item(userObj.id);
-    await redisCache.delete(guessCountKey);
-
-    res.json({
-      status: "success",
-      message: "Changed item guess",
-    });
-  } catch (err) {
-    logger.error({ err }, "Error in ChangeItemGuess");
-    res.json({ status: "error", message: "Error on updating user data" });
-  }
-};
-
-const ChangeOldItemGuess = async (
-  req: Request<object, MessageBody>,
-  res: Response<MessageBody>,
-): Promise<Response | void> => {
-  try {
-    const userObj = getAuthUser(req);
-
-    const allOldItemIds = await oldItemV2.findAllIds();
-    const solvedIds = await userV2.getSolvedOldItemIds(userObj.id);
-    const itemPool = allOldItemIds.filter(
-      (id: number) => !solvedIds.includes(id),
-    );
-
-    const random = Math.floor(Math.random() * itemPool.length);
-    const newOldItemId = itemPool[random];
-    if (newOldItemId === undefined) {
-      throw new Error("No unsolved target left");
-    }
-
-    await gameTracking.markCurrentRoundAsGaveUp({
-      userId: userObj.id,
-      gameType: gameTracking.GameTypes.oldItem,
-    });
-
-    await userV2.updateById(userObj.id, {
-      currentOldItemId: newOldItemId,
-    });
-    await gameTracking.startRound({
-      userId: userObj.id,
-      gameType: gameTracking.GameTypes.oldItem,
-      targetId: newOldItemId,
-    });
-
-    // Reset guess count in Redis
-    const guessCountKey = GuessCountKeys.oldItem(userObj.id);
-    await redisCache.delete(guessCountKey);
-
-    res.json({
-      status: "success",
-      message: "Changed old item guess",
-    });
-  } catch (err) {
-    logger.error({ err }, "Error in ChangeOldItemGuess");
-    res.json({ status: "error", message: "Error on updating user data" });
-  }
-};
-
-const ChangeAbilityGuess = async (
-  req: Request<object, MessageBody>,
-  res: Response<MessageBody>,
-): Promise<Response | void> => {
-  try {
-    const userObj = getAuthUser(req);
-
-    const allAbilityIds = await ability.findAllIds();
-    const solvedIds = await userV2.getSolvedAbilityIds(userObj.id);
-    const abilityPool = allAbilityIds.filter(
-      (id: number) => !solvedIds.includes(id),
-    );
-
-    const random = Math.floor(Math.random() * abilityPool.length);
-    const newAbilityId = abilityPool[random];
-    if (newAbilityId === undefined) {
-      throw new Error("No unsolved target left");
-    }
-
-    await gameTracking.markCurrentRoundAsGaveUp({
-      userId: userObj.id,
-      gameType: gameTracking.GameTypes.ability,
-    });
-
-    await userV2.updateById(userObj.id, {
-      currentAbilityId: newAbilityId,
-    });
-    await gameTracking.startRound({
-      userId: userObj.id,
-      gameType: gameTracking.GameTypes.ability,
-      targetId: newAbilityId,
-    });
-
-    // Reset guess count in Redis
-    const guessCountKey = GuessCountKeys.ability(userObj.id);
-    await redisCache.delete(guessCountKey);
-
-    res.json({
-      status: "success",
-      message: "Changed ability guess",
-    });
-  } catch (err) {
-    logger.error({ err }, "Error in ChangeAbilityGuess");
-    res.json({ status: "error", message: "Error on updating user data" });
-  }
-};
-
-export {
-  Create,
-  CheckToken,
-  ChangeNickname,
-  DeleteUser,
-  ChangeCountry,
-  ChangeChampionGuess,
-  ChangeSplashGuess,
-  ChangeItemGuess,
-  ChangeOldItemGuess,
-  ChangeAbilityGuess,
+export const deleteUser = async (req: Request, res: Response<MessageBody>) => {
+  await deleteAccount(getToken(req));
+  res.json({ status: "success", message: "Account deleted" });
 };

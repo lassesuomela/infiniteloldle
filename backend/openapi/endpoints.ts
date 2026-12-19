@@ -176,7 +176,7 @@ const reroll = (
   path: string,
   mode: string,
   success: string,
-  extraErrors: Record<string, string> = {},
+  extraErrors?: Record<string, string>,
 ): Endpoint =>
   define({
     method: "put",
@@ -189,9 +189,7 @@ const reroll = (
       schema: schemas.message,
       examples: { rerolled: { status: "success", message: success } },
     },
-    alsoOk: [
-      failures({ failed: "Error on updating user data", ...extraErrors }),
-    ],
+    alsoOk: extraErrors ? [failures(extraErrors)] : [],
   });
 
 export const endpoints: Endpoint[] = [
@@ -216,18 +214,7 @@ export const endpoints: Endpoint[] = [
       schema: schemas.created,
       examples: { created: { status: "success", token: newToken } },
     },
-    alsoOk: [
-      failures({
-        noChampions: "Error on fetching champion ids",
-        noSkins: "No skins found for this champion",
-      }),
-    ],
-    errors: {
-      "500": errorResponse("Unexpected server error", {
-        createFailed: "Error on creating user",
-        serverError: "Internal server error",
-      }),
-    },
+    alsoOk: [failures({ noSkins: "No skins found for this champion" })],
   }),
   define({
     method: "get",
@@ -273,12 +260,7 @@ export const endpoints: Endpoint[] = [
         deleted: { status: "success", message: "Account deleted" },
       },
     },
-    alsoOk: [
-      failures({
-        unknownToken: "No user was found with that token",
-        failed: "Error on deleting account",
-      }),
-    ],
+    alsoOk: [failures({ unknownToken: "No user was found with that token" })],
   }),
   define({
     method: "put",
@@ -303,12 +285,7 @@ export const endpoints: Endpoint[] = [
         updated: { status: "success", message: "Nickname updated" },
       },
     },
-    alsoOk: [
-      failures({
-        unknownToken: "No user was found with that token",
-        failed: "Error on changing nickname",
-      }),
-    ],
+    alsoOk: [failures({ unknownToken: "No user was found with that token" })],
   }),
   define({
     method: "put",
@@ -325,12 +302,7 @@ export const endpoints: Endpoint[] = [
         updated: { status: "success", message: "Country updated" },
       },
     },
-    alsoOk: [
-      failures({
-        unknownToken: "No user was found with that token",
-        failed: "Error on setting country",
-      }),
-    ],
+    alsoOk: [failures({ unknownToken: "No user was found with that token" })],
   }),
   reroll("/user/champion", "champion", "Changed guess to champion game"),
   reroll("/user/splash", "splash art", "Changed splash guess", {
@@ -357,14 +329,6 @@ export const endpoints: Endpoint[] = [
         },
       },
     },
-    alsoOk: [
-      {
-        schema: schemas.listError,
-        examples: {
-          databaseError: { status: "error", error: { code: "ECONNREFUSED" } },
-        },
-      },
-    ],
   }),
   ...(["/items", "/oldItems"] as const).map((path) =>
     define({
@@ -388,17 +352,6 @@ export const endpoints: Endpoint[] = [
           },
         },
       },
-      alsoOk: [
-        {
-          schema: schemas.listError,
-          examples: {
-            databaseError: {
-              status: "error",
-              error: { code: "ECONNREFUSED" },
-            },
-          },
-        },
-      ],
     }),
   ),
   define({
@@ -440,18 +393,6 @@ export const endpoints: Endpoint[] = [
         },
       },
     },
-    alsoOk: [
-      {
-        schema: schemas.scoreboardEmpty,
-        examples: {
-          noResults: {
-            status: "error",
-            error: "No results found",
-            scores: [],
-          },
-        },
-      },
-    ],
   }),
   define({
     method: "get",
@@ -490,20 +431,6 @@ export const endpoints: Endpoint[] = [
           dau: 140,
           mau: 4100,
           score_count_graph: [{ score_range: "1-5", Players: 1200 }],
-        },
-      },
-    },
-    errors: {
-      "500": {
-        description: "Statistics could not be read",
-        schema: z.union([schemas.statsError, schemas.error]),
-        examples: {
-          noData: { status: "error", error: "No statistics data found" },
-          processing: {
-            status: "error",
-            error: "Error processing statistics data",
-          },
-          serverError: failure("Internal server error"),
         },
       },
     },
@@ -762,12 +689,7 @@ export const endpoints: Endpoint[] = [
       schema: schemas.itemSprite,
       examples: { item: { status: "success", result: 1001 } },
     },
-    alsoOk: [
-      failures({
-        unknownToken: "Item was not found for that token",
-        failed: "Error on fetching item",
-      }),
-    ],
+    alsoOk: [failures({ unknownToken: "Item was not found for that token" })],
   }),
   define({
     method: "post",
@@ -811,12 +733,7 @@ export const endpoints: Endpoint[] = [
     description: "Image of the removed item the player has to name.",
     auth: "token",
     ok: imageResponse,
-    alsoOk: [
-      failures({
-        unknownToken: "Item was not found for that token",
-        failed: "Error on fetching item",
-      }),
-    ],
+    alsoOk: [failures({ unknownToken: "Item was not found for that token" })],
     errors: notFound("File not found"),
   }),
   define({

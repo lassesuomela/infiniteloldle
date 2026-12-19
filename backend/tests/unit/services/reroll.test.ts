@@ -1,0 +1,70 @@
+import redisCache from "../../../cache/cache";
+import { logger } from "../../../configs/logger";
+import * as gameTracking from "../../../models/v2/gameTracking";
+import * as skin from "../../../models/v2/skin";
+import * as userV2 from "../../../models/v2/user";
+import {
+  abilityProgress,
+  championProgress,
+  itemProgress,
+  oldItemProgress,
+  splashProgress,
+} from "../../../services/modes/progress";
+import type { Progress } from "../../../services/modes/types";
+import { rerollTarget } from "../../../services/reroll";
+import { userFixture } from "../../helpers/fixtures";
+
+jest.mock("../../../cache/cache");
+jest.mock("../../../models/v2/gameTracking");
+jest.mock("../../../models/v2/skin");
+jest.mock("../../../models/v2/user");
+
+const tracking = jest.mocked(gameTracking);
+const users = jest.mocked(userV2);
+const redis = jest.mocked(redisCache);
+
+const solvedEverything = (progress: Progress): Progress => ({
+  ...progress,
+  allIds: async () => [1],
+  solvedIds: async () => [1],
+});
+
+beforeEach(() => jest.resetAllMocks());
+
+describe("rerollTarget", () => {
+  it.each([
+    ["champion", championProgress],
+    ["splash", splashProgress],
+    ["item", itemProgress],
+    ["oldItem", oldItemProgress],
+    ["ability", abilityProgress],
+  ])("changes no %s round when every target is solved", async (_, progress) => {
+    await expect(
+      rerollTarget(solvedEverything(progress), userFixture()),
+    ).rejects.toThrow("No unsolved target left");
+    expect(tracking.markCurrentRoundAsGaveUp).not.toHaveBeenCalled();
+    expect(users.updateById).not.toHaveBeenCalled();
+    expect(redis.delete).not.toHaveBeenCalled();
+  });
+
+  it("logs the champion id when the next champion has no skins", async () => {
+    const error = jest
+      .spyOn(logger, "error")
+      .mockImplementation(() => undefined);
+    jest.mocked(skin).findByChampionId.mockResolvedValue([]);
+    const progress: Progress = {
+      ...splashProgress,
+      allIds: async () => [9],
+      solvedIds: async () => [],
+    };
+
+    await expect(rerollTarget(progress, userFixture())).rejects.toThrow(
+      "No skins found for this champion",
+    );
+    expect(error).toHaveBeenCalledWith(
+      { championId: 9 },
+      "No skins found for champion",
+    );
+    expect(tracking.markCurrentRoundAsGaveUp).not.toHaveBeenCalled();
+  });
+});

@@ -12,11 +12,3 @@ export async function findById(id: number) {
 export async function findByChampionId(championId: number) {
   return prisma.skins.findMany({ where: { championId } });
 }
-
-export async function findByChampionIdAndKey(championId: number, key: string) {
-  return prisma.skins.findFirst({ where: { championId, key } });
-}
-
-export async function findAll() {
-  return prisma.skins.findMany();
-}

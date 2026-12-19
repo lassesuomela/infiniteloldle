@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import redisCache from "../cache/cache";
-import * as statsModel from "../models/statsModel";
+import * as statsRepo from "../models/v2/stats";
+import * as userV2 from "../models/v2/user";
 import * as cache from "./cache";
 import { logger } from "../configs/logger";
 
@@ -69,33 +70,28 @@ const saveStats = async () => {
     // Clear tokens Redis set (unique users)
     await redisCache.delete(TOKENS_KEY);
 
-    statsModel.getUsersAndPlayers((err, data) => {
-      if (err) {
-        logger.error({ err }, "Failed to query stats");
-      } else {
-        const payload = {
-          date: new Date(),
-          dau,
-          requests,
-          mostActiveUsers: [].join(", ").toString(),
-          users: data[0]?.[0]?.["user_count"] ?? 0,
-          players: data[1]?.[0]?.["player_count"] ?? 0,
-        };
+    const [users, players] = await Promise.all([
+      userV2.count(),
+      userV2.countPlayers(),
+    ]);
+    try {
+      const saved = await statsRepo.create({
+        date: new Date(),
+        dau,
+        requests,
+        mostActiveUsers: "",
+        users,
+        players,
+      });
+      logger.info({ id: saved.id }, "Stats saved to DB");
+    } catch (err) {
+      logger.error({ err }, "Error saving stats to DB");
+    }
 
-        statsModel.create(payload, async (saveErr, result) => {
-          if (saveErr) {
-            logger.error({ err: saveErr }, "Error saving stats to DB");
-          } else {
-            logger.info({ result }, "Stats saved to DB");
-          }
-
-          cache.deleteCache("/stats");
-          // Reset counters in Redis
-          await redisCache.delete(REQUESTS_KEY);
-          await redisCache.delete(DAU_KEY);
-        });
-      }
-    });
+    cache.deleteCache("/stats");
+    // Reset counters in Redis
+    await redisCache.delete(REQUESTS_KEY);
+    await redisCache.delete(DAU_KEY);
   } catch (err) {
     logger.error({ err }, "Failed to save stats");
   }

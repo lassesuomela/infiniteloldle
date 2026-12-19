@@ -1,13 +1,12 @@
 import express from "express";
-import * as championController from "../controllers/championController";
-import * as itemController from "../controllers/itemController";
-import * as oldItemController from "../controllers/oldItemController";
+import * as catalogController from "../controllers/catalogController";
+import * as clueController from "../controllers/clueController";
 
 const router = express.Router();
 
-router.get("/champions", championController.GetAllChampions);
-router.get("/items", itemController.GetAllItems);
-router.get("/oldItems", oldItemController.GetAllItems);
-router.get("/config", championController.GetClueConfig);
+router.get("/champions", catalogController.getChampions);
+router.get("/items", catalogController.getItems);
+router.get("/oldItems", catalogController.getOldItems);
+router.get("/config", clueController.getClueConfig);
 
 export default router;

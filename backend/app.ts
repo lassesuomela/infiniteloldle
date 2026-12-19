@@ -1,12 +1,13 @@
 import "./instrument";
 import * as Sentry from "@sentry/node";
-import express, { type ErrorRequestHandler } from "express";
+import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import schedule from "node-schedule";
 import { logger } from "./configs/logger";
+import { errorHandler } from "./middleware/errorHandler";
 import ipParser from "./middleware/ipParser";
 import token from "./middleware/token";
 import * as requestTracker from "./middleware/requestTracker";
@@ -77,13 +78,6 @@ app.use("/api", guessRoutes);
 
 Sentry.setupExpressErrorHandler(app);
 
-const onError: ErrorRequestHandler = (err, req, res, _next) => {
-  logger.error(
-    { err, method: req.method, path: req.path },
-    "Unhandled request error",
-  );
-  res.status(500).json({ status: "error", message: "Internal server error" });
-};
-app.use(onError);
+app.use(errorHandler);
 
 export default app;

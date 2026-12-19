@@ -5,6 +5,10 @@ import { createUserBodySchema } from "../schemas/nickname";
 
 const router = express.Router();
 
-router.post("/user", validateBody(createUserBodySchema), userController.Create);
+router.post(
+  "/user",
+  validateBody(createUserBodySchema),
+  userController.createUser,
+);
 
 export default router;
