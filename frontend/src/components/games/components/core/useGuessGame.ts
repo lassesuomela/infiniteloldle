@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Reroll, type RerollType } from "../../../utils/reroll";
+import { Reroll, type RerollType } from "../../../../utils/reroll";
 import {
   saveFirstTries,
   saveGamesPlayed,
   saveTries,
-} from "../../../utils/saveStats";
-import type { GuessOption } from "./GuessForm";
+} from "../../../../utils/saveStats";
+import type { GuessOption } from "../ui/GuessForm";
 
 export type GuessHistory<Row> = {
   /** Oldest first. */

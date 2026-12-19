@@ -12,13 +12,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import api from "../utils/api";
+import api from "../../utils/api";
 
-import { getCountryName } from "../utils/resolveCountryCode";
-import {
-  tooltipContainerStyle,
-  tooltipTextStyle,
-} from "./styles/tooltipStyles";
+import { getCountryName } from "../../utils/resolveCountryCode";
+import { tooltipContainerStyle, tooltipTextStyle } from "./tooltipStyles";
 
 type ChartPayload = {
   payload: Record<string, string | number>;

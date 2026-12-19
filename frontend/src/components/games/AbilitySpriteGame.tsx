@@ -3,18 +3,21 @@ import {
   addToAbilityGuessHistory,
   clearAbilityHistory,
   getAbilityGuessHistory,
-} from "../history";
-import type { ChampionOption } from "./components/championOptions";
-import { championRow, championVictory } from "./components/championRow";
+} from "./history";
+import type { ChampionOption } from "./components/champion/championOptions";
+import {
+  championRow,
+  championVictory,
+} from "./components/champion/championRow";
 import ImageGuessGame, {
   type ImageGuessGameConfig,
-} from "./components/ImageGuessGame";
+} from "./components/ui/ImageGuessGame";
 import {
   base64Image,
   fetchChampionOptions,
   imageLoader,
   postGuess,
-} from "./components/loaders";
+} from "./components/core/loaders";
 import { championSelect } from "./components/selectPresets";
 
 const config: ImageGuessGameConfig<ChampionResult, ChampionOption> = {

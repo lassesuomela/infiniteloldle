@@ -11,11 +11,11 @@ import {
   vi,
 } from "vitest";
 import { configureStore } from "@reduxjs/toolkit";
-import blurModeReducer from "../store/blurModeSlice";
-import colorBlindReducer from "../store/colorBlindSlice";
-import hideResourceReducer from "../store/hideResourceSlice";
-import monochromeReducer from "../store/monochromeSlice";
-import randomRotateReducer from "../store/randomRotateSlice";
+import blurModeReducer from "../../store/blurModeSlice";
+import colorBlindReducer from "../../store/colorBlindSlice";
+import hideResourceReducer from "../../store/hideResourceSlice";
+import monochromeReducer from "../../store/monochromeSlice";
+import randomRotateReducer from "../../store/randomRotateSlice";
 import Modifications from "./Modifications";
 
 class ResizeObserverStub {

@@ -1,12 +1,12 @@
 import type { ComponentProps } from "react";
 import { describe, expectTypeOf, it } from "vitest";
-import type ChampionDetails from "../components/games/components/ChampionDetails";
+import type ChampionDetails from "../components/games/components/champion/ChampionDetails";
 import type {
   addToChampionGuessHistory,
   ChampionComparisonResult,
   ChampionInfo,
   ChampionComparison as HistoryChampionComparison,
-} from "../components/history";
+} from "../components/games/history";
 import type {
   AbilityGuessResponse,
   AbilitySpriteResponse,

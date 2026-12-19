@@ -1,7 +1,7 @@
 import { Tooltip } from "react-tooltip";
 
-import type { ChampionComparison } from "../../../types/api";
-import { resultClass, type ResultMatch } from "./resultClass";
+import type { ChampionComparison } from "../../../../types/api";
+import { resultClass, type ResultMatch } from "../ui/resultClass";
 
 type ChampionDetailsProps = {
   championKey: string;

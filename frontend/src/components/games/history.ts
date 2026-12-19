@@ -5,7 +5,7 @@ import type {
   ChampionResult,
   ItemResult,
   OldItemResult,
-} from "../types/api";
+} from "../../types/api";
 
 type AbilityGuessHistory = ChampionResult[];
 type SplashGuessHistory = ChampionResult[];

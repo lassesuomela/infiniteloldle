@@ -4,9 +4,9 @@ import type {
   ChampionsResponse,
   GuessBody,
   ItemsResponse,
-} from "../../../types/api";
-import api from "../../../utils/api";
-import { toChampionOptions } from "./championOptions";
+} from "../../../../types/api";
+import api from "../../../../utils/api";
+import { toChampionOptions } from "../champion/championOptions";
 
 export const fetchChampionOptions = () =>
   api

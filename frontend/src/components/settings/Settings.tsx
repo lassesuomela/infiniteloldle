@@ -3,20 +3,20 @@ import Modal from "react-bootstrap/Modal";
 import { CopyToClipboard } from "react-copy-to-clipboard";
 import { Tooltip } from "react-tooltip";
 import Cookies from "universal-cookie";
-import api from "../utils/api";
+import api from "../../utils/api";
 import type {
   ChangeNicknameBody,
   CheckUserResponse,
   MessageResponse,
-} from "../types/api";
-import { Reroll } from "../utils/reroll";
+} from "../../types/api";
+import { Reroll } from "../../utils/reroll";
 import {
   clearAbilityHistory,
   clearChampionHistory,
   clearItemHistory,
   clearOldItemHistory,
   clearSkinHistory,
-} from "./history";
+} from "../games/history";
 export default function Settings() {
   const [isShown, setIsShown] = useState(
     () =>

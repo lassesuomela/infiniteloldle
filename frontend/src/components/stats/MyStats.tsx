@@ -8,7 +8,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { initValues } from "../utils/saveStats";
+import { initValues } from "../../utils/saveStats";
 
 type StatPoint = { Dates: string; Value: number };
 type ParsedStats = [StatPoint[], number];

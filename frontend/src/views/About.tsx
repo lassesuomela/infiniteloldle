@@ -1,5 +1,5 @@
 import { Helmet } from "react-helmet-async";
-import AboutComponent from "../components/About";
+import AboutComponent from "../components/pages/About";
 
 export default function About() {
   return (

@@ -1,5 +1,5 @@
-import "./Game.css";
-import "./Main.css";
+import "./styles/Game.css";
+import "./styles/Main.css";
 
 import * as Sentry from "@sentry/react";
 import { useEffect } from "react";
@@ -13,9 +13,9 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import setupAxiosInterceptors from "./utils/axiosInterceptor";
 
-import Footer from "./components/Footer";
+import Footer from "./components/layout/Footer";
 import Game from "./components/games/Game";
-import Header from "./components/Header";
+import Header from "./components/layout/Header";
 import About from "./views/About";
 import Item from "./views/Item";
 import Legal from "./views/Legal";

@@ -7,17 +7,20 @@ import {
   clearChampionHistory,
   getChampionGuessHistory,
   trimChampionGuessHistory,
-} from "../history";
-import ChampionDetails from "./components/ChampionDetails";
-import type { ChampionOption } from "./components/championOptions";
-import { championVictory } from "./components/championRow";
-import ClueBox, { type ClueEndpoint } from "./components/ClueBox";
-import Titles from "./components/GameTitle";
-import GuessForm from "./components/GuessForm";
-import { fetchChampionOptions, postGuess } from "./components/loaders";
+} from "./history";
+import ChampionDetails from "./components/champion/ChampionDetails";
+import type { ChampionOption } from "./components/champion/championOptions";
+import { championVictory } from "./components/champion/championRow";
+import ClueBox, { type ClueEndpoint } from "./components/ui/ClueBox";
+import Titles from "./components/champion/GameTitle";
+import GuessForm from "./components/ui/GuessForm";
+import { fetchChampionOptions, postGuess } from "./components/core/loaders";
 import { championSelect } from "./components/selectPresets";
-import { type GuessGameConfig, useGuessGame } from "./components/useGuessGame";
-import Victory from "./components/Victory";
+import {
+  type GuessGameConfig,
+  useGuessGame,
+} from "./components/core/useGuessGame";
+import Victory from "./components/ui/Victory";
 
 const config: GuessGameConfig<ChampionComparisonResult, ChampionOption> = {
   rerollType: "champion",

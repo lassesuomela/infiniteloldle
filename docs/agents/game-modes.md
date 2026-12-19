@@ -23,9 +23,9 @@ Current modes: `champion`, `splash`, `ability`, `item`, `oldItem`. Each one is w
 | What | Where |
 | ---- | ----- |
 | Page and route | `src/views/<Mode>.tsx`, `src/App.tsx` |
-| Navigation link | `src/components/Header.tsx` |
+| Navigation link | `src/components/layout/Header.tsx` |
 | Game component | `src/components/games/<Mode>Game.tsx`: a config for `ImageGuessGame`, or `useGuessGame` with its own layout (see "Guessing games" in `frontend/AGENTS.md`). Add the mode to `games/games.test.tsx` |
-| Guess history | `src/components/history.ts` |
+| Guess history | `src/components/games/history.ts` |
 | Reroll type | `src/utils/reroll.ts` (`RerollType`) |
-| Settings reroll button | `src/components/Settings.tsx`: the mode's `ChangeGuess*` handler must call `Reroll("<mode>")` and then clear that mode's guess history from `history.ts`. Without the clear, stale entries stay in localStorage after the reroll. |
+| Settings reroll button | `src/components/settings/Settings.tsx`: the mode's `ChangeGuess*` handler must call `Reroll("<mode>")` and then clear that mode's guess history from `history.ts`. Without the clear, stale entries stay in localStorage after the reroll. |
 | Images served by nginx | `public/<folder>/` |

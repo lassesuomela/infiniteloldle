@@ -12,7 +12,7 @@ import {
   type ChampionComparison,
   type ChampionInfo,
   getChampionGuessHistory,
-} from "../history";
+} from "./history";
 import Game from "./Game";
 import api from "../../utils/api";
 

@@ -5,8 +5,10 @@ React 19 + Vite + TypeScript, react-bootstrap, Redux Toolkit store. **Existing c
 ## Layout
 
 - `src/views/`: route-level pages (routes are in `src/App.tsx`)
-- `src/components/games/`: one component per game mode, mostly configuration. Shared pieces are in `games/components/` (see [Guessing games](#guessing-games)), react-select styles in `games/styles/`
-- `src/components/history.ts`: per-game guess history in localStorage
+- `src/components/`: grouped by area in `layout/` (header, footer), `pages/` (About and Legal content), `settings/` and `stats/`
+- `src/components/games/`: one component per game mode, mostly configuration, plus `history.ts` (per-game guess history in localStorage) and react-select styles in `styles/`
+- `src/components/games/components/`: shared game pieces (see [Guessing games](#guessing-games)). `core/` has hooks and API loaders, `ui/` generic components, `champion/` champion-specific ones
+- `src/styles/`: global CSS. Fonts are in `src/fonts/`
 - `src/store/`: settings state (colorblind, blur, monochrome, rotate, hide resource) and typed hooks in `hooks.ts`
 - `src/utils/`: user creation, stats saving, reroll, the API client and its 429 interceptor, localStorage helpers
 
@@ -19,7 +21,7 @@ Build a game from `components/games/components/` instead of copying another game
 - `ImageGuessGame`: a whole "guess from a picture" game from one config (see `SplashArtGame.tsx`).
 - `useGuessGame`: the round itself (options, guesses, history, stats, win, Next, Reroll), for a game with its own layout (see `Game.tsx`).
 - `useGuessImage`, `GuessImage`, `GuessForm`, `ResultTile`, `Victory`, `ClueBox`: the parts.
-- `loaders.ts` and `selectPresets.tsx`: API calls and dropdown settings for champion and item games.
+- `core/loaders.ts` and `selectPresets.tsx`: API calls and dropdown settings for champion and item games.
 
 Define a game's config at module level: the hooks refetch when its functions change identity.
 

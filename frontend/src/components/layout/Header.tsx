@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Tooltip } from "react-tooltip";
-import Modifications from "./Modifications";
-import Settings from "./Settings";
+import Modifications from "../settings/Modifications";
+import Settings from "../settings/Settings";
 
 export default function Header() {
   return (
