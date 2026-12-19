@@ -5,6 +5,11 @@ import { CopyToClipboard } from "react-copy-to-clipboard";
 import { Tooltip } from "react-tooltip";
 import Cookies from "universal-cookie";
 import Config from "../configs/config";
+import type {
+  ChangeNicknameBody,
+  CheckUserResponse,
+  MessageResponse,
+} from "../types/api";
 import { Reroll } from "../utils/reroll";
 import {
   clearAbilityHistory,
@@ -40,9 +45,9 @@ export default function Settings() {
     }
 
     axios
-      .put(
+      .put<MessageResponse>(
         Config.url + "/user/nickname",
-        { nickname: newNickname },
+        { nickname: newNickname } satisfies ChangeNicknameBody,
         {
           headers: { authorization: "Bearer " + localStorage.getItem("token") },
         },
@@ -59,7 +64,7 @@ export default function Settings() {
 
   const DeleteUser = () => {
     axios
-      .delete(Config.url + "/user", {
+      .delete<MessageResponse>(Config.url + "/user", {
         headers: { authorization: "Bearer " + localStorage.getItem("token") },
       })
       .then((response) => {
@@ -122,7 +127,7 @@ export default function Settings() {
     }
 
     axios
-      .get(Config.url + "/user", {
+      .get<CheckUserResponse>(Config.url + "/user", {
         headers: { authorization: "Bearer " + newToken },
       })
       .then((response) => {

@@ -7,6 +7,8 @@ import type {
   ChampionsResponse,
   SplashGuessResponse,
   SplashSpriteResponse,
+  ChampionResult,
+  GuessBody,
 } from "../../types/api";
 import Config from "../../configs/config";
 import { Reroll } from "../../utils/reroll";
@@ -20,7 +22,6 @@ import {
   clearSkinHistory,
   getSkinGuessHistory,
 } from "../history";
-import type { ChampionResult } from "../history";
 import { type ChampionOption, toChampionOptions } from "./championOptions";
 import ChampionImg from "./components/ChampionImg";
 import ClueBox from "./components/ClueBox";
@@ -114,7 +115,7 @@ export default function SplashArtGame() {
     axios
       .post<SplashGuessResponse>(
         Config.url + "/splash",
-        { guess: currentGuess },
+        { guess: currentGuess } satisfies GuessBody,
         {
           headers: { authorization: "Bearer " + localStorage.getItem("token") },
         },

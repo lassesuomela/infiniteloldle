@@ -8,6 +8,8 @@ import type {
   ChampionsResponse,
   AbilityGuessResponse,
   AbilitySpriteResponse,
+  ChampionResult,
+  GuessBody,
 } from "../../types/api";
 import { Reroll } from "../../utils/reroll";
 import {
@@ -20,7 +22,6 @@ import {
   clearAbilityHistory,
   getAbilityGuessHistory,
 } from "../history";
-import type { ChampionResult } from "../history";
 import { type ChampionOption, toChampionOptions } from "./championOptions";
 import ChampionImg from "./components/ChampionImg";
 import ClueBox from "./components/ClueBox";
@@ -113,7 +114,7 @@ export default function AbilityGuessingGame() {
     axios
       .post<AbilityGuessResponse>(
         Config.url + "/ability",
-        { guess: currentGuess },
+        { guess: currentGuess } satisfies GuessBody,
         {
           headers: { authorization: "Bearer " + localStorage.getItem("token") },
         },

@@ -16,7 +16,11 @@ import ClueBox from "./components/ClueBox";
 import Titles from "./components/GameTitle";
 import Victory from "./components/Victory";
 
-import type { ChampionGuessResponse, ChampionsResponse } from "../../types/api";
+import type {
+  ChampionGuessResponse,
+  ChampionsResponse,
+  GuessBody,
+} from "../../types/api";
 import type { ChampionComparisonResult } from "../history";
 import {
   addToChampionGuessHistory,
@@ -105,7 +109,7 @@ export default function Game() {
     axios
       .post<ChampionGuessResponse>(
         Config.url + "/guess",
-        { guess: currentGuess },
+        { guess: currentGuess } satisfies GuessBody,
         {
           headers: { authorization: "Bearer " + localStorage.getItem("token") },
         },

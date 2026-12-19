@@ -1,35 +1,16 @@
-import type { ChampionComparison } from "../types/api";
-
-type ChampionResult = {
-  key: string;
-  isCorrect: boolean;
-  name: string;
-};
+import type {
+  ChampionComparison,
+  ChampionComparisonResult,
+  ChampionInfo,
+  ChampionResult,
+  ItemResult,
+  OldItemResult,
+} from "../types/api";
 
 type AbilityGuessHistory = ChampionResult[];
 type SplashGuessHistory = ChampionResult[];
-
-type ChampionInfo = {
-  guessedChampion: string;
-  championKey: string;
-  resource: string;
-  gender: number;
-  position: string;
-  rangeType: string;
-  region: string;
-  releaseYear: string;
-  genre: string;
-  damageType: string;
-};
-
-type ChampionComparisonResult = [ChampionInfo, ChampionComparison];
-
 type ChampionGuessHistory = ChampionComparisonResult[];
-
-type ItemResult = { itemId: number; name: string; isCorrect: boolean };
 type ItemGuessHistory = ItemResult[];
-
-type OldItemResult = { id: string; name: string; isCorrect: boolean };
 type OldItemGuessHistory = OldItemResult[];
 
 const getLocalStorage = <T>(key: string): T | null => {
