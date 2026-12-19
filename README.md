@@ -89,6 +89,8 @@ npm run dev      # tsx watch, http://localhost:8081
 
 For production-style runs, use `npm run build && npm start` (runs `dist/server.js`).
 
+With `NODE_ENV=dev`, Swagger UI for the whole API is at http://localhost:8081/api-docs (raw OpenAPI document at `/api-docs/openapi.json`). It isn't served in production.
+
 | Script              | Purpose                                     |
 | ------------------- | ------------------------------------------- |
 | `npm run dev`       | Run with reload on change                   |
