@@ -30,7 +30,7 @@ New code follows these layers.
 | ----- | ------ | -------------- | -------- |
 | Routes | `routes/` | Map paths to controller functions and attach middleware | Contain logic |
 | Controllers | `controllers/` | Validate `req` (zod), call one service, map the result or error to a response | Call Prisma or Redis, or contain game rules |
-| Services | `services/`       | Game rules and use cases (guess, clue, reroll, prestige, stats), shared across game modes through a game-type parameter | Touch `req`/`res` |
+| Services | `services/`       | Game rules and use cases (guess, clue, reroll, prestige, stats), shared across game modes | Touch `req`/`res` |
 | Repositories | `models/v2/` (Prisma) | Data access only | Contain business rules |
 
 - Services take plain typed arguments and return plain data or throw typed errors (`services/errors.ts`), so they're unit tested by mocking the repositories.
@@ -102,4 +102,4 @@ Dependencies:
 
 Don't build new code on any of these.
 
-The backend uses ES `import`/`export`, one shared Prisma client (`models/v2/prismaClient.ts`) and `strict: true` with no `any`. Keep it that way. `tsconfig.json` type-checks the tests too, so `npm run typecheck` covers them; `npm run build` uses `tsconfig.build.json`, which leaves `tests/` out. `req.token` is `string | undefined`, so narrow it before use (`types/express.d.ts`). In handlers behind `authUser`, use `getAuthUser(req)` for the user; the `/user:<token>` cache key comes from `playerCacheKey()`.
+The backend uses ES `import`/`export`, one shared Prisma client (`models/v2/prismaClient.ts`) and `strict: true` with no `any`. Keep it that way. `tsconfig.json` type-checks the tests too, so `npm run typecheck` covers them; `npm run build` uses `tsconfig.build.json`, which leaves `tests/` out. `req.token` is `string | undefined` (`types/express.d.ts`). Behind the `token` middleware alone, use `getToken(req)`. In handlers behind `authUser`, use `getAuthUser(req)` for the user; the `/user:<token>` cache key comes from `playerCacheKey()`.

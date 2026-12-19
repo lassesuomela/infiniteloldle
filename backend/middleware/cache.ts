@@ -25,16 +25,4 @@ const changeTTL = (key: string, ttl: number) => {
   cache.ttl(key, ttl);
 };
 
-const getStats = () => {
-  return cache.getStats();
-};
-
-export {
-  getTtl,
-  changeTTL,
-  getCache,
-  checkCache,
-  saveCache,
-  deleteCache,
-  getStats,
-};
+export { getTtl, changeTTL, getCache, checkCache, saveCache, deleteCache };

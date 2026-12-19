@@ -11,7 +11,7 @@ const directories = {
 
 export type ImageKind = keyof typeof directories;
 
-export const imagePath = (kind: ImageKind, fileName: string): string =>
+const imagePath = (kind: ImageKind, fileName: string): string =>
   path.join(__dirname, directories[kind], fileName);
 
 export const readBase64 = async (

@@ -140,10 +140,6 @@ export async function clearSolvedOldItems(userId: number) {
   return prisma.userSolvedOldItems.deleteMany({ where: { userId } });
 }
 
-export async function findAll() {
-  return prisma.users.findMany();
-}
-
 export async function getSolvedAbilityIds(userId: number) {
   const solved = await prisma.userSolvedAbilities.findMany({
     where: { userId },
