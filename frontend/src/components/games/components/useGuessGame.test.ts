@@ -174,6 +174,21 @@ describe("useGuessGame", () => {
     },
   );
 
+  it("ignores a slower guess that is answered after the win", async () => {
+    const { config, submitGuess, stored } = setup();
+    const slow = deferred();
+    submitGuess.mockReturnValueOnce(slow.promise);
+    submitGuess.mockResolvedValueOnce(right("B"));
+    const { result } = await render(config);
+
+    await act(async () => result.current.guess("A"));
+    await act(async () => result.current.guess("B"));
+    await act(async () => slow.resolve(wrong("A")));
+
+    expect(result.current.rows).toEqual([{ name: "B" }]);
+    expect(stored()).toEqual([]);
+  });
+
   it("restart resets the round and offers every name", async () => {
     const { config, submitGuess } = setup();
     submitGuess.mockResolvedValue(right("B"));
