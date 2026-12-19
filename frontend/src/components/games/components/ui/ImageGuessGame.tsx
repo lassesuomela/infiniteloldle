@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
-import { useAppSelector } from "../../../store/hooks";
+import { useAppSelector } from "../../../../store/hooks";
 import ClueBox, { type ClueEndpoint, type ClueGameType } from "./ClueBox";
 import GuessForm, {
   type GuessOption,
   type GuessSelectProps,
 } from "./GuessForm";
 import GuessImage from "./GuessImage";
-import { type GuessGameConfig, useGuessGame } from "./useGuessGame";
-import { useGuessImage } from "./useGuessImage";
+import { type GuessGameConfig, useGuessGame } from "../core/useGuessGame";
+import { useGuessImage } from "../core/useGuessImage";
 import Victory from "./Victory";
 
 export type ImageGuessGameConfig<

@@ -1,13 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Reroll } from "../../../utils/reroll";
+import { Reroll } from "../../../../utils/reroll";
 import {
   type GuessGameConfig,
   type GuessOutcome,
   useGuessGame,
 } from "./useGuessGame";
 
-vi.mock("../../../utils/reroll");
+vi.mock("../../../../utils/reroll");
 
 type Row = { name: string };
 type Outcome = GuessOutcome<Row> | null;

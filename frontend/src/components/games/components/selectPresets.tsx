@@ -5,8 +5,8 @@ import {
   HoverSelectStyles,
   SelectStyles,
 } from "../styles/selectStyles";
-import type { ChampionOption } from "./championOptions";
-import type { GuessOption, GuessSelectProps } from "./GuessForm";
+import type { ChampionOption } from "./champion/championOptions";
+import type { GuessOption, GuessSelectProps } from "./ui/GuessForm";
 
 export const championSelect: GuessSelectProps<ChampionOption> = {
   placeholder: "Type champions name",

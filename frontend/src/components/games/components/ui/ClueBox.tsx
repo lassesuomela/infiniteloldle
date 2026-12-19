@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import api from "../../../utils/api";
-import type { ClueConfigResponse, ClueResponse } from "../../../types/api";
+import api from "../../../../utils/api";
+import type { ClueConfigResponse, ClueResponse } from "../../../../types/api";
 
 export type ClueGameType = "champion" | "skin" | "ability" | "splash";
 

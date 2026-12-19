@@ -1,7 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithStore } from "../testStore";
+import { renderWithStore } from "../../testStore";
 import ImageGuessGame, { type ImageGuessGameConfig } from "./ImageGuessGame";
 
 type Row = { name: string };

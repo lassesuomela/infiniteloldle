@@ -1,11 +1,11 @@
 import { useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { Tooltip } from "react-tooltip";
-import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { toggleColorBlind } from "../store/colorBlindSlice";
-import { toggleHideResource as toggleHideResourceAction } from "../store/hideResourceSlice";
-import { toggleMonochrome as toggleMonochromeAction } from "../store/monochromeSlice";
-import { toggleRandomRotate as toggleRandomRotateAction } from "../store/randomRotateSlice";
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
+import { toggleColorBlind } from "../../store/colorBlindSlice";
+import { toggleHideResource as toggleHideResourceAction } from "../../store/hideResourceSlice";
+import { toggleMonochrome as toggleMonochromeAction } from "../../store/monochromeSlice";
+import { toggleRandomRotate as toggleRandomRotateAction } from "../../store/randomRotateSlice";
 
 export default function Modifications() {
   const [isShown, setIsShown] = useState(false);

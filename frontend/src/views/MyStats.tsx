@@ -1,5 +1,5 @@
 import { Helmet } from "react-helmet-async";
-import Stats from "../components/MyStats";
+import Stats from "../components/stats/MyStats";
 
 export default function MyStats() {
   return (

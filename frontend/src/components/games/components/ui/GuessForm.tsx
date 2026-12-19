@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import Select, { type Props as SelectProps } from "react-select";
-import { SelectTheme } from "../styles/selectStyles";
+import { SelectTheme } from "../../styles/selectStyles";
 
 export type GuessOption = { value: string; label: string };
 

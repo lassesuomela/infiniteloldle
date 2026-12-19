@@ -1,8 +1,8 @@
 import { act, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { toggleMonochrome } from "../../../store/monochromeSlice";
-import { toggleRandomRotate } from "../../../store/randomRotateSlice";
-import { createTestStore, renderWithStore } from "../testStore";
+import { toggleMonochrome } from "../../../../store/monochromeSlice";
+import { toggleRandomRotate } from "../../../../store/randomRotateSlice";
+import { createTestStore, renderWithStore } from "../../testStore";
 import GuessImage from "./GuessImage";
 
 const props = {

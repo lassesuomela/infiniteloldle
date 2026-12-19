@@ -1,4 +1,4 @@
-import type { ChampionListItem } from "../../../types/api";
+import type { ChampionListItem } from "../../../../types/api";
 
 export type ChampionOption = {
   value: string;

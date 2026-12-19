@@ -2,15 +2,15 @@ import { useEffect, useState } from "react";
 import ReactCountryFlag from "react-country-flag";
 import { Tooltip } from "react-tooltip";
 
-import api from "../utils/api";
+import api from "../../utils/api";
 import type {
   CheckUserResponse,
   MessageResponse,
   Player,
   ScoreboardResponse,
-} from "../types/api";
-import { getCountryName } from "../utils/resolveCountryCode";
-import { saveScore } from "../utils/saveStats";
+} from "../../types/api";
+import { getCountryName } from "../../utils/resolveCountryCode";
+import { saveScore } from "../../utils/saveStats";
 
 export default function ScoreBoardData() {
   const [players, setPlayers] = useState<Player[]>([]);

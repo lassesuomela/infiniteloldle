@@ -1,5 +1,5 @@
 import { Helmet } from "react-helmet-async";
-import LegalComponent from "../components/Legal";
+import LegalComponent from "../components/pages/Legal";
 
 export default function Legal() {
   return (

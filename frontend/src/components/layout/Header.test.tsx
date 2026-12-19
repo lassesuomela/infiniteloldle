@@ -12,7 +12,7 @@ import {
   it,
   vi,
 } from "vitest";
-import store from "../store/store";
+import store from "../../store/store";
 import Header from "./Header";
 
 class ResizeObserverStub {

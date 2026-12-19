@@ -1,5 +1,5 @@
-import type { ChampionResult } from "../../../types/api";
-import ResultTile from "./ResultTile";
+import type { ChampionResult } from "../../../../types/api";
+import ResultTile from "../ui/ResultTile";
 
 export const championRow = (
   result: ChampionResult,

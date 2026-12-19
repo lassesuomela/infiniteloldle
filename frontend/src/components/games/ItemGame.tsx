@@ -3,17 +3,17 @@ import {
   addToItemGuessHistory,
   clearItemHistory,
   getItemGuessHistory,
-} from "../history";
-import type { GuessOption } from "./components/GuessForm";
+} from "./history";
+import type { GuessOption } from "./components/ui/GuessForm";
 import ImageGuessGame, {
   type ImageGuessGameConfig,
-} from "./components/ImageGuessGame";
+} from "./components/ui/ImageGuessGame";
 import {
   imageLoader,
   itemOptionsLoader,
   postGuess,
-} from "./components/loaders";
-import ResultTile from "./components/ResultTile";
+} from "./components/core/loaders";
+import ResultTile from "./components/ui/ResultTile";
 import { itemSelect } from "./components/selectPresets";
 
 const imageSrc = (itemId: number) => `/items/${itemId}.webp`;

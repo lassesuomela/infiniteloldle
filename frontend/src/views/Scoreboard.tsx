@@ -1,5 +1,5 @@
 import { Helmet } from "react-helmet-async";
-import ScoreBoardData from "../components/ScoreBoardData";
+import ScoreBoardData from "../components/stats/ScoreBoardData";
 
 export default function ScoreBoard() {
   return (
