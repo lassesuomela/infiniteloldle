@@ -24,7 +24,8 @@
     "react-tooltip": "6.0.8",
     "recharts": "3.10.1",
     "redux": "5.0.1",
-    "universal-cookie": "8.1.2"
+    "universal-cookie": "8.1.2",
+    "zod": "^4.6.7"
   },
   "scripts": {
     "dev": "vite",
