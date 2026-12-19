@@ -62,11 +62,9 @@ npm ci
 Create `backend/.env`:
 
 ```sh
-DB_HOST=localhost
-DB_USERNAME=root
-DB_PASSWORD=root
-DB_DATABASE=loldle
-DATABASE_URL=mysql://root:root@localhost:3306/loldle   # used by Prisma
+DB_PASSWORD=root   # used by docker compose to create the database
+DB_DATABASE=loldle   # used by docker compose to create the database
+DATABASE_URL=mysql://root:root@localhost:3306/loldle   # used by the API (Prisma)
 REDIS_HOST=localhost
 REDIS_PORT=6379
 NODE_ENV=dev   # dev disables the WAF; use production in prod

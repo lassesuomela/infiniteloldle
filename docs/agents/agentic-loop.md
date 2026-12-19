@@ -35,7 +35,7 @@ The loop never pushes, opens PRs, merges or touches the production database. Mer
 | `url` | Prints `mysql://root:agent-throwaway@127.0.0.1:3307/loldle` |
 | `down` | Removes the stack and its volume |
 
-Integration tests run inside the container because the legacy mysql2 pool (`configs/db.ts`) ignores ports and always connects on 3306.
+Integration tests run inside the container, as they do in CI.
 
 ## Schema changes
 
