@@ -64,11 +64,6 @@ export default function ScoreBoardData() {
                   },
                 },
               )
-              .then((res) => {
-                if (response.data.status === "success") {
-                  return;
-                }
-              })
               .catch((err) => {
                 console.log(err);
               });

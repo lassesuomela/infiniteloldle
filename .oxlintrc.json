@@ -1,0 +1,51 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "import"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "eqeqeq": ["error", "smart"],
+    "no-var": "error",
+    "prefer-const": "error",
+    "no-debugger": "error",
+    "typescript/no-explicit-any": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/immutability": "off",
+    "react/static-components": "off",
+    "react/set-state-in-effect": "off"
+  },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/generated/**",
+    "**/test-results/**",
+    "**/public/**",
+    "**/venv/**",
+    ".agent/**"
+  ],
+  "overrides": [
+    {
+      "files": ["backend/**"],
+      "rules": {
+        "no-console": "error"
+      }
+    },
+    {
+      "files": ["backend/cron/scripts/**", "backend/tests/**"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      "files": ["frontend/e2e/**"],
+      "rules": {
+        "react/rules-of-hooks": "off",
+        "no-empty-pattern": "off"
+      }
+    }
+  ]
+}

@@ -98,7 +98,7 @@ const GuessItem = async (
     // Correct guess
     // Get guess count from Redis and save to database
     const allIds = await oldItemV2.findAllIds();
-    let solvedIds = await userV2.getSolvedOldItemIds(user.id);
+    const solvedIds = await userV2.getSolvedOldItemIds(user.id);
 
     // Add the just-solved old item if not already present
     if (!solvedIds.includes(correctOldItem.id)) {

@@ -1,0 +1,19 @@
+{
+  "name": "infiniteloldle-tooling",
+  "private": true,
+  "scripts": {
+    "prepare": "lefthook install",
+    "lint": "oxlint --deny-warnings",
+    "lint:fix": "oxlint --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "lefthook": "^2.3.3",
+    "oxlint": "^1.98.0",
+    "prettier": "^3.10.3"
+  },
+  "allowScripts": {
+    "lefthook": false
+  }
+}

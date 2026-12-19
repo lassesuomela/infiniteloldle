@@ -150,7 +150,7 @@ describe("Testing guess count functionality", () => {
       .set("Authorization", "Bearer " + token);
 
     // Check guess count increased
-    let guessCountKey = GuessCountKeys.champion(userId);
+    const guessCountKey = GuessCountKeys.champion(userId);
     let count = await redisCache.getGuessCount(guessCountKey);
     expect(count).toBeGreaterThan(0);
 
