@@ -51,33 +51,22 @@ describe("remember", () => {
 });
 
 describe("setCacheHeaders", () => {
-  const expiresAt = Date.UTC(2026, 0, 1);
-  const headers = (
-    ...args: Parameters<typeof setCacheHeaders> extends [unknown, ...infer Rest]
-      ? Rest
-      : never
-  ) => {
+  const headers = (cached: Parameters<typeof setCacheHeaders>[1]) => {
     const set = jest.fn();
-    setCacheHeaders({ set } as never, ...args);
+    setCacheHeaders({ set } as never, cached);
     return set.mock.calls;
   };
 
-  it("sends the expiry of a hit when asked to", () => {
-    expect(
-      headers({ value: 1, hit: true, expiresAt }, { remaining: true }),
-    ).toEqual([
+  it("sends the expiry of a hit", () => {
+    const expiresAt = Date.UTC(2026, 0, 1);
+
+    expect(headers({ value: 1, hit: true, expiresAt })).toEqual([
       ["X-CACHE", "HIT"],
       ["X-CACHE-REMAINING", "2026-01-01T00:00:00.000Z"],
     ]);
-    expect(headers({ value: 1, hit: true, expiresAt })).toEqual([
-      ["X-CACHE", "HIT"],
-    ]);
   });
 
-  it("marks a miss only when asked to", () => {
-    expect(headers({ value: 1, hit: false }, { miss: true })).toEqual([
-      ["X-CACHE", "MISS"],
-    ]);
-    expect(headers({ value: 1, hit: false })).toEqual([]);
+  it("marks a miss", () => {
+    expect(headers({ value: 1, hit: false })).toEqual([["X-CACHE", "MISS"]]);
   });
 });

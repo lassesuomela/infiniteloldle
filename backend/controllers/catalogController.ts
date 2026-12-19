@@ -4,18 +4,18 @@ import { setCacheHeaders } from "./cacheHeaders";
 
 export const getChampions = async (_req: Request, res: Response) => {
   const champions = await listChampions();
-  setCacheHeaders(res, champions, { miss: true });
+  setCacheHeaders(res, champions);
   res.json({ status: "success", champions: champions.value });
 };
 
 export const getItems = async (_req: Request, res: Response) => {
   const items = await listItems();
-  setCacheHeaders(res, items, { miss: true });
+  setCacheHeaders(res, items);
   res.json({ status: "success", items: items.value });
 };
 
 export const getOldItems = async (_req: Request, res: Response) => {
   const items = await listOldItems();
-  setCacheHeaders(res, items, { remaining: true });
+  setCacheHeaders(res, items);
   res.json({ status: "success", items: items.value });
 };

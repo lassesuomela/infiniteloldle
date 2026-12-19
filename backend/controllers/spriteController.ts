@@ -8,21 +8,17 @@ import type { Cached } from "../services/responseCache";
 import { getAbilitySprite, getSplashArt } from "../services/sprites";
 import { setCacheHeaders } from "./cacheHeaders";
 
-const send = (
-  res: Response,
-  sprite: Cached<string>,
-  headers: { remaining?: boolean; miss?: boolean },
-) => {
-  setCacheHeaders(res, sprite, headers);
+const send = (res: Response, sprite: Cached<string>) => {
+  setCacheHeaders(res, sprite);
   res.json({ status: "success", result: sprite.value });
 };
 
 export const getSplash = async (req: Request, res: Response) => {
-  send(res, await getSplashArt(getAuthUser(req)), { remaining: true });
+  send(res, await getSplashArt(getAuthUser(req)));
 };
 
 export const getAbility = async (req: Request, res: Response) => {
-  send(res, await getAbilitySprite(getAuthUser(req)), { remaining: true });
+  send(res, await getAbilitySprite(getAuthUser(req)));
 };
 
 // Not behind authUser: an unknown token answers 200 rather than 401 here.
@@ -32,5 +28,5 @@ export const getItem = async (req: Request, res: Response) => {
 };
 
 export const getOldItem = async (req: Request, res: Response) => {
-  send(res, await getCurrentOldItemSprite(req.token ?? ""), { miss: true });
+  send(res, await getCurrentOldItemSprite(req.token ?? ""));
 };

@@ -27,7 +27,7 @@ export const getUser = async (req: Request, res: Response) => {
       .json({ status: "error", message: "Error on fetching user" });
     return;
   }
-  setCacheHeaders(res, profile, { remaining: true, miss: true });
+  setCacheHeaders(res, profile);
   res.json({
     status: "success",
     message: "Token is valid",

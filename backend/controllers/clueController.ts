@@ -22,7 +22,7 @@ const clueHandler =
       });
       return;
     }
-    setCacheHeaders(res, clue.image, { remaining: true, miss: true });
+    setCacheHeaders(res, clue.image);
     res.json({
       status: "success",
       clue: { type: clue.type, data: clue.image.value },

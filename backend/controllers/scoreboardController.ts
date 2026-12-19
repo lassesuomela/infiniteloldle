@@ -4,6 +4,6 @@ import { setCacheHeaders } from "./cacheHeaders";
 
 export const getTopScores = async (_req: Request, res: Response) => {
   const scoreboard = await getScoreboard();
-  setCacheHeaders(res, scoreboard, { miss: true });
+  setCacheHeaders(res, scoreboard);
   res.json({ status: "success", ...scoreboard.value });
 };

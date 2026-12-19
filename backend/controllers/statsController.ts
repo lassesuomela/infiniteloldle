@@ -4,6 +4,6 @@ import { setCacheHeaders } from "./cacheHeaders";
 
 export const getStatistics = async (_req: Request, res: Response) => {
   const stats = await getStats();
-  setCacheHeaders(res, stats, { miss: true });
+  setCacheHeaders(res, stats);
   res.json({ status: "success", ...stats.value });
 };
