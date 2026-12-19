@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import api from "../../../utils/api";
 import type { ClueConfigResponse, ClueResponse } from "../../../types/api";
 
-type GameType = "champion" | "skin" | "ability" | "splash";
+export type ClueGameType = "champion" | "skin" | "ability" | "splash";
 
-type ClueEndpoint = {
+export type ClueEndpoint = {
   endpoint: string;
   type: string;
   label: string;
@@ -19,7 +19,7 @@ type ClueData = NonNullable<
 
 type ClueBoxProps = {
   guessCount: number;
-  gameType: GameType;
+  gameType: ClueGameType;
   clueEndpoints: ClueEndpoint[];
 };
 

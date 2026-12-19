@@ -1,169 +1,72 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { LazyLoadImage } from "react-lazy-load-image-component";
-import Select from "react-select";
-import api from "../../utils/api";
 import { useAppSelector } from "../../store/hooks";
-import { Reroll } from "../../utils/reroll";
-import {
-  saveFirstTries,
-  saveGamesPlayed,
-  saveTries,
-} from "../../utils/saveStats";
-import ChampionDetails from "./components/ChampionDetails";
-import ClueBox from "./components/ClueBox";
-import Titles from "./components/GameTitle";
-import Victory from "./components/Victory";
-
-import type {
-  ChampionGuessResponse,
-  ChampionsResponse,
-  GuessBody,
-} from "../../types/api";
-import type { ChampionComparisonResult } from "../history";
+import type { ChampionGuessResponse } from "../../types/api";
 import {
   addToChampionGuessHistory,
+  type ChampionComparisonResult,
   clearChampionHistory,
   getChampionGuessHistory,
   trimChampionGuessHistory,
 } from "../history";
-import { type ChampionOption, toChampionOptions } from "./championOptions";
-import {
-  customFilterOptionChamps,
-  SelectStyles,
-  SelectTheme,
-} from "./styles/selectStyles";
+import ChampionDetails from "./components/ChampionDetails";
+import type { ChampionOption } from "./components/championOptions";
+import { championVictory } from "./components/championRow";
+import ClueBox, { type ClueEndpoint } from "./components/ClueBox";
+import Titles from "./components/GameTitle";
+import GuessForm from "./components/GuessForm";
+import { fetchChampionOptions, postGuess } from "./components/loaders";
+import { championSelect } from "./components/selectPresets";
+import { type GuessGameConfig, useGuessGame } from "./components/useGuessGame";
+import Victory from "./components/Victory";
+
+const config: GuessGameConfig<ChampionComparisonResult, ChampionOption> = {
+  rerollType: "champion",
+  rerollThreshold: 15,
+  history: {
+    get: getChampionGuessHistory,
+    add: addToChampionGuessHistory,
+    clear: clearChampionHistory,
+    trim: trimChampionGuessHistory,
+  },
+  getRowName: ([champion]) => champion.guessedChampion,
+  fetchOptions: fetchChampionOptions,
+  submitGuess: async (guess) => {
+    const data = await postGuess<ChampionGuessResponse>("/guess", guess);
+    if (data.status !== "success") {
+      return null;
+    }
+    return {
+      row: data.properties,
+      isCorrect: data.correctGuess,
+      guessCount: data.guessCount,
+      title: data.title,
+    };
+  },
+};
+
+const clueEndpoints: ClueEndpoint[] = [
+  {
+    endpoint: "/clue/champion/ability",
+    type: "ability",
+    label: "Ability Clue",
+    thresholdKey: "abilityClueThreshold",
+  },
+  {
+    endpoint: "/clue/champion/splash",
+    type: "splash",
+    label: "Splash Clue",
+    thresholdKey: "splashClueThreshold",
+  },
+];
 
 export default function Game() {
-  const [history] = useState(() => getChampionGuessHistory().reverse());
-  const [validGuesses, setValidGuesses] = useState<ChampionOption[]>([]);
-  const [champions, setChampions] =
-    useState<ChampionComparisonResult[]>(history);
-  const [guesses, setGuesses] = useState<string[]>(() =>
-    history.map((champ) => champ[0].guessedChampion),
-  );
-  const [currentGuess, setGuess] = useState<string>();
-  const [correctGuess, setCorrectGuess] = useState(false);
-  const [title, setTitle] = useState("");
-  const [guessCount, setGuessCount] = useState(history.length);
-  const [clueBoxKey, setClueBoxKey] = useState(0);
-  const rerollRound = useRef(0);
-
+  const game = useGuessGame(config);
   const isColorBlindMode = useAppSelector(
     (state) => state.colorBlindReducer.isColorBlindMode,
   );
-
   const hideResource = useAppSelector(
     (state) => state.hideResourceReducer.hideResource,
   );
-
-  const setHistory = () => {
-    const saved = getChampionGuessHistory().reverse();
-
-    if (saved.length > 0) {
-      setChampions(saved);
-      setGuesses(saved.map((champ) => champ[0].guessedChampion));
-      setGuessCount(saved.length);
-    }
-  };
-
-  const FetchChampions = () => {
-    api
-      .get<ChampionsResponse>("/champions")
-      .then((response) => {
-        if (response.data.status === "success") {
-          setValidGuesses(
-            toChampionOptions(
-              response.data.champions,
-              getChampionGuessHistory().map((champ) => champ[0].championKey),
-            ),
-          );
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-      });
-  };
-
-  useEffect(() => {
-    FetchChampions();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const Guess = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (!currentGuess) {
-      return;
-    }
-
-    if (guesses.indexOf(currentGuess) !== -1) {
-      return;
-    }
-
-    setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
-    setGuesses((previous) => [...previous, currentGuess]);
-
-    const round = rerollRound.current;
-
-    api
-      .post<ChampionGuessResponse>("/guess", {
-        guess: currentGuess,
-      } satisfies GuessBody)
-      .then((response) => {
-        if (round !== rerollRound.current) {
-          return;
-        }
-        if (response.data.status !== "success") {
-          return;
-        }
-        saveTries(1);
-
-        const correct = response.data.correctGuess;
-        const data = response.data.properties;
-
-        setGuessCount(response.data.guessCount);
-
-        setChampions((previous) => [data, ...previous]);
-        addToChampionGuessHistory(data);
-
-        // Server count is authoritative; older local entries can come from an earlier round (old reroll bug).
-        if (!correct && trimChampionGuessHistory(response.data.guessCount)) {
-          setHistory();
-          FetchChampions();
-        }
-
-        if (correct) {
-          if (guesses.length === 0) {
-            saveFirstTries();
-          }
-          saveGamesPlayed();
-          setCorrectGuess(true);
-          clearChampionHistory();
-          setTitle(response.data.title ?? "");
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-        setChampions([]);
-      });
-  };
-
-  const Restart = () => {
-    FetchChampions();
-
-    setGuesses([]);
-    setChampions([]);
-    setGuess(undefined);
-    setCorrectGuess(false);
-    setGuessCount(0);
-    setClueBoxKey((prev) => prev + 1);
-  };
-
-  const handleReroll = () => {
-    rerollRound.current += 1;
-    clearChampionHistory();
-    Reroll("champion");
-  };
 
   return (
     <div className="container main pt-4 pb-5 mb-5">
@@ -180,120 +83,59 @@ export default function Game() {
       <h3 className="text-center pb-3">Start guessing your champion</h3>
 
       <div className="d-flex justify-content-center mt-4 mb-3">
-        <form
-          className="form-control row g-3 mb-4"
-          onSubmit={Guess}
-          id="guess-form"
-        >
-          <Select<ChampionOption>
-            className="select"
-            options={validGuesses}
-            onChange={(selectedOption) => setGuess(selectedOption?.value)}
-            isDisabled={correctGuess}
-            styles={SelectStyles}
-            placeholder="Type champions name"
-            filterOption={customFilterOptionChamps}
-            formatOptionLabel={(data) => (
-              <div className="select-option">
-                <LazyLoadImage
-                  src={"/40_40/champions/" + data.image + ".webp"}
-                  alt="Champion icon"
-                  threshold={200}
-                />
-                <span>{data.label}</span>
-              </div>
-            )}
-            theme={SelectTheme}
-          />
-
-          <div className="d-flex justify-content-evenly">
-            {correctGuess ? (
-              <button
-                key="next"
-                type="button"
-                className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
-                onClick={Restart}
-              >
-                Next
-              </button>
-            ) : (
-              <button
-                key="guess"
-                type="submit"
-                className="btn btn-dark mb-3 mt-1 min-vw-25"
-              >
-                Guess
-              </button>
-            )}
-            {!correctGuess && guesses.length >= 15 ? (
-              <button
-                className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
-                type="button"
-                onClick={handleReroll}
-              >
-                Reroll
-              </button>
-            ) : (
-              ""
-            )}
-          </div>
-        </form>
+        <GuessForm
+          className="mb-4"
+          options={game.options}
+          selectProps={championSelect}
+          isSolved={game.winner !== null}
+          canReroll={game.canReroll}
+          onGuess={game.guess}
+          onNext={game.restart}
+          onReroll={game.reroll}
+        />
       </div>
 
       <ClueBox
-        key={clueBoxKey}
-        guessCount={guessCount}
+        key={game.round}
+        guessCount={game.guessCount}
         gameType="champion"
-        clueEndpoints={[
-          {
-            endpoint: "/clue/champion/ability",
-            type: "ability",
-            label: "Ability Clue",
-            thresholdKey: "abilityClueThreshold",
-          },
-          {
-            endpoint: "/clue/champion/splash",
-            type: "splash",
-            label: "Splash Clue",
-            thresholdKey: "splashClueThreshold",
-          },
-        ]}
+        clueEndpoints={clueEndpoints}
       />
 
       <div className="scroll-container">
-        {champions.length > 0 ? <Titles /> : ""}
+        {game.rows.length > 0 && <Titles />}
 
         <div id="champions">
-          {champions.map((champ) => (
+          {game.rows.map(([champion, similarites]) => (
             <ChampionDetails
-              key={champ[0].championKey}
-              championKey={champ[0].championKey}
-              gender={champ[0].gender}
-              genre={champ[0].genre}
-              resource={champ[0].resource}
-              rangeTypes={champ[0].rangeType}
-              positions={champ[0].position}
-              releaseYear={champ[0].releaseYear}
-              regions={champ[0].region}
-              damageType={champ[0].damageType}
-              similarites={champ[1]}
+              key={champion.championKey}
+              championKey={champion.championKey}
+              gender={champion.gender}
+              genre={champion.genre}
+              resource={champion.resource}
+              rangeTypes={champion.rangeType}
+              positions={champion.position}
+              releaseYear={champion.releaseYear}
+              regions={champion.region}
+              damageType={champion.damageType}
+              similarites={similarites}
               isColorBlindMode={isColorBlindMode}
               hideResource={hideResource}
-              name={champ[0].guessedChampion}
+              name={champion.guessedChampion}
             />
           ))}
         </div>
       </div>
 
-      {correctGuess && champions[0] ? (
+      {game.winner && (
         <Victory
-          championKey={champions[0][0].championKey}
-          champion={champions[0][0].guessedChampion}
-          tries={guessCount}
-          title={title}
+          {...championVictory({
+            key: game.winner[0].championKey,
+            name: game.winner[0].guessedChampion,
+          })}
+          title={game.title}
+          tries={game.guessCount}
         />
-      ) : (
-        ""
       )}
     </div>
   );

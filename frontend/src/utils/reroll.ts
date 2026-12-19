@@ -17,3 +17,4 @@ const Reroll = (type: RerollType) => {
 };
 
 export { Reroll };
+export type { RerollType };

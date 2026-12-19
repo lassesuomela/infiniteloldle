@@ -1,310 +1,75 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import Select from "react-select";
-import api from "../../utils/api";
-import { useAppSelector } from "../../store/hooks";
-import type {
-  ItemsResponse,
-  OldItemGuessResponse,
-  OldItemSpriteResponse,
-  GuessBody,
-  OldItemResult,
-} from "../../types/api";
-import { Reroll } from "../../utils/reroll";
-import {
-  saveFirstTries,
-  saveGamesPlayed,
-  saveTries,
-} from "../../utils/saveStats";
+import type { OldItemGuessResponse, OldItemResult } from "../../types/api";
 import {
   addToOldItemGuessHistory,
   clearOldItemHistory,
   getOldItemGuessHistory,
 } from "../history";
-import ItemImg from "./components/ItemImg";
-import Victory from "./components/Victory";
+import type { GuessOption } from "./components/GuessForm";
+import ImageGuessGame, {
+  type ImageGuessGameConfig,
+} from "./components/ImageGuessGame";
 import {
-  customFilterOptionItems,
-  HoverSelectStyles,
-  SelectTheme,
-} from "./styles/selectStyles";
+  base64Image,
+  imageLoader,
+  itemOptionsLoader,
+  postGuess,
+} from "./components/loaders";
+import ResultTile from "./components/ResultTile";
+import { itemSelect } from "./components/selectPresets";
 
-type GuessOption = { value: string; label: string };
+const imageSrc = (id: string) => `/old_items/${id}.webp`;
+
+const config: ImageGuessGameConfig<OldItemResult, GuessOption> = {
+  heading: "Which legacy item is this?",
+  image: {
+    containerId: "itemContainer",
+    id: "spriteImg",
+    alt: "Item sprite.",
+  },
+  rerollType: "oldItem",
+  rerollThreshold: 10,
+  history: {
+    get: getOldItemGuessHistory,
+    add: addToOldItemGuessHistory,
+    clear: clearOldItemHistory,
+  },
+  getRowName: (result) => result.name,
+  fetchOptions: itemOptionsLoader("/oldItems"),
+  fetchImage: imageLoader("/oldItem", base64Image),
+  submitGuess: async (guess) => {
+    const data = await postGuess<OldItemGuessResponse>("/oldItem", guess);
+    if (data.status !== "success") {
+      return null;
+    }
+    return {
+      row: {
+        id: data.itemId ?? "",
+        name: data.name,
+        isCorrect: data.correctGuess,
+      },
+      isCorrect: data.correctGuess,
+      guessCount: data.guessCount,
+    };
+  },
+  selectProps: itemSelect,
+  renderRow: (result, isColorBlindMode) => (
+    <ResultTile
+      key={result.id}
+      id={`itemImg-${result.id}`}
+      imageSrc={imageSrc(result.id)}
+      alt={result.name}
+      tooltip={result.name}
+      isCorrect={result.isCorrect}
+      isColorBlindMode={isColorBlindMode}
+    />
+  ),
+  getVictory: (result) => ({
+    name: result.name,
+    imageSrc: imageSrc(result.id),
+    imageClassName: "itemImg",
+  }),
+};
 
 export default function OldItemGame() {
-  const [history] = useState(() => getOldItemGuessHistory().reverse());
-  const [validGuesses, setValidGuesses] = useState<GuessOption[]>([]);
-  const [items, setItems] = useState<OldItemResult[]>(history);
-  const [guesses, setGuesses] = useState<string[]>(() =>
-    history.map((item) => item.name),
-  );
-  const [currentGuess, setGuess] = useState("");
-  const [correctGuess, setCorrectGuess] = useState(false);
-  const [sprite, setSprite] = useState("");
-  const [guessCount, setGuessCount] = useState(0);
-
-  const isColorBlindMode = useAppSelector(
-    (state) => state.colorBlindReducer.isColorBlindMode,
-  );
-
-  const isMonochrome = useAppSelector(
-    (state) => state.monochromeReducer.isMonochrome,
-  );
-
-  const randomRotate = useAppSelector(
-    (state) => state.randomRotateReducer.randomRotate,
-  );
-
-  const FetchItems = () => {
-    api
-      .get<ItemsResponse>("/oldItems")
-      .then((response) => {
-        if (response.data.status === "success") {
-          const data = response.data.items;
-          data.sort((a, b) => a.value.localeCompare(b.value));
-
-          // Remove already guessed items from valid guesses
-          const guessHistoryNames = new Set(
-            getOldItemGuessHistory().map((item) => item.name),
-          );
-
-          const transformedData = data
-            .filter((item) => !guessHistoryNames.has(item.value))
-            .map((champion) => ({
-              value: champion.value,
-              label: champion.value,
-            }));
-
-          setValidGuesses(transformedData);
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-      });
-  };
-
-  const ApplyBlur = useCallback(
-    (_guessCount: number) => {
-      const spriteImg = document.getElementById("spriteImg");
-      if (!spriteImg) return;
-
-      const initialBlur = 1.0;
-      let blurVal = initialBlur;
-
-      for (let i = 0; i < _guessCount; i++) {
-        blurVal -= blurVal * 0.4;
-      }
-
-      spriteImg.style.filter = `blur(${blurVal.toFixed(3)}em) ${
-        isMonochrome ? "grayscale(1)" : ""
-      }`;
-    },
-    [isMonochrome],
-  );
-
-  useEffect(() => {
-    if (sprite) {
-      ApplyBlur(guesses.length);
-    }
-  }, [sprite, guesses, isMonochrome, ApplyBlur]);
-
-  const FetchItemImage = () => {
-    api
-      .get<OldItemSpriteResponse>("/oldItem")
-      .then((response) => {
-        if (response.data.status === "success") {
-          if (response.data.result) {
-            setSprite(response.data.result);
-          }
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-      });
-  };
-
-  useEffect(() => {
-    FetchItems();
-    FetchItemImage();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const Guess = (e: FormEvent) => {
-    e.preventDefault();
-
-    if (!currentGuess) {
-      return;
-    }
-
-    if (guesses.indexOf(currentGuess) !== -1) {
-      return;
-    }
-
-    setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
-    setGuesses((previous) => [...previous, currentGuess]);
-
-    api
-      .post<OldItemGuessResponse>("/oldItem", {
-        guess: currentGuess,
-      } satisfies GuessBody)
-      .then((response) => {
-        if (response.data.status !== "success") {
-          return;
-        }
-
-        saveTries(1);
-
-        const isCorrect = response.data.correctGuess;
-        const itemId = response.data.itemId ?? "";
-        const name = response.data.name;
-        const currentGuessCount = response.data.guessCount;
-
-        if (currentGuessCount !== undefined) {
-          setGuessCount(currentGuessCount);
-        }
-
-        setItems((previous) => [{ id: itemId, name, isCorrect }, ...previous]);
-
-        addToOldItemGuessHistory({ id: itemId, name, isCorrect });
-
-        const spriteImg = document.getElementById("spriteImg");
-
-        if (isCorrect) {
-          if (guesses.length === 0) {
-            saveFirstTries();
-          }
-          saveGamesPlayed();
-          setCorrectGuess(true);
-          if (spriteImg) spriteImg.style.filter = "";
-          clearOldItemHistory();
-        } else {
-          ApplyBlur(guesses.length + 1);
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-        setItems([]);
-      });
-  };
-
-  const Restart = () => {
-    setTimeout(() => ApplyBlur(0), 0);
-
-    FetchItemImage();
-    FetchItems();
-
-    setGuesses([]);
-    setItems([]);
-    setGuess("");
-    setCorrectGuess(false);
-    setGuessCount(0);
-
-    clearOldItemHistory();
-  };
-
-  const HandleReroll = () => {
-    clearOldItemHistory();
-    setGuesses([]);
-    setItems([]);
-    Reroll("oldItem");
-  };
-
-  return (
-    <div className="container main pt-4 pb-5 mb-5">
-      <h3 className="text-center pb-3">Which legacy item is this?</h3>
-
-      <div
-        className="container d-flex justify-content-center shadow"
-        id="itemContainer"
-      >
-        <img
-          src={`data:image/webp;base64,${sprite}`}
-          style={{
-            transform: `${randomRotate ? "rotate(180deg)" : ""}`,
-          }}
-          className="rounded p-4"
-          id="spriteImg"
-          alt="Item sprite."
-          draggable="false"
-        />
-      </div>
-
-      <div className="d-flex justify-content-center mt-4 pt-3 mb-3">
-        <form
-          className="form-control row g-3 mb-2"
-          onSubmit={Guess}
-          id="guess-form"
-        >
-          <Select
-            options={validGuesses}
-            onChange={(selectedOption) => {
-              if (selectedOption) setGuess(selectedOption.value);
-            }}
-            isDisabled={correctGuess}
-            placeholder="Type items name"
-            filterOption={customFilterOptionItems}
-            styles={HoverSelectStyles}
-            theme={SelectTheme}
-            formatOptionLabel={(data) => (
-              <div className="select-option">
-                <span>{data.label}</span>
-              </div>
-            )}
-          />
-
-          <div className="d-flex justify-content-evenly">
-            {correctGuess ? (
-              <button
-                type="button"
-                className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
-                onClick={Restart}
-              >
-                Next
-              </button>
-            ) : (
-              <button
-                type="submit"
-                className="btn btn-dark mb-3 mt-1 min-vw-25"
-              >
-                Guess
-              </button>
-            )}
-            {!correctGuess && guesses.length >= 10 ? (
-              <button
-                type="button"
-                className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
-                onClick={HandleReroll}
-              >
-                Reroll
-              </button>
-            ) : (
-              ""
-            )}
-          </div>
-        </form>
-      </div>
-
-      <div id="championsImgs" className="container">
-        {items.map((item) => (
-          <ItemImg
-            key={item.id}
-            itemId={item.id}
-            name={item.name}
-            isCorrect={item.isCorrect}
-            path="/old_items/"
-            isColorBlindMode={isColorBlindMode}
-          />
-        ))}
-      </div>
-
-      {correctGuess ? (
-        <Victory
-          championKey={items[0]?.id ?? ""}
-          champion={currentGuess}
-          tries={guessCount}
-          isOldItem={true}
-        />
-      ) : (
-        ""
-      )}
-    </div>
-  );
+  return <ImageGuessGame config={config} />;
 }
