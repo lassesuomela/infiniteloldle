@@ -1,5 +1,5 @@
 import { act, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toggleMonochrome } from "../../../store/monochromeSlice";
 import { toggleRandomRotate } from "../../../store/randomRotateSlice";
 import { createTestStore, renderWithStore } from "../testStore";
@@ -41,6 +41,14 @@ describe("GuessImage", () => {
       store.dispatch(toggleMonochrome());
     });
     expect(image().style.filter).toBe("");
+  });
+
+  it("renders without a src, and without a React warning, before loading", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderWithStore(<GuessImage {...props} src="" />);
+    expect(image()).not.toHaveAttribute("src");
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 
   it("follows the monochrome and rotate settings", () => {

@@ -80,7 +80,8 @@ const games = [
     storedRow: championResult,
     response: (name: string, correct: boolean) => ({
       championKey: name,
-      name,
+      // The splash endpoint leaves the name out of a correct answer.
+      ...(correct ? {} : { name }),
       correctGuess: correct,
       guessCount: 1,
     }),
@@ -265,6 +266,9 @@ describe.each(games)("$title game", (game) => {
     await user.click(screen.getByRole("button", { name: "Guess" }));
 
     expect(await screen.findByText("Victory!")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "NameB" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("First try")).toBeInTheDocument();
     expect(stored()).toEqual([]);
     expect(localStorage.getItem("firstTriesPerDay")).not.toBeNull();

@@ -28,7 +28,7 @@ export default function GuessImage({
   return (
     <img
       id={id}
-      src={src}
+      src={src || undefined}
       alt={alt}
       className="rounded p-4"
       draggable="false"

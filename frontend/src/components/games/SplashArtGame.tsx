@@ -42,7 +42,8 @@ const config: ImageGuessGameConfig<ChampionResult, ChampionOption> = {
     return {
       row: {
         key: data.championKey ?? "",
-        name: data.name ?? "",
+        // A correct answer has no name; the guess is the name then.
+        name: data.name ?? guess,
         isCorrect: data.correctGuess,
       },
       isCorrect: data.correctGuess,
