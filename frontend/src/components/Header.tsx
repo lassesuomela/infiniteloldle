@@ -62,77 +62,69 @@ export default function Header() {
               </Link>
             </li>
           </ul>
-          <ul className="navbar-nav ms-auto">
-            <div className="d-flex justify-content-start">
-              <button
-                type="button"
+          <ul className="navbar-nav ms-auto flex-row">
+            <li className="nav-item d-flex">
+              <Link
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="about-tooltip"
                 data-tooltip-content="About"
                 aria-label="About"
+                to="about"
               >
-                <li className="nav-item">
-                  <Link className="nav-link" aria-label="About" to="about">
-                    <span className="material-symbols-outlined">help</span>
-                  </Link>
-                </li>
-              </button>
+                <div className="nav-link">
+                  <span className="material-symbols-outlined">help</span>
+                </div>
+              </Link>
               <Tooltip id="about-tooltip" />
-              <button
-                type="button"
+            </li>
+            <li className="nav-item d-flex">
+              <Link
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="legal-tooltip"
                 data-tooltip-content="Legal"
                 aria-label="Legal"
+                to="legal"
               >
-                <li className="nav-item">
-                  <Link className="nav-link" aria-label="Legal" to="legal">
-                    <span className="material-symbols-outlined">gavel</span>
-                  </Link>
-                </li>
-              </button>
+                <div className="nav-link">
+                  <span className="material-symbols-outlined">gavel</span>
+                </div>
+              </Link>
               <Tooltip id="legal-tooltip" />
-              <button
-                type="button"
+            </li>
+            <li className="nav-item d-flex">
+              <Link
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="stats-tooltip"
                 data-tooltip-content="My stats"
                 aria-label="My stats"
+                to="stats/me"
               >
-                <li className="nav-item">
-                  <Link
-                    className="nav-link"
-                    aria-label="My stats"
-                    to="stats/me"
-                  >
-                    <span className="material-symbols-outlined">trophy</span>
-                  </Link>
-                </li>
-              </button>
+                <div className="nav-link">
+                  <span className="material-symbols-outlined">trophy</span>
+                </div>
+              </Link>
               <Tooltip id="stats-tooltip" />
-              <button
-                type="button"
+            </li>
+            <li className="nav-item d-flex">
+              <Link
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="data-tooltip"
                 data-tooltip-content="Global statistics"
                 aria-label="Global statistics"
+                to="stats"
               >
-                <li className="nav-item">
-                  <Link
-                    className="nav-link"
-                    aria-label="Global statistics"
-                    to="stats"
-                  >
-                    <span className="material-symbols-outlined">
-                      monitoring
-                    </span>
-                  </Link>
-                </li>
-              </button>
+                <div className="nav-link">
+                  <span className="material-symbols-outlined">monitoring</span>
+                </div>
+              </Link>
               <Tooltip id="data-tooltip" />
+            </li>
+            <li className="nav-item d-flex">
               <Modifications />
+            </li>
+            <li className="nav-item d-flex">
               <Settings />
-            </div>
+            </li>
           </ul>
         </div>
       </div>
