@@ -1,11 +1,11 @@
 import { Tooltip } from "react-tooltip";
 
-interface ChampionImgProps {
+type ChampionImgProps = {
   isColorBlindMode: boolean;
   isCorrect: boolean;
   championKey: string;
   name: string;
-}
+};
 
 export default function ChampionImg(props: ChampionImgProps) {
   const checkColorBlindMode = (): string => {

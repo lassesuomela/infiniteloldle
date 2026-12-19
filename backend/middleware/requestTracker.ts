@@ -8,7 +8,11 @@ const REQUESTS_KEY = "stats:requests";
 const DAU_KEY = "stats:dau";
 const TOKENS_KEY = "stats:tokens";
 
-const trackRequests = async (_req: Request, _res: Response, next: NextFunction) => {
+const trackRequests = async (
+  _req: Request,
+  _res: Response,
+  next: NextFunction,
+) => {
   if (process.env["NODE_ENV"] === "test") {
     next();
     return;
@@ -78,9 +82,9 @@ const saveStats = async () => {
           players: data[1]?.[0]?.["player_count"] ?? 0,
         };
 
-        statsModel.create(payload, async (err, result) => {
-          if (err) {
-            logger.error({ err }, "Error saving stats to DB");
+        statsModel.create(payload, async (saveErr, result) => {
+          if (saveErr) {
+            logger.error({ err: saveErr }, "Error saving stats to DB");
           } else {
             logger.info({ result }, "Stats saved to DB");
           }

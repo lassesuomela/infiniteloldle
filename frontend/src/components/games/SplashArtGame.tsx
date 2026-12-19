@@ -1,10 +1,5 @@
 import axios from "axios";
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type FormEvent,
-} from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import Select from "react-select";
 import { useAppSelector } from "../../store/hooks";
@@ -37,14 +32,17 @@ import {
 } from "./styles/selectStyles";
 
 export default function SplashArtGame() {
+  const [history] = useState(() => getSkinGuessHistory().reverse());
   const [validGuesses, setValidGuesses] = useState<ChampionOption[]>([]);
-  const [champions, setChampions] = useState<ChampionResult[]>([]);
-  const [guesses, setGuesses] = useState<string[]>([]);
+  const [champions, setChampions] = useState<ChampionResult[]>(history);
+  const [guesses, setGuesses] = useState<string[]>(() =>
+    history.map((item) => item.name),
+  );
   const [currentGuess, setGuess] = useState("");
   const [correctGuess, setCorrectGuess] = useState(false);
   const [sprite, setSprite] = useState("");
   const [title, setTitle] = useState("");
-  const [guessCount, setGuessCount] = useState(0);
+  const [guessCount, setGuessCount] = useState(history.length);
   const [clueBoxKey, setClueBoxKey] = useState(0);
 
   const isColorBlindMode = useAppSelector(
@@ -58,22 +56,6 @@ export default function SplashArtGame() {
   const randomRotate = useAppSelector(
     (state) => state.randomRotateReducer.randomRotate,
   );
-
-  useEffect(() => {
-    FetchChampions();
-    FetchSplashArt();
-    SetHistory();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const SetHistory = () => {
-    const history = getSkinGuessHistory().reverse();
-
-    if (history.length > 0) {
-      setChampions(history);
-      setGuesses(history.map((item) => item.name));
-      setGuessCount(history.length);
-    }
-  };
 
   const FetchChampions = () => {
     axios
@@ -110,6 +92,11 @@ export default function SplashArtGame() {
       });
   };
 
+  useEffect(() => {
+    FetchChampions();
+    FetchSplashArt();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const Guess = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -122,7 +109,7 @@ export default function SplashArtGame() {
     }
 
     setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
-    setGuesses((guesses) => [...guesses, currentGuess]);
+    setGuesses((previous) => [...previous, currentGuess]);
 
     axios
       .post<SplashGuessResponse>(
@@ -144,7 +131,7 @@ export default function SplashArtGame() {
         const name = response.data.name ?? "";
         setGuessCount(response.data.guessCount);
         // Use object instead of tuple
-        setChampions((champions) => [{ key, isCorrect, name }, ...champions]);
+        setChampions((previous) => [{ key, isCorrect, name }, ...previous]);
         addToSkinGuessHistory({ key, isCorrect, name });
 
         const spriteImg = document.getElementById("spriteImg");
@@ -170,14 +157,14 @@ export default function SplashArtGame() {
   };
 
   const ApplyBlur = useCallback(
-    (guessCount: number) => {
+    (count: number) => {
       const spriteImg = document.getElementById("spriteImg");
       if (!spriteImg) return;
 
       const initialBlur = 1.0;
       let blurVal = initialBlur;
 
-      for (let i = 0; i < guessCount; i++) {
+      for (let i = 0; i < count; i++) {
         blurVal -= blurVal * 0.4;
       }
 
@@ -268,18 +255,23 @@ export default function SplashArtGame() {
           <div className="d-flex justify-content-evenly">
             {correctGuess ? (
               <button
+                type="button"
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                 onClick={Restart}
               >
                 Next
               </button>
             ) : (
-              <button className="btn btn-dark mb-3 mt-1 min-vw-25">
+              <button
+                type="submit"
+                className="btn btn-dark mb-3 mt-1 min-vw-25"
+              >
                 Guess
               </button>
             )}
             {!correctGuess && guesses.length >= 15 ? (
               <button
+                type="button"
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                 onClick={HandleReroll}
               >

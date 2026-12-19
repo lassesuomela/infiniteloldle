@@ -1,4 +1,4 @@
-import { Prisma } from "../../generated/prisma";
+import type { Prisma } from "../../generated/prisma";
 import { prisma } from "./prismaClient";
 
 export async function findById(id: number) {

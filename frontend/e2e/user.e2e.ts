@@ -12,15 +12,20 @@ test.describe("user creation", () => {
     const page = await context.newPage();
     let postCount = 0;
     page.on("request", (request) => {
-      if (request.method() === "POST" && request.url() === `${e2eEnv.apiUrl}/user`) {
+      if (
+        request.method() === "POST" &&
+        request.url() === `${e2eEnv.apiUrl}/user`
+      ) {
         postCount += 1;
       }
     });
-    let resolveBody: (body: { status: string; token: string }) => void =
-      () => undefined;
-    const created = new Promise<{ status: string; token: string }>((resolve) => {
-      resolveBody = resolve;
-    });
+    let resolveBody: (body: { status: string; token: string }) => void = () =>
+      undefined;
+    const created = new Promise<{ status: string; token: string }>(
+      (resolve) => {
+        resolveBody = resolve;
+      },
+    );
     await page.route(`${e2eEnv.apiUrl}/user`, async (route) => {
       if (route.request().method() !== "POST") {
         await route.fallback();
@@ -58,13 +63,18 @@ test.describe("user creation", () => {
   test("reloading keeps the same user", async ({ player, e2eEnv }) => {
     let postCount = 0;
     player.page.on("request", (request) => {
-      if (request.method() === "POST" && request.url() === `${e2eEnv.apiUrl}/user`) {
+      if (
+        request.method() === "POST" &&
+        request.url() === `${e2eEnv.apiUrl}/user`
+      ) {
         postCount += 1;
       }
     });
     await player.page.reload();
     await expect(
-      player.page.getByRole("heading", { name: "Start guessing your champion" }),
+      player.page.getByRole("heading", {
+        name: "Start guessing your champion",
+      }),
     ).toBeVisible();
     expect(postCount).toBe(0);
     expect(
@@ -79,10 +89,30 @@ test.describe("user creation", () => {
   test("header links open every game", async ({ player }) => {
     const { page } = player;
     const games = [
-      { link: "Splash", heading: "Whose splash art is this?", sprite: "#spriteImg", src: /^data:image\/webp;base64,.+/ },
-      { link: "Ability", heading: "Whose ability is this?", sprite: "#abilityImg", src: /^data:image\/webp;base64,.+/ },
-      { link: "Item", heading: "Which item is this?", sprite: "#spriteImg", src: /^\/items\/\d+\.webp$/ },
-      { link: "Legacy item", heading: "Which legacy item is this?", sprite: "#spriteImg", src: /^data:image\/webp;base64,.+/ },
+      {
+        link: "Splash",
+        heading: "Whose splash art is this?",
+        sprite: "#spriteImg",
+        src: /^data:image\/webp;base64,.+/,
+      },
+      {
+        link: "Ability",
+        heading: "Whose ability is this?",
+        sprite: "#abilityImg",
+        src: /^data:image\/webp;base64,.+/,
+      },
+      {
+        link: "Item",
+        heading: "Which item is this?",
+        sprite: "#spriteImg",
+        src: /^\/items\/\d+\.webp$/,
+      },
+      {
+        link: "Legacy item",
+        heading: "Which legacy item is this?",
+        sprite: "#spriteImg",
+        src: /^data:image\/webp;base64,.+/,
+      },
     ];
     await page.goto("/");
     await page.getByRole("link", { name: "Champions", exact: true }).click();
@@ -91,7 +121,9 @@ test.describe("user creation", () => {
     ).toBeVisible();
     for (const game of games) {
       await page.getByRole("link", { name: game.link, exact: true }).click();
-      await expect(page.getByRole("heading", { name: game.heading })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: game.heading }),
+      ).toBeVisible();
       await expect(page.locator(game.sprite)).toHaveAttribute("src", game.src);
     }
   });

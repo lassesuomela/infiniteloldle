@@ -98,7 +98,7 @@ const GuessItem = async (
     // Get guess count from Redis and save to database
 
     const allIds = await itemV2.findAllItemIds();
-    let solvedIds = await userV2.getSolvedItemIds(user.id);
+    const solvedIds = await userV2.getSolvedItemIds(user.id);
 
     // Add the just-solved item if not already present
     if (!solvedIds.includes(correctItem.itemId)) {
@@ -198,8 +198,8 @@ const GetAllItems = (
     }
 
     const items: { value: string }[] = [];
-    result.forEach((item) => {
-      items.push({ value: item["name"] });
+    result.forEach((row) => {
+      items.push({ value: row["name"] });
     });
 
     const response: AllItemsBody = { status: "success", items: items };

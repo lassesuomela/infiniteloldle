@@ -1,0 +1,120 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "import", "jsx-a11y"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "eqeqeq": ["error", "smart"],
+    "no-var": "error",
+    "prefer-const": "error",
+    "no-debugger": "error",
+    "typescript/no-explicit-any": "error",
+    "no-await-in-loop": "warn",
+    "no-throw-literal": "error",
+    "no-shadow": "warn",
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_"
+      }
+    ],
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-expect-error": "allow-with-description",
+        "ts-ignore": true,
+        "ts-nocheck": true
+      }
+    ],
+    "typescript/consistent-type-imports": [
+      "error",
+      {
+        "fixStyle": "separate-type-imports"
+      }
+    ],
+    "typescript/consistent-type-definitions": ["warn", "type"],
+    "typescript/no-non-null-assertion": "warn",
+    "typescript/no-misused-promises": [
+      "error",
+      {
+        "checksVoidReturn": false
+      }
+    ],
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/immutability": "error",
+    "react/static-components": "error",
+    "react/set-state-in-effect": "error",
+    "react/button-has-type": "error",
+    "react/no-array-index-key": "error",
+    "react/no-unescaped-entities": "error",
+    "react/no-danger": "error",
+    "react/jsx-key": "error",
+    "react/jsx-no-target-blank": "error",
+    "react/jsx-no-useless-fragment": "error",
+    "react/set-state-in-render": "error",
+    "jsx-a11y/alt-text": "error",
+    "jsx-a11y/label-has-associated-control": "error",
+    "jsx-a11y/img-redundant-alt": "error",
+    "jsx-a11y/no-redundant-roles": "error",
+    "jsx-a11y/anchor-is-valid": "error",
+    "jsx-a11y/autocomplete-valid": "error"
+  },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/generated/**",
+    "**/test-results/**",
+    "**/public/**",
+    "**/venv/**",
+    ".agent/**"
+  ],
+  "overrides": [
+    {
+      "files": ["backend/**"],
+      "rules": {
+        "no-console": "error"
+      }
+    },
+    {
+      "files": ["backend/cron/scripts/**", "backend/tests/**"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      "files": ["frontend/e2e/**"],
+      "rules": {
+        "react/rules-of-hooks": "off",
+        "no-empty-pattern": "off",
+        "no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["backend/cron/**"],
+      "rules": {
+        "no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["backend/tests/**"],
+      "rules": {
+        "no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "frontend/e2e/**"],
+      "rules": {
+        "typescript/unbound-method": "off"
+      }
+    }
+  ],
+  "options": {
+    "typeAware": true
+  }
+}

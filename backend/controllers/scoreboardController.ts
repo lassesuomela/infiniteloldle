@@ -35,11 +35,17 @@ const TopAllTime = (
       });
     }
 
+    const registered = result[1]?.[0];
+    const players = result[2]?.[0];
+    if (!registered || !players) {
+      throw new Error("Scoreboard counts are missing");
+    }
+
     const response: TopAllTimeBody = {
       status: "success",
       scores: result[0],
-      registered_count: result[1]![0]!["registered_count"],
-      player_count: result[2]![0]!["player_count"],
+      registered_count: registered["registered_count"],
+      player_count: players["player_count"],
     };
 
     cache.saveCache(key, response);

@@ -1,12 +1,12 @@
 import type { Express } from "express";
 
-interface SentryInitOptions {
+type SentryInitOptions = {
   dsn?: string;
   sendDefaultPii?: boolean;
   enableLogs?: boolean;
   tracesSampleRate?: number;
   integrations?: unknown[];
-}
+};
 
 const exampleDsn = "https://examplePublicKey@o0.ingest.example.invalid/0";
 process.env["SENTRY_DSN"] = exampleDsn;
@@ -22,7 +22,9 @@ const mockPinoIntegration = jest.fn((options: unknown) => ({
   name: "Pino",
   options,
 }));
-const mockSetupExpressErrorHandler = jest.fn((_app: Express): void => undefined);
+const mockSetupExpressErrorHandler = jest.fn(
+  (_app: Express): void => undefined,
+);
 
 jest.mock("@sentry/node", () => ({
   init: mockInit,

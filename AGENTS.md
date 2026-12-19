@@ -1,6 +1,6 @@
 # Infiniteloldle
 
-Endless Wordle-style League of Legends guessing game: React + Vite frontend (`frontend/`) and Express + Prisma/MySQL + Redis backend (`backend/`). Each folder is a separate npm package with no root workspace, so run commands inside the package you're changing.
+Endless Wordle-style League of Legends guessing game: React + Vite frontend (`frontend/`) and Express + Prisma/MySQL + Redis backend (`backend/`). Each folder is a separate npm package with no root workspace, so run commands inside the package you're changing. The root `package.json` only holds lint and format tooling for the whole repo.
 
 ## Commands
 
@@ -11,7 +11,7 @@ Endless Wordle-style League of Legends guessing game: React + Vite frontend (`fr
 | Test      | `npm test` (integration tests need MySQL)     | `npm test` (Vitest)      |
 | Build     | `npm run build` (required before `npm start`) | `npm run build`          |
 
-Before you finish, run typecheck, and tests where they exist, in every package you touched. CI runs both.
+Before you finish, run typecheck, and tests where they exist, in every package you touched, plus `npm run lint` and `npm run format:check` in the repo root. CI runs all of them. Lint is type-aware, so it needs both packages installed and the Prisma client generated. A pre-commit hook (lefthook, installed by `npm ci` in the root) formats and lints staged files; don't bypass it with `--no-verify`.
 
 Don't write comments that restate what the code or config already says. Only comment on a non-obvious *why*: a workaround, a constraint, or a surprising behaviour.
 

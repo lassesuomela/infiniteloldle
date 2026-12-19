@@ -43,7 +43,9 @@ describe("game API response types", () => {
       "status" | "message"
     >();
     expectTypeOf<OptionalKeys<ApiErrorResponse>>().toBeNever();
-    expectTypeOf<ApiSuccess<{ n: number }>["status"]>().toEqualTypeOf<"success">();
+    expectTypeOf<
+      ApiSuccess<{ n: number }>["status"]
+    >().toEqualTypeOf<"success">();
     expectTypeOf<ApiSuccess<{ n: number }>["n"]>().toEqualTypeOf<number>();
   });
 
@@ -148,7 +150,9 @@ describe("game API response types", () => {
     expectTypeOf<Failure<ItemsResponse>>().not.toBeNever();
     expectTypeOf<Failure<ItemsResponse>>().not.toHaveProperty("items");
     expectTypeOf<Failure<ItemsResponse>>().not.toHaveProperty("message");
-    expectTypeOf<keyof Failure<ItemsResponse>>().toEqualTypeOf<"status" | "error">();
+    expectTypeOf<keyof Failure<ItemsResponse>>().toEqualTypeOf<
+      "status" | "error"
+    >();
     expectTypeOf<Failure<ItemsResponse>["error"]>().toEqualTypeOf<unknown>();
     expectTypeOf<Failure<ItemsResponse>>().toEqualTypeOf<LegacyListError>();
 
@@ -162,15 +166,21 @@ describe("game API response types", () => {
     expectTypeOf<Failure<OldItemsResponse>>().not.toBeNever();
     expectTypeOf<Failure<OldItemsResponse>>().not.toHaveProperty("items");
     expectTypeOf<Failure<OldItemsResponse>>().not.toHaveProperty("message");
-    expectTypeOf<keyof Failure<OldItemsResponse>>().toEqualTypeOf<"status" | "error">();
+    expectTypeOf<keyof Failure<OldItemsResponse>>().toEqualTypeOf<
+      "status" | "error"
+    >();
     expectTypeOf<Failure<OldItemsResponse>["error"]>().toEqualTypeOf<unknown>();
     expectTypeOf<Failure<OldItemsResponse>>().toEqualTypeOf<LegacyListError>();
   });
 
   it("GET /item, /oldItem, /splash and /ability sprites", () => {
     expectTypeOf<Success<ItemSpriteResponse>>().not.toBeNever();
-    expectTypeOf<Success<ItemSpriteResponse>["result"]>().toEqualTypeOf<number>();
-    expectTypeOf<Failure<ItemSpriteResponse>["message"]>().toEqualTypeOf<string>();
+    expectTypeOf<
+      Success<ItemSpriteResponse>["result"]
+    >().toEqualTypeOf<number>();
+    expectTypeOf<
+      Failure<ItemSpriteResponse>["message"]
+    >().toEqualTypeOf<string>();
     expectTypeOf<keyof Failure<ItemSpriteResponse>>().toEqualTypeOf<
       "status" | "message"
     >();
@@ -253,7 +263,9 @@ describe("game API response types", () => {
     expectTypeOf<Ok["correctGuess"]>().toEqualTypeOf<boolean>();
     expectTypeOf<Ok["championKey"]>().toEqualTypeOf<string | null>();
     expectTypeOf<Ok["name"]>().toEqualTypeOf<string | null>();
-    expectTypeOf<Exclude<Ok["abilityName"], undefined>>().toEqualTypeOf<string>();
+    expectTypeOf<
+      Exclude<Ok["abilityName"], undefined>
+    >().toEqualTypeOf<string>();
     expectTypeOf<Ok["guessCount"]>().toEqualTypeOf<number>();
     expectTypeOf<OptionalKeys<Ok>>().toEqualTypeOf<"abilityName">();
     expectTypeOf<keyof Failure<AbilityGuessResponse>>().toEqualTypeOf<
@@ -264,7 +276,9 @@ describe("game API response types", () => {
   it("GET /config", () => {
     type Clue = Success<ClueConfigResponse>["config"]["clue"];
     expectTypeOf<Success<ClueConfigResponse>>().not.toBeNever();
-    expectTypeOf<keyof Clue>().toEqualTypeOf<"champion" | "ability" | "splash">();
+    expectTypeOf<keyof Clue>().toEqualTypeOf<
+      "champion" | "ability" | "splash"
+    >();
     expectTypeOf<keyof Clue["champion"]>().toEqualTypeOf<
       "abilityClueThreshold" | "splashClueThreshold"
     >();
@@ -274,11 +288,15 @@ describe("game API response types", () => {
     expectTypeOf<
       Clue["champion"]["splashClueThreshold"]
     >().toEqualTypeOf<number>();
-    expectTypeOf<keyof Clue["ability"]>().toEqualTypeOf<"splashClueThreshold">();
+    expectTypeOf<
+      keyof Clue["ability"]
+    >().toEqualTypeOf<"splashClueThreshold">();
     expectTypeOf<
       Clue["ability"]["splashClueThreshold"]
     >().toEqualTypeOf<number>();
-    expectTypeOf<keyof Clue["splash"]>().toEqualTypeOf<"abilityClueThreshold">();
+    expectTypeOf<
+      keyof Clue["splash"]
+    >().toEqualTypeOf<"abilityClueThreshold">();
     expectTypeOf<
       Clue["splash"]["abilityClueThreshold"]
     >().toEqualTypeOf<number>();

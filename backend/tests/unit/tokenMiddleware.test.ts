@@ -1,14 +1,14 @@
 import type { NextFunction, Request, Response } from "express";
 import token from "../../middleware/token";
 
-interface FakeRequest {
+type FakeRequest = {
   headers: { authorization?: string };
   token?: string;
-}
+};
 
-interface FakeResponse {
+type FakeResponse = {
   json: jest.Mock;
-}
+};
 
 const run = (
   authorization?: string,

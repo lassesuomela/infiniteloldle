@@ -1,4 +1,4 @@
-import { AbilityKey } from "../../generated/prisma";
+import type { AbilityKey } from "../../generated/prisma";
 import { prisma } from "./prismaClient";
 
 export async function findById(id: number) {

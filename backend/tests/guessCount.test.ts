@@ -29,7 +29,8 @@ describe("Testing guess count functionality", () => {
         expect(res.body).toHaveProperty("token");
         token = res.body.token;
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Increment guess count on wrong champion guess", async () => {
@@ -150,7 +151,7 @@ describe("Testing guess count functionality", () => {
       .set("Authorization", "Bearer " + token);
 
     // Check guess count increased
-    let guessCountKey = GuessCountKeys.champion(userId);
+    const guessCountKey = GuessCountKeys.champion(userId);
     let count = await redisCache.getGuessCount(guessCountKey);
     expect(count).toBeGreaterThan(0);
 

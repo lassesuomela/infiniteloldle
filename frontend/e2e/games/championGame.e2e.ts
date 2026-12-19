@@ -1,7 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 import { findUserByToken } from "../support/db";
 import { expect, test } from "../support/fixtures";
-import { clueThresholds, exactText, guess, storedHistory, wrongNames } from "../support/play";
+import {
+  clueThresholds,
+  exactText,
+  guess,
+  storedHistory,
+  wrongNames,
+} from "../support/play";
 import { currentTargetName } from "../support/targets";
 
 const HEADING = "Start guessing your champion";
@@ -17,10 +23,17 @@ function selectInput(page: Page): Locator {
 }
 
 function optionNamed(page: Page, name: string): Locator {
-  return page.getByRole("listbox").getByRole("option").filter({ hasText: exactText(name) });
+  return page
+    .getByRole("listbox")
+    .getByRole("option")
+    .filter({ hasText: exactText(name) });
 }
 
-async function expectNotOffered(page: Page, guessed: string[], stillOffered: string): Promise<void> {
+async function expectNotOffered(
+  page: Page,
+  guessed: string[],
+  stillOffered: string,
+): Promise<void> {
   const input = selectInput(page);
   await input.click();
   await input.fill(stillOffered);
@@ -89,33 +102,55 @@ test.describe("champion game", () => {
       if (made === 3) {
         const stillOffered = wrong[3];
         if (stillOffered === undefined) {
-          throw new Error("the splash clue threshold must leave a fourth wrong name");
+          throw new Error(
+            "the splash clue threshold must leave a fourth wrong name",
+          );
         }
         await expectNotOffered(page, wrong.slice(0, 3), stillOffered);
 
         await page.reload();
-        await expect(page.getByRole("heading", { name: HEADING })).toBeVisible();
+        await expect(
+          page.getByRole("heading", { name: HEADING }),
+        ).toBeVisible();
         await expect(rows(page)).toHaveCount(3);
         expect(await storedHistory(page, HISTORY_KEY)).toHaveLength(3);
       }
 
       if (made === thresholds.abilityClueThreshold) {
         const clueResponse = page.waitForResponse(
-          (response) => response.url() === `${e2eEnv.apiUrl}/clue/champion/ability`,
+          (response) =>
+            response.url() === `${e2eEnv.apiUrl}/clue/champion/ability`,
         );
-        await page.getByRole("button", { name: "Show Ability Clue", exact: true }).click();
-        expect(await (await clueResponse).json()).toMatchObject({ status: "success" });
-        await expect(page.locator('img[alt="ability clue"]')).toHaveAttribute("src", BASE64_WEBP);
-        await expect(page.getByRole("button", { name: "Hide Ability Clue", exact: true })).toBeVisible();
+        await page
+          .getByRole("button", { name: "Show Ability Clue", exact: true })
+          .click();
+        expect(await (await clueResponse).json()).toMatchObject({
+          status: "success",
+        });
+        await expect(page.locator('img[alt="ability clue"]')).toHaveAttribute(
+          "src",
+          BASE64_WEBP,
+        );
+        await expect(
+          page.getByRole("button", { name: "Hide Ability Clue", exact: true }),
+        ).toBeVisible();
       }
 
       if (made === thresholds.splashClueThreshold) {
         const clueResponse = page.waitForResponse(
-          (response) => response.url() === `${e2eEnv.apiUrl}/clue/champion/splash`,
+          (response) =>
+            response.url() === `${e2eEnv.apiUrl}/clue/champion/splash`,
         );
-        await page.getByRole("button", { name: "Show Splash Clue", exact: true }).click();
-        expect(await (await clueResponse).json()).toMatchObject({ status: "success" });
-        await expect(page.locator('img[alt="splash clue"]')).toHaveAttribute("src", BASE64_WEBP);
+        await page
+          .getByRole("button", { name: "Show Splash Clue", exact: true })
+          .click();
+        expect(await (await clueResponse).json()).toMatchObject({
+          status: "success",
+        });
+        await expect(page.locator('img[alt="splash clue"]')).toHaveAttribute(
+          "src",
+          BASE64_WEBP,
+        );
         await expect(page.locator('img[alt="ability clue"]')).toHaveCount(0);
       }
     }
@@ -130,14 +165,25 @@ test.describe("champion game", () => {
   }) => {
     test.slow();
     const { page, token } = player;
-    const { splashClueThreshold } = (await clueThresholds(request, e2eEnv.apiUrl)).champion;
+    const { splashClueThreshold } = (
+      await clueThresholds(request, e2eEnv.apiUrl)
+    ).champion;
     const answer = currentTargetName(token, "champion");
-    const wrong = await wrongNames(request, e2eEnv.apiUrl, "/champions", answer, splashClueThreshold);
+    const wrong = await wrongNames(
+      request,
+      e2eEnv.apiUrl,
+      "/champions",
+      answer,
+      splashClueThreshold,
+    );
     const before = findUserByToken(token);
     expect(before).not.toBeNull();
 
     for (const name of wrong) {
-      expect(await guess(page, name, "/guess")).toMatchObject({ status: "success", correctGuess: false });
+      expect(await guess(page, name, "/guess")).toMatchObject({
+        status: "success",
+        correctGuess: false,
+      });
     }
     await expect(rows(page)).toHaveCount(splashClueThreshold);
 
@@ -149,28 +195,47 @@ test.describe("champion game", () => {
     });
 
     const victory = page.getByRole("dialog");
-    await expect(victory.getByRole("heading", { level: 1, name: "Victory!" })).toBeVisible();
+    await expect(
+      victory.getByRole("heading", { level: 1, name: "Victory!" }),
+    ).toBeVisible();
     await expect(victory.getByRole("heading", { level: 2 })).toHaveText(answer);
-    await expect(victory.getByText(`It took ${splashClueThreshold + 1} tries`, { exact: true })).toBeVisible();
+    await expect(
+      victory.getByText(`It took ${splashClueThreshold + 1} tries`, {
+        exact: true,
+      }),
+    ).toBeVisible();
     // react-select sets visibility: hidden on its input while disabled, which getByRole skips by default.
     await expect(
-      page.locator("#guess-form").getByRole("combobox", { includeHidden: true }),
+      page
+        .locator("#guess-form")
+        .getByRole("combobox", { includeHidden: true }),
     ).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Next", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Guess", exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Next", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Guess", exact: true }),
+    ).toHaveCount(0);
     expect(await storedHistory(page, HISTORY_KEY)).toEqual([]);
     await expect
-      .poll(() => findUserByToken(token)?.currentChampion ?? before?.currentChampion)
+      .poll(
+        () =>
+          findUserByToken(token)?.currentChampion ?? before?.currentChampion,
+      )
       .not.toBe(before?.currentChampion);
 
-    await victory.getByRole("button", { name: "Play again", exact: true }).click();
+    await victory
+      .getByRole("button", { name: "Play again", exact: true })
+      .click();
     await expect(victory).toBeHidden();
 
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(rows(page)).toHaveCount(0);
     await expect(selectInput(page)).toBeEnabled();
     await expect(page.locator("#clue-box")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Guess", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Guess", exact: true }),
+    ).toBeVisible();
   });
 
   test("guessing the answer first shows First try", async ({ player }) => {
@@ -178,10 +243,16 @@ test.describe("champion game", () => {
     const answer = currentTargetName(token, "champion");
 
     const result = await guess(page, answer, "/guess");
-    expect(result).toMatchObject({ status: "success", correctGuess: true, guessCount: 1 });
+    expect(result).toMatchObject({
+      status: "success",
+      correctGuess: true,
+      guessCount: 1,
+    });
 
     const victory = page.getByRole("dialog");
-    await expect(victory.getByRole("heading", { level: 1, name: "Victory!" })).toBeVisible();
+    await expect(
+      victory.getByRole("heading", { level: 1, name: "Victory!" }),
+    ).toBeVisible();
     await expect(victory.getByRole("heading", { level: 2 })).toHaveText(answer);
     await expect(victory.getByText("First try", { exact: true })).toBeVisible();
     expect(await storedHistory(page, HISTORY_KEY)).toEqual([]);

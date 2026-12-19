@@ -9,14 +9,14 @@ export default function Legal() {
       <div id="disclaimer">
         <h2>Disclaimer</h2>
         <p>
-          Infiniteloldle.com isn't endorsed by Riot Games and doesn't reflect
-          the views or opinions of Riot Games or anyone officially involved in
-          producing or managing Riot Games properties. Riot Games, and all
-          associated properties are trademarks or registered trademarks of Riot
-          Games, Inc.
+          Infiniteloldle.com isn&apos;t endorsed by Riot Games and doesn&apos;t
+          reflect the views or opinions of Riot Games or anyone officially
+          involved in producing or managing Riot Games properties. Riot Games,
+          and all associated properties are trademarks or registered trademarks
+          of Riot Games, Inc.
         </p>
         <p>
-          Infiniteloldle.com was created under Riot Games'{" "}
+          Infiniteloldle.com was created under Riot Games&apos;{" "}
           <a
             href="https://www.riotgames.com/en/legal"
             target="_blank"
@@ -33,11 +33,13 @@ export default function Legal() {
         <h2>Privacy Policy</h2>
         <p>Effective Date: 21.05.2023</p>
         <p>
-          This Privacy Policy describes how Infiniteloldle.com ("we," "us," or
-          "our") collects, uses, stores, and protects the personal information
-          of users ("you", "user" or "users") who interact with our website and
-          services. By accessing or using Infiniteloldle.com, you acknowledge
-          and agree to the practices described in this Privacy Policy.
+          This Privacy Policy describes how Infiniteloldle.com (&quot;we,&quot;
+          &quot;us,&quot; or &quot;our&quot;) collects, uses, stores, and
+          protects the personal information of users (&quot;you&quot;,
+          &quot;user&quot; or &quot;users&quot;) who interact with our website
+          and services. By accessing or using Infiniteloldle.com, you
+          acknowledge and agree to the practices described in this Privacy
+          Policy.
         </p>
         <h3>Information We Collect</h3>
         <h5>1. Account Registration Information</h5>
@@ -48,8 +50,8 @@ export default function Legal() {
         <ul>
           <li>Nickname (optional)</li>
           <li>
-            Country code (retrieved from user's IP address, [we don't store
-            users IP addresses in database])
+            Country code (retrieved from user&apos;s IP address, [we don&apos;t
+            store users IP addresses in database])
           </li>
         </ul>
         <h5>2. Automatically Collected Information</h5>
@@ -81,9 +83,9 @@ export default function Legal() {
         <h3>Cookies</h3>
         <p>
           We use cookies on our website. Cookies are small text files that are
-          placed on a user's device when they visit a website, serving various
-          purposes such as remembering user preferences, analyzing website
-          usage, and personalizing the user experience.
+          placed on a user&apos;s device when they visit a website, serving
+          various purposes such as remembering user preferences, analyzing
+          website usage, and personalizing the user experience.
         </p>
         <h5>Technical:</h5>
         <table className="table table-striped">
@@ -142,7 +144,8 @@ export default function Legal() {
             <tr>
               <td>CONSENT</td>
               <td>
-                Used to store the user's consent status for Google services.
+                Used to store the user&apos;s consent status for Google
+                services.
               </td>
             </tr>
             <tr>
@@ -265,11 +268,11 @@ export default function Legal() {
         <h3>Localstorage</h3>
         <p>
           Localstorage is a web browser feature that allows websites to store
-          data locally on a user's device. Unlike cookies, which are typically
-          limited in size and are sent to the server with each request,
-          localstorage provides a larger storage capacity and allows for
-          persistent data storage on the client-side. Here are how our site uses
-          those:
+          data locally on a user&apos;s device. Unlike cookies, which are
+          typically limited in size and are sent to the server with each
+          request, localstorage provides a larger storage capacity and allows
+          for persistent data storage on the client-side. Here are how our site
+          uses those:
         </p>
         <h5>Technical:</h5>
         <table className="table table-striped">
@@ -285,7 +288,7 @@ export default function Legal() {
               <td>
                 Authenticating the user with the server. It is generated and
                 saved upon user account creation, and it serves as a means of
-                verifying the user's identity for subsequent interactions.
+                verifying the user&apos;s identity for subsequent interactions.
               </td>
             </tr>
             <tr>
@@ -324,25 +327,25 @@ export default function Legal() {
             <tr>
               <td>google_auto_fc_cmp_setting</td>
               <td>
-                User's preferences and settings for Google AdSense Consent Mode.
-                It determines how consent is obtained and handled for
+                User&apos;s preferences and settings for Google AdSense Consent
+                Mode. It determines how consent is obtained and handled for
                 personalized advertising.
               </td>
             </tr>
             <tr>
               <td>google_adsense_settings</td>
               <td>
-                User's individual preferences and settings for Google AdSense,
-                such as ad formats, display options, and ad customization
-                settings.
+                User&apos;s individual preferences and settings for Google
+                AdSense, such as ad formats, display options, and ad
+                customization settings.
               </td>
             </tr>
             <tr>
               <td>google_experiment_mod44</td>
               <td>
                 A/B testing or experimentation conducted by Google. It may
-                contain information about the user's participation and assigned
-                experiment variations.
+                contain information about the user&apos;s participation and
+                assigned experiment variations.
               </td>
             </tr>
           </tbody>
@@ -400,7 +403,7 @@ export default function Legal() {
           of those third-party websites. We encourage you to review the privacy
           policies of any third-party sites you visit.
         </p>
-        <h3>Children's Privacy</h3>
+        <h3>Children&apos;s Privacy</h3>
         <p>
           Infiniteloldle.com is not intended for children under the age of 16.
           We do not knowingly collect personal information from children. If you
@@ -488,7 +491,11 @@ export default function Legal() {
           Privacy Policy or the privacy practices of Infiniteloldle.com, please
           contact us at: <strong>infiniteloldle@gmail.com</strong>.{" "}
           <CopyToClipboard text="infiniteloldle@gmail.com">
-            <button className="btn btn-dark" onClick={() => setIsCopied(true)}>
+            <button
+              type="button"
+              className="btn btn-dark"
+              onClick={() => setIsCopied(true)}
+            >
               {isCopied ? "Copied!" : "Copy"}
             </button>
           </CopyToClipboard>

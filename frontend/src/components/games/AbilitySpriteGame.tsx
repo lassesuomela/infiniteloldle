@@ -1,10 +1,5 @@
 import axios from "axios";
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type FormEvent,
-} from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import Select from "react-select";
 import Config from "../../configs/config";
@@ -37,13 +32,16 @@ import {
 } from "./styles/selectStyles";
 
 export default function AbilityGuessingGame() {
+  const [history] = useState(() => getAbilityGuessHistory().reverse());
   const [validGuesses, setValidGuesses] = useState<ChampionOption[]>([]);
-  const [champions, setChampions] = useState<ChampionResult[]>([]);
-  const [guesses, setGuesses] = useState<string[]>([]);
+  const [champions, setChampions] = useState<ChampionResult[]>(history);
+  const [guesses, setGuesses] = useState<string[]>(() =>
+    history.map((item) => item.name),
+  );
   const [currentGuess, setGuess] = useState("");
   const [correctGuess, setCorrectGuess] = useState(false);
   const [sprite, setSprite] = useState("");
-  const [guessCount, setGuessCount] = useState(0);
+  const [guessCount, setGuessCount] = useState(history.length);
   const [clueBoxKey, setClueBoxKey] = useState(0);
 
   const isColorBlindMode = useAppSelector(
@@ -57,22 +55,6 @@ export default function AbilityGuessingGame() {
   const randomRotate = useAppSelector(
     (state) => state.randomRotateReducer.randomRotate,
   );
-
-  useEffect(() => {
-    FetchChampions();
-    fetchAbilityImage();
-    setHistory();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const setHistory = () => {
-    const history = getAbilityGuessHistory().reverse();
-
-    if (history.length > 0) {
-      setChampions(history);
-      setGuesses(history.map((item) => item.name));
-      setGuessCount(history.length);
-    }
-  };
 
   const FetchChampions = () => {
     axios
@@ -109,6 +91,11 @@ export default function AbilityGuessingGame() {
       });
   };
 
+  useEffect(() => {
+    FetchChampions();
+    fetchAbilityImage();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const guess = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -121,7 +108,7 @@ export default function AbilityGuessingGame() {
     }
 
     setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
-    setGuesses((guesses) => [...guesses, currentGuess]);
+    setGuesses((previous) => [...previous, currentGuess]);
 
     axios
       .post<AbilityGuessResponse>(
@@ -142,7 +129,7 @@ export default function AbilityGuessingGame() {
         const name = response.data.name ?? "";
         setGuessCount(response.data.guessCount);
 
-        setChampions((champions) => [{ key, isCorrect, name }, ...champions]);
+        setChampions((previous) => [{ key, isCorrect, name }, ...previous]);
         addToAbilityGuessHistory({ key, isCorrect, name });
 
         const abilityImgEl = document.getElementById("abilityImg");
@@ -228,7 +215,7 @@ export default function AbilityGuessingGame() {
           }}
           className="rounded p-4"
           id="abilityImg"
-          alt="Ability image."
+          alt="Ability to guess"
           draggable="false"
         />
       </div>
@@ -265,18 +252,23 @@ export default function AbilityGuessingGame() {
           <div className="d-flex justify-content-evenly">
             {correctGuess ? (
               <button
+                type="button"
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                 onClick={restart}
               >
                 Next
               </button>
             ) : (
-              <button className="btn btn-dark mb-3 mt-1 min-vw-25">
+              <button
+                type="submit"
+                className="btn btn-dark mb-3 mt-1 min-vw-25"
+              >
                 Guess
               </button>
             )}
             {!correctGuess && guesses.length >= 15 ? (
               <button
+                type="button"
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                 onClick={handleReroll}
               >

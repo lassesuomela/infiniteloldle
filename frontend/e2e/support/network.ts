@@ -1,4 +1,9 @@
-import type { APIResponse, BrowserContext, Request, Route } from "@playwright/test";
+import type {
+  APIResponse,
+  BrowserContext,
+  Request,
+  Route,
+} from "@playwright/test";
 
 export type NetworkLog = {
   // Aborted requests, plus redirect hops Chromium followed itself to a host off the allow-list. Those hops can only be
@@ -31,7 +36,9 @@ function isProductionHost(host: string): boolean {
 }
 
 function isOpaqueOriginLoopbackFetch(request: Request, host: string): boolean {
-  return LOOPBACK_HOSTS.includes(host) && request.headers()["origin"] === "null";
+  return (
+    LOOPBACK_HOSTS.includes(host) && request.headers()["origin"] === "null"
+  );
 }
 
 function record(log: NetworkLog, url: string, host: string | null): void {
@@ -43,7 +50,11 @@ function record(log: NetworkLog, url: string, host: string | null): void {
 
 function redirectTarget(response: APIResponse, url: string): string | null {
   const location = response.headers()["location"];
-  if (response.status() < 300 || response.status() >= 400 || location === undefined) {
+  if (
+    response.status() < 300 ||
+    response.status() >= 400 ||
+    location === undefined
+  ) {
     return null;
   }
   try {

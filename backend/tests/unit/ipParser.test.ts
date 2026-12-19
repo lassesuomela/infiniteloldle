@@ -1,11 +1,11 @@
 import type { NextFunction, Request, Response } from "express";
 import ipParser from "../../middleware/ipParser";
 
-interface FakeRequest {
+type FakeRequest = {
   headers: Record<string, string | string[]>;
   ip: string;
   clientIp?: string;
-}
+};
 
 describe("ipParser middleware", () => {
   it("uses req.ip when no X-Real-IP value is present", () => {

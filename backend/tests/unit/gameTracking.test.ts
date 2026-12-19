@@ -23,7 +23,9 @@ const gameTracking = require("../../models/v2/gameTracking");
 describe("gameTracking", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockPrisma.$transaction.mockImplementation((callback) => callback(mockPrisma));
+    mockPrisma.$transaction.mockImplementation((callback) =>
+      callback(mockPrisma),
+    );
   });
 
   it("creates a round when no in-progress round exists", async () => {

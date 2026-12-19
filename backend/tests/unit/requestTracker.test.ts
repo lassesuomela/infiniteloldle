@@ -2,7 +2,11 @@ import redisCache from "../../cache/cache";
 import type { NextFunction, Request, Response } from "express";
 import * as statsModel from "../../models/statsModel";
 import { logger } from "../../configs/logger";
-import { saveStats, trackDAU, trackRequests } from "../../middleware/requestTracker";
+import {
+  saveStats,
+  trackDAU,
+  trackRequests,
+} from "../../middleware/requestTracker";
 
 jest.mock("../../models/statsModel");
 jest.mock("../../cache/cache");
@@ -139,7 +143,9 @@ describe("saveStats", () => {
   it("saveStats logs a Redis failure before the stats query at error", async () => {
     const err = new Error("redis get failed");
     mockedRedis.get.mockRejectedValueOnce(err);
-    const consoleErr = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErr = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     await expect(saveStats()).resolves.toBeUndefined();
 
@@ -171,7 +177,9 @@ describe("saveStats", () => {
     const err = new Error("redis get failed");
     mockedRedis.get.mockRejectedValue(err);
     const next = jest.fn();
-    const consoleErr = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErr = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     await trackRequests({} as Request, {} as Response, next as NextFunction);
 
@@ -188,7 +196,9 @@ describe("saveStats", () => {
     const err = new Error("redis sadd failed");
     mockedRedis.sadd.mockRejectedValue(err);
     const next = jest.fn();
-    const consoleErr = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const consoleErr = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     const req = { token: "secret-dau-token" } as Request;
 
     await trackDAU(req, {} as Response, next as NextFunction);
@@ -198,7 +208,9 @@ describe("saveStats", () => {
       expect.any(String),
     );
     expect(next).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("secret-dau-token");
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain(
+      "secret-dau-token",
+    );
     expect(consoleErr).not.toHaveBeenCalled();
     consoleErr.mockRestore();
   });

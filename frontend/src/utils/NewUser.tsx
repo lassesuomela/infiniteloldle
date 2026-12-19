@@ -27,7 +27,7 @@ export default function NewUser() {
           cookies.remove("isValidToken");
         }
       })
-      .catch((error) => {
+      .catch(() => {
         cookies.remove("isValidToken");
       });
   }

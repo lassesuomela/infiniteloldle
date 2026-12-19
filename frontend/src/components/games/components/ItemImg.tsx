@@ -1,12 +1,12 @@
 import { Tooltip } from "react-tooltip";
 
-interface ItemImgProps {
+type ItemImgProps = {
   isColorBlindMode: boolean;
   isCorrect: boolean;
   itemId: string | number;
   name: string;
   path: string;
-}
+};
 
 export default function ItemImg(props: ItemImgProps) {
   const checkColorBlindMode = (): string => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   CartesianGrid,
   Line,
@@ -13,80 +13,99 @@ import { initValues } from "../utils/saveStats";
 type StatPoint = { Dates: string; Value: number };
 type ParsedStats = [StatPoint[], number];
 
-export default function StatsData() {
-  const [gamesPerDay, setGamesPerDay] = useState<StatPoint[]>([]);
-  const [triesPerDay, setTriesPerDay] = useState<StatPoint[]>([]);
-  const [firstTriesPerDay, setFirstTriesPerDay] = useState<StatPoint[]>([]);
-  const [scoresPerDay, setScoresPerDay] = useState<StatPoint[]>([]);
-  const [noData, setNoData] = useState(false);
-  const [totalGames, setTotalGames] = useState(0);
-  const [totalGuesses, setTotalGuesses] = useState(0);
-  const [totalFirstTries, setTotalFirstTries] = useState(0);
+const StatsTooltip = ({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: StatPoint }>;
+}) => {
+  if (active && payload && payload.length) {
+    const { Dates, Value } = payload[0]?.payload ?? { Dates: "", Value: 0 };
+    return (
+      <div
+        style={{
+          backgroundColor: "#181a1c",
+          padding: "8px",
+          border: "1px solid #353739",
+          borderRadius: "0.2rem",
+        }}
+      >
+        <p style={{ margin: 0, color: "#fff" }}>Date: {Dates}</p>
+        <p style={{ margin: 0, color: "#fff" }}>Value: {Value}</p>
+      </div>
+    );
+  }
+  return null;
+};
 
-  useEffect(() => {
-    if (!localStorage.getItem("token")) {
-      setNoData(true);
-      return;
-    }
+function parse(data: string | null): ParsedStats {
+  if (data === null) {
+    return [[], 0];
+  }
+  const parsedData = JSON.parse(data);
+  const days = Object.keys(parsedData);
 
-    const gamesPlayedData = localStorage.getItem("gamesPlayed");
-    const triesPerDayData = localStorage.getItem("triesPerDay");
-    const firstTriesPerDayData = localStorage.getItem("firstTriesPerDay");
-    const scoresPerDayData = localStorage.getItem("scorePerDay");
+  const dataPoints: StatPoint[] = [];
+  let total = 0;
 
-    const today = new Date().toISOString().split("T")[0] ?? "";
+  for (const day of days) {
+    dataPoints.push({
+      Dates: new Date(day).toLocaleDateString(navigator.language, {
+        dateStyle: "short",
+      }),
+      Value: parsedData[day].value,
+    });
+    total += parsedData[day].value;
+  }
+  return [dataPoints, total];
+}
 
-    if (
-      gamesPlayedData === null ||
-      triesPerDayData === null ||
-      firstTriesPerDayData === null ||
-      scoresPerDayData === null ||
-      JSON.parse(gamesPlayedData)[today] === undefined ||
-      JSON.parse(triesPerDayData)[today] === undefined ||
-      JSON.parse(firstTriesPerDayData)[today] === undefined ||
-      JSON.parse(scoresPerDayData)[today] === undefined
-    ) {
-      initValues();
-    }
+function loadStats() {
+  if (!localStorage.getItem("token")) {
+    return null;
+  }
 
-    const gamesData = parse(gamesPlayedData);
-    const triesData = parse(triesPerDayData);
-    const firstTriesData = parse(firstTriesPerDayData);
-    const scoredData = parse(scoresPerDayData);
+  const gamesPlayedData = localStorage.getItem("gamesPlayed");
+  const triesPerDayData = localStorage.getItem("triesPerDay");
+  const firstTriesPerDayData = localStorage.getItem("firstTriesPerDay");
+  const scoresPerDayData = localStorage.getItem("scorePerDay");
 
-    setGamesPerDay(gamesData[0]);
-    setTriesPerDay(triesData[0]);
-    setFirstTriesPerDay(firstTriesData[0]);
-    setScoresPerDay(scoredData[0]);
+  const today = new Date().toISOString().split("T")[0] ?? "";
 
-    setTotalGames(gamesData[1]);
-    setTotalGuesses(triesData[1]);
-    setTotalFirstTries(firstTriesData[1]);
-  }, []);
+  if (
+    gamesPlayedData === null ||
+    triesPerDayData === null ||
+    firstTriesPerDayData === null ||
+    scoresPerDayData === null ||
+    JSON.parse(gamesPlayedData)[today] === undefined ||
+    JSON.parse(triesPerDayData)[today] === undefined ||
+    JSON.parse(firstTriesPerDayData)[today] === undefined ||
+    JSON.parse(scoresPerDayData)[today] === undefined
+  ) {
+    initValues();
+  }
 
-  const parse = (data: string | null): ParsedStats => {
-    if (data === null) {
-      return [[], 0];
-    }
-    const parsedData = JSON.parse(data);
-    const days = Object.keys(parsedData);
+  const [gamesPerDay, totalGames] = parse(gamesPlayedData);
+  const [triesPerDay, totalGuesses] = parse(triesPerDayData);
+  const [firstTriesPerDay, totalFirstTries] = parse(firstTriesPerDayData);
+  const [scoresPerDay] = parse(scoresPerDayData);
 
-    const dataPoints: StatPoint[] = [];
-    let total = 0;
-
-    for (const day of days) {
-      dataPoints.push({
-        Dates: new Date(day).toLocaleDateString(navigator.language, {
-          dateStyle: "short",
-        }),
-        Value: parsedData[day].value,
-      });
-      total += parsedData[day].value;
-    }
-    return [dataPoints, total];
+  return {
+    gamesPerDay,
+    triesPerDay,
+    firstTriesPerDay,
+    scoresPerDay,
+    totalGames,
+    totalGuesses,
+    totalFirstTries,
   };
+}
 
-  if (noData) {
+export default function StatsData() {
+  const [stats] = useState(loadStats);
+
+  if (!stats) {
     return (
       <div className="d-flex justify-content-center">
         <h2>No data available</h2>
@@ -94,32 +113,15 @@ export default function StatsData() {
     );
   }
 
-  const StatsTooltip = ({
-    active,
-    payload,
-  }: {
-    active?: boolean;
-    payload?: Array<{ payload: StatPoint }>;
-  }) => {
-    if (active && payload && payload.length) {
-      const { Dates, Value } = payload[0]?.payload ?? { Dates: "", Value: 0 };
-      return (
-        <div
-          style={{
-            backgroundColor: "#181a1c",
-            padding: "8px",
-            border: "1px solid #353739",
-            borderRadius: "0.2rem",
-          }}
-        >
-          <p style={{ margin: 0, color: "#fff" }}>Date: {Dates}</p>
-          <p style={{ margin: 0, color: "#fff" }}>Value: {Value}</p>
-        </div>
-      );
-    }
-    return null;
-  };
-
+  const {
+    gamesPerDay,
+    triesPerDay,
+    firstTriesPerDay,
+    scoresPerDay,
+    totalGames,
+    totalGuesses,
+    totalFirstTries,
+  } = stats;
   return (
     <div className="statsWrapper">
       <div className="d-flex justify-content-between pb-4 gap-4">
