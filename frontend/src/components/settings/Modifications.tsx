@@ -108,7 +108,7 @@ export default function Modifications() {
                     </div>
                     */}
                 <h5>Difficulty</h5>
-                <div className="pt-2 pb-4 d-flex justify-content-center gap-2">
+                <div className="pt-2 pb-4 d-flex flex-wrap justify-content-center gap-2">
                   <button
                     type="button"
                     className={

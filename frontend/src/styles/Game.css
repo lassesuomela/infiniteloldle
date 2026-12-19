@@ -203,6 +203,11 @@ a.darkBtn:focus:not(:focus-visible, :hover) {
   color: var(--title-color);
 }
 
+/* Nicknames have no spaces to break at and would widen the table past the card. */
+.scoreboard td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
 .table-striped tbody tr:nth-of-type(odd) {
   background-color: var(--navbar-bg-color);
 }
@@ -267,6 +272,12 @@ a.darkBtn:focus:not(:focus-visible, :hover) {
     max-width: 100%;
     padding: 0.25em 0.25em;
     font-size: 0.7em;
+  }
+
+  .scoreboard .table th,
+  .scoreboard .table td {
+    padding-left: 0.25em;
+    padding-right: 0.25em;
   }
 
   #settingsModal .wrapper {

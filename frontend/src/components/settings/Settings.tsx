@@ -194,7 +194,7 @@ export default function Settings() {
                     </div>
 
                     <h4 className="p-2">Reroll</h4>
-                    <div className="pb-4 d-flex justify-content-center gap-2">
+                    <div className="pb-4 d-flex flex-wrap justify-content-center gap-2">
                       <button
                         type="button"
                         onClick={ChangeGuessChampion}
