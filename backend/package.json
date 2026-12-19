@@ -30,6 +30,7 @@
     "p-limit": "3.0.0",
     "pino": "^10.4.0",
     "sharp": "^0.34.3",
+    "swagger-ui-express": "^5.0.1",
     "ua-parser-js": "^2.0.9",
     "zod": "^4.6.7"
   },
@@ -41,6 +42,7 @@
     "@types/node": "^26.6.12",
     "@types/node-schedule": "^2.1.8",
     "@types/supertest": "^7.2.1",
+    "@types/swagger-ui-express": "^4.1.8",
     "ioredis-mock": "^8.13.1",
     "jest": "^29.7.0",
     "pino-pretty": "^13.2.0",
@@ -56,6 +58,10 @@
     "prisma@6.9.0": true,
     "@prisma/engines@6.9.0": true,
     "@prisma/client@6.9.0": true,
-    "sharp@0.34.5": true
+    "sharp@0.34.5": true,
+    "@scarf/scarf@1.4.0": false
+  },
+  "scarfSettings": {
+    "enabled": false
   }
 }
