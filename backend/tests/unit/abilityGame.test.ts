@@ -58,15 +58,6 @@ describe("GuessAbility", () => {
     };
   });
 
-  it("should return error if guess is missing", async () => {
-    userV2.findByToken.mockResolvedValue({ currentAbilityId: 1 });
-    const res = await request(app)
-      .post("/ability")
-      .set("Authorization", "token123")
-      .send({});
-    expect(res.body).toEqual({ status: "error", message: "Guess is required" });
-  });
-
   it("should return error if token is invalid", async () => {
     userV2.findByToken.mockResolvedValue(null);
     const res = await request(app)

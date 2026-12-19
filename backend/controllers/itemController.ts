@@ -9,8 +9,8 @@ import * as gameTracking from "../models/v2/gameTracking";
 import { getAuthUser } from "../middleware/authUser";
 import type { ApiErrorBody, ApiSuccessBody } from "../types/api";
 import { logger } from "../configs/logger";
+import type { GuessBody } from "../schemas/guess";
 
-type GuessItemRequestBody = { guess?: string } | undefined;
 type GuessItemBody =
   | ApiErrorBody
   | ApiSuccessBody<{
@@ -25,15 +25,11 @@ type AllItemsBody =
   | ApiSuccessBody<{ items: { value: string }[] }>;
 
 const GuessItem = async (
-  req: Request<object, GuessItemBody, GuessItemRequestBody>,
+  req: Request<object, GuessItemBody, GuessBody>,
   res: Response<GuessItemBody>,
 ): Promise<Response | void> => {
   try {
-    const { guess } = req.body ?? {};
-
-    if (!guess) {
-      return res.json({ status: "error", message: "Guess is required" });
-    }
+    const { guess } = req.body;
 
     const user = getAuthUser(req);
     const token = req.token;

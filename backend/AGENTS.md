@@ -34,11 +34,12 @@ Still unwired and resolving the user themselves (legacy): `CheckToken`, `ChangeN
 
 ## Validation
 
-Use **zod** to validate requests. It isn't installed yet, so add it the first time you need it.
+Request bodies are validated with **zod** before the controller runs.
 
-- Define one schema for each request's `body`, `query` and `params`, next to the controller or in `schemas/`. Validate in the controller before calling a service.
+- Define one schema for each request's `body` in `schemas/` and attach it to the route with `validateBody(schema)` (`middleware/validateBody.ts`), after `authUser` where the route has it. It replaces `req.body` with the parsed value, or answers 400 `{ status: "error", message }` with the first issue.
+- Controllers don't repeat presence, type or length checks that the schema makes. Trimming and truncation are schema transforms.
 - Get the TypeScript types from the schemas with `z.infer<typeof schema>` instead of writing interfaces that duplicate them.
-- If validation fails, respond with 400 and `{ status: "error", message }`.
+- No route reads `query` or `params` yet; the first one that does needs a matching middleware.
 
 ## Responses and errors
 
@@ -93,7 +94,7 @@ Don't add more of the left column. When you touch it, migrate it.
 | `console.log` / `console.error` | `logger` from `configs/logger.ts` (see [Logging](#logging)) |
 | Plain JS cron scripts (`cron/scripts/*.js`) | Keep using them; convert to TypeScript when rewriting |
 
-Until zod is installed, check the type of every body field that reaches a legacy model (`typeof x === "string"`), not just that it is truthy. `mysql2` expands an object placeholder into a `col = val` list, so an object `nickname` could set other columns (`userController` rejects non-strings with 400).
+Every body field that reaches a legacy model must be type-checked by a schema: `mysql2` expands an object placeholder into a `col = val` list, so an object `nickname` could set other columns.
 
 Database, migration and data-import legacy is covered in [../docs/agents/database.md](../docs/agents/database.md).
 

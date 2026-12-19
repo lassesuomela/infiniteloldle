@@ -30,7 +30,7 @@ describe("requests without a body", () => {
     const res = await request(app)
       .put("/api/user/nickname")
       .set("Authorization", "Bearer " + token);
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(400);
     expect(res.body).toEqual({
       status: "error",
       message: "Nickname is required",
@@ -43,7 +43,7 @@ describe("requests without a body", () => {
       const res = await request(app)
         .post("/api/" + route)
         .set("Authorization", "Bearer " + token);
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(400);
       expect(res.body).toEqual({
         status: "error",
         message: "Guess is required",
