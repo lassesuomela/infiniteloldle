@@ -5,8 +5,8 @@
     "prepare": "lefthook install",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,css,html,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,css,html,yml,yaml}\""
   },
   "devDependencies": {
     "lefthook": "^2.3.3",
