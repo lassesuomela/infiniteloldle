@@ -8,7 +8,11 @@ const REQUESTS_KEY = "stats:requests";
 const DAU_KEY = "stats:dau";
 const TOKENS_KEY = "stats:tokens";
 
-const trackRequests = async (_req: Request, _res: Response, next: NextFunction) => {
+const trackRequests = async (
+  _req: Request,
+  _res: Response,
+  next: NextFunction,
+) => {
   if (process.env["NODE_ENV"] === "test") {
     next();
     return;

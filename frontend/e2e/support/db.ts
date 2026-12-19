@@ -32,13 +32,25 @@ export function querySql(
       "querySql only runs a single SELECT statement, without ';' or mysql client '\\' commands",
     );
   }
-  const password = options?.password ?? resolveE2EEnv(process.env).mysqlPassword;
+  const password =
+    options?.password ?? resolveE2EEnv(process.env).mysqlPassword;
 
   let output: string;
   try {
     output = execFileSync(
       "docker",
-      ["exec", container, "mysql", "-uroot", `-p${password}`, "-N", "-B", "loldle", "-e", sql],
+      [
+        "exec",
+        container,
+        "mysql",
+        "-uroot",
+        `-p${password}`,
+        "-N",
+        "-B",
+        "loldle",
+        "-e",
+        sql,
+      ],
       { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
   } catch (error) {

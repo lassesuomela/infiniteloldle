@@ -23,10 +23,12 @@ function build(env: LoggerEnv): {
 
 describe("resolveLogLevel", () => {
   it("uses a valid LOG_LEVEL over the NODE_ENV default", () => {
-    expect(resolveLogLevel({ LOG_LEVEL: "warn", NODE_ENV: "dev" })).toBe("warn");
-    expect(resolveLogLevel({ LOG_LEVEL: "trace", NODE_ENV: "production" })).toBe(
-      "trace",
+    expect(resolveLogLevel({ LOG_LEVEL: "warn", NODE_ENV: "dev" })).toBe(
+      "warn",
     );
+    expect(
+      resolveLogLevel({ LOG_LEVEL: "trace", NODE_ENV: "production" }),
+    ).toBe("trace");
   });
 
   it("accepts LOG_LEVEL case-insensitively and trimmed", () => {
@@ -147,7 +149,9 @@ describe("createLogger", () => {
     const { log, lines, parsed } = build({ LOG_LEVEL: "info" });
     const err = Object.assign(
       new Error("Command aborted due to connection close"),
-      { command: { name: "sadd", args: ["stats:tokens", "secret-sadd-token"] } },
+      {
+        command: { name: "sadd", args: ["stats:tokens", "secret-sadd-token"] },
+      },
     );
 
     log.error({ err }, "m");
@@ -207,7 +211,10 @@ describe("createLogger", () => {
 
   it("does not warn for an empty or whitespace-only LOG_LEVEL", () => {
     for (const value of ["", "   "]) {
-      const { log, lines } = build({ LOG_LEVEL: value, NODE_ENV: "production" });
+      const { log, lines } = build({
+        LOG_LEVEL: value,
+        NODE_ENV: "production",
+      });
       expect(lines).toHaveLength(0);
       expect(log.level).toBe("info");
     }

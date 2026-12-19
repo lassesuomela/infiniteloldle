@@ -34,7 +34,11 @@ export function userPostRoute(
       response = await route.fetch();
       resolve((await response.json()) as CreatedUser);
     } catch (error) {
-      reject(new Error(`POST ${request.url()} did not return a JSON body: ${String(error)}`));
+      reject(
+        new Error(
+          `POST ${request.url()} did not return a JSON body: ${String(error)}`,
+        ),
+      );
       await route.abort("failed");
       return;
     }
@@ -70,7 +74,9 @@ export async function waitForApi(
     if (await isApiReady(apiUrl, remaining)) {
       return;
     }
-    await delay(Math.min(API_POLL_INTERVAL_MS, Math.max(0, deadline - Date.now())));
+    await delay(
+      Math.min(API_POLL_INTERVAL_MS, Math.max(0, deadline - Date.now())),
+    );
   }
   throw new Error(
     `The e2e API at ${apiUrl} did not answer within ${timeoutMs / 1000}s. Run the suite with scripts/agent/agent-stack.sh e2e from the repo root.`,
@@ -103,7 +109,11 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     };
     page.on("domcontentloaded", onDocumentLoaded);
 
-    const { promise: created, resolve, reject } = Promise.withResolvers<CreatedUser>();
+    const {
+      promise: created,
+      resolve,
+      reject,
+    } = Promise.withResolvers<CreatedUser>();
     await page.route(userUrl, userPostRoute(resolve, reject));
 
     // NewUser() reloads the page once the token is stored, which can interrupt a goto that waits for "load".
@@ -111,13 +121,17 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     const body = await created;
     await page.unroute(userUrl);
     if (body.status !== "success" || typeof body.token !== "string") {
-      throw new Error(`POST ${userUrl} did not create a user: ${JSON.stringify(body)}`);
+      throw new Error(
+        `POST ${userUrl} did not create a user: ${JSON.stringify(body)}`,
+      );
     }
     const token = body.token;
     // The first document plus the one after NewUser()'s reload.
     await expect.poll(() => documentsLoaded).toBeGreaterThanOrEqual(2);
     page.off("domcontentloaded", onDocumentLoaded);
-    expect(await page.evaluate(() => localStorage.getItem("token"))).toBe(token);
+    expect(await page.evaluate(() => localStorage.getItem("token"))).toBe(
+      token,
+    );
 
     await use({ page, token });
   },

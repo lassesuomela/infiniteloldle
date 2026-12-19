@@ -260,7 +260,9 @@ export default function Settings() {
                       {exportMode ? (
                         <>
                           <p>Copy token</p>
-                          <CopyToClipboard text={localStorage.getItem("token") ?? ""}>
+                          <CopyToClipboard
+                            text={localStorage.getItem("token") ?? ""}
+                          >
                             <button
                               className="btn btn-dark"
                               onClick={() => setIsCopied(true)}

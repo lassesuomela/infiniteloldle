@@ -169,11 +169,7 @@ const ahriQ: AbilityWithChampion = {
 };
 
 type ComparedField =
-  | "position"
-  | "rangeType"
-  | "region"
-  | "genre"
-  | "damageType";
+  "position" | "rangeType" | "region" | "genre" | "damageType";
 
 const comparedFields: ComparedField[] = [
   "position",
@@ -281,10 +277,10 @@ describe.each(guessHandlers)("%s req.user guard", (_name, handler) => {
   });
 
   it("answers 500 Internal server error without touching the game state when req.token is missing", async () => {
-    const res = await invoke(
-      handler,
-      { ...authedRequest({ guess: "Ahri" }, user()), token: undefined },
-    );
+    const res = await invoke(handler, {
+      ...authedRequest({ guess: "Ahri" }, user()),
+      token: undefined,
+    });
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledTimes(1);
@@ -371,10 +367,7 @@ describe("GetAllChampions", () => {
       "/champions",
       expected,
     );
-    expect(mockedNodeCache.changeTTL).toHaveBeenCalledWith(
-      "/champions",
-      86400,
-    );
+    expect(mockedNodeCache.changeTTL).toHaveBeenCalledWith("/champions", 86400);
   });
 
   it("answers status error with the query error and caches nothing when the query fails", () => {
@@ -666,11 +659,9 @@ describe("Guess", () => {
     mockedUser.getSolvedChampionIds.mockResolvedValue([]);
 
     await invoke(
-
       championController.Guess,
 
       authedRequest({ guess: "Ahri" }, user()),
-
     );
 
     expect(debugSpy).toHaveBeenCalledTimes(1);
@@ -712,11 +703,9 @@ describe("Guess", () => {
     mockedRedis.getGuessCount.mockResolvedValue(2);
 
     await invoke(
-
       championController.Guess,
 
       authedRequest({ guess: "Lux" }, user()),
-
     );
 
     expect(debugSpy).toHaveBeenCalledTimes(1);
@@ -1343,11 +1332,7 @@ describe("GetAbilitySprite", () => {
       expect(res.set).not.toHaveBeenCalledWith("X-CACHE", "HIT");
       expect(readFile).toHaveBeenCalledTimes(1);
       expect(readFile).toHaveBeenCalledWith(
-        path.join(
-          __dirname,
-          "../../images/champions/abilities",
-          "Ahri_Q.webp",
-        ),
+        path.join(__dirname, "../../images/champions/abilities", "Ahri_Q.webp"),
       );
       expect(mockedNodeCache.saveCache).toHaveBeenCalledWith(
         "Ahri_Q.webp",

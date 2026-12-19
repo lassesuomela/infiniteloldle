@@ -22,7 +22,9 @@ const mockPinoIntegration = jest.fn((options: unknown) => ({
   name: "Pino",
   options,
 }));
-const mockSetupExpressErrorHandler = jest.fn((_app: Express): void => undefined);
+const mockSetupExpressErrorHandler = jest.fn(
+  (_app: Express): void => undefined,
+);
 
 jest.mock("@sentry/node", () => ({
   init: mockInit,

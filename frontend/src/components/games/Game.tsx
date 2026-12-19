@@ -16,10 +16,7 @@ import ClueBox from "./components/ClueBox";
 import Titles from "./components/GameTitle";
 import Victory from "./components/Victory";
 
-import type {
-  ChampionGuessResponse,
-  ChampionsResponse,
-} from "../../types/api";
+import type { ChampionGuessResponse, ChampionsResponse } from "../../types/api";
 import type { ChampionComparisonResult } from "../history";
 import {
   addToChampionGuessHistory,

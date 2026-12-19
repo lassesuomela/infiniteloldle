@@ -76,9 +76,7 @@ export default function OldItemGame() {
 
           // Remove already guessed items from valid guesses
           const guessHistoryNames = new Set(
-            getOldItemGuessHistory().map(
-              (item) => item.name,
-            ),
+            getOldItemGuessHistory().map((item) => item.name),
           );
 
           const transformedData = data

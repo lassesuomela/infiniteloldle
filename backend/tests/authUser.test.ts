@@ -61,7 +61,9 @@ const send = (route: AuthRoute): request.Test => {
 };
 
 describe("authUser on authenticated routes", () => {
-  it.each(authRoutes.map((route) => [route.method, route.path, route] as const))(
+  it.each(
+    authRoutes.map((route) => [route.method, route.path, route] as const),
+  )(
     "%s %s answers 401 Token is invalid for an unknown token",
     async (_method, _path, route) => {
       const res = await send(route);
@@ -103,7 +105,9 @@ describe("routes that are not behind authUser", () => {
   });
 
   it("GET /api/user is not behind authUser", async () => {
-    const res = await request(app).get("/api/user").set("Authorization", UNKNOWN);
+    const res = await request(app)
+      .get("/api/user")
+      .set("Authorization", UNKNOWN);
 
     expect(res.status).not.toBe(401);
     expect(res.body.status).toBe("error");

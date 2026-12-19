@@ -162,11 +162,7 @@ const ahriDefault = ahriSkinRow(39, "0", "Ahri");
 const ahriArcade = ahriSkinRow(40, "27", "Arcade Ahri");
 const ahriDynasty = ahriSkinRow(41, "1", "Dynasty Ahri");
 
-const ahriAbility = (
-  id: number,
-  key: AbilityKey,
-  name: string,
-): abilities => ({
+const ahriAbility = (id: number, key: AbilityKey, name: string): abilities => ({
   id,
   championId: 1,
   name,

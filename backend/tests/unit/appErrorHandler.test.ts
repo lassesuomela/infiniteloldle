@@ -32,7 +32,9 @@ describe("app error handler", () => {
   });
 
   it("logs the rejected error at error with method and path before answering 500", async () => {
-    const errorSpy = jest.spyOn(logger, "error").mockImplementation(() => undefined);
+    const errorSpy = jest
+      .spyOn(logger, "error")
+      .mockImplementation(() => undefined);
 
     const res = await request(app).get("/api/stats");
 

@@ -44,16 +44,13 @@ export type ChampionGuessResponse =
   | ApiErrorResponse;
 
 export type ItemsResponse =
-  | ApiSuccess<{ items: { value: string }[] }>
-  | ApiLegacyErrorResponse;
+  ApiSuccess<{ items: { value: string }[] }> | ApiLegacyErrorResponse;
 export type OldItemsResponse = ItemsResponse;
 
 export type ItemSpriteResponse =
-  | ApiSuccess<{ result: number }>
-  | ApiErrorResponse;
+  ApiSuccess<{ result: number }> | ApiErrorResponse;
 export type OldItemSpriteResponse =
-  | ApiSuccess<{ result: string }>
-  | ApiErrorResponse;
+  ApiSuccess<{ result: string }> | ApiErrorResponse;
 export type SplashSpriteResponse = OldItemSpriteResponse;
 export type AbilitySpriteResponse = OldItemSpriteResponse;
 

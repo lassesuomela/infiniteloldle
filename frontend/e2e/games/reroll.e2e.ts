@@ -3,10 +3,21 @@ import { expect, test } from "../support/fixtures";
 import { guess, storedHistory, wrongNames } from "../support/play";
 import { currentItemTargetName } from "../support/itemTargets";
 import { currentTargetName } from "../support/targets";
-import { clickInGameReroll, currentAnswer, gameInfo, rerollFromSettings } from "../support/reroll";
+import {
+  clickInGameReroll,
+  currentAnswer,
+  gameInfo,
+  rerollFromSettings,
+} from "../support/reroll";
 import type { GameInfo, GameMode } from "../support/reroll";
 
-const MODES: readonly GameMode[] = ["champion", "splash", "ability", "item", "oldItem"];
+const MODES: readonly GameMode[] = [
+  "champion",
+  "splash",
+  "ability",
+  "item",
+  "oldItem",
+];
 const UNKNOWN_TOKEN = `${"A".repeat(62)}==`;
 
 function targetFromDb(token: string, mode: GameMode): string {
@@ -15,9 +26,18 @@ function targetFromDb(token: string, mode: GameMode): string {
     : currentTargetName(token, mode);
 }
 
-type Traffic = { documentLoads: () => number; puts: () => number; guessPosts: () => number };
+type Traffic = {
+  documentLoads: () => number;
+  puts: () => number;
+  guessPosts: () => number;
+};
 
-function watchTraffic(page: Page, apiUrl: string, mode: GameMode, info: GameInfo): Traffic {
+function watchTraffic(
+  page: Page,
+  apiUrl: string,
+  mode: GameMode,
+  info: GameInfo,
+): Traffic {
   let documentLoads = 0;
   let puts = 0;
   let guessPosts = 0;
@@ -25,19 +45,31 @@ function watchTraffic(page: Page, apiUrl: string, mode: GameMode, info: GameInfo
     documentLoads += 1;
   });
   page.on("request", (request) => {
-    if (request.method() === "PUT" && request.url() === `${apiUrl}/user/${mode}`) {
+    if (
+      request.method() === "PUT" &&
+      request.url() === `${apiUrl}/user/${mode}`
+    ) {
       puts += 1;
     }
-    if (request.method() === "POST" && request.url() === `${apiUrl}${info.guessPath}`) {
+    if (
+      request.method() === "POST" &&
+      request.url() === `${apiUrl}${info.guessPath}`
+    ) {
       guessPosts += 1;
     }
   });
-  return { documentLoads: () => documentLoads, puts: () => puts, guessPosts: () => guessPosts };
+  return {
+    documentLoads: () => documentLoads,
+    puts: () => puts,
+    guessPosts: () => guessPosts,
+  };
 }
 
 async function openGame(page: Page, info: GameInfo): Promise<void> {
   await page.goto(info.route);
-  await expect(page.getByRole("heading", { name: info.heading, exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: info.heading, exact: true }),
+  ).toBeVisible();
 }
 
 async function makeWrongGuesses(
@@ -66,7 +98,9 @@ async function expectFreshRoundAfterReroll(
   info: GameInfo,
   pick: (answer: string) => Promise<string[]>,
 ): Promise<void> {
-  await expect(page.getByRole("heading", { name: info.heading, exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: info.heading, exact: true }),
+  ).toBeVisible();
   await expect(page.locator(info.rowSelector)).toHaveCount(0);
   expect(await storedHistory(page, info.historyKey)).toEqual([]);
 
@@ -145,7 +179,9 @@ test.describe("currentAnswer", () => {
     });
   }
 
-  test("reads the DB on every call, so it follows a target change", async ({ player }) => {
+  test("reads the DB on every call, so it follows a target change", async ({
+    player,
+  }) => {
     const { page, token } = player;
     const info = gameInfo("champion");
     await openGame(page, info);
@@ -181,7 +217,9 @@ test.describe("in-game reroll", () => {
         answer,
         info.inGameRerollAfter,
       );
-      const rerollButton = page.locator("#guess-form").getByRole("button", { name: "Reroll", exact: true });
+      const rerollButton = page
+        .locator("#guess-form")
+        .getByRole("button", { name: "Reroll", exact: true });
 
       await makeWrongGuesses(page, info, wrong.slice(0, -1));
       await expect(rerollButton).toHaveCount(0);
@@ -233,7 +271,10 @@ test.describe("settings reroll", () => {
 
 test.describe("reroll helpers report a failed PUT", () => {
   async function useUnknownToken(page: Page): Promise<void> {
-    await page.evaluate((token) => localStorage.setItem("token", token), UNKNOWN_TOKEN);
+    await page.evaluate(
+      (token) => localStorage.setItem("token", token),
+      UNKNOWN_TOKEN,
+    );
   }
 
   async function rejection(action: Promise<void>): Promise<string> {
@@ -277,7 +318,13 @@ test.describe("reroll helpers report a failed PUT", () => {
     await makeWrongGuesses(
       page,
       info,
-      await wrongNames(request, e2eEnv.apiUrl, info.listPath, answer, info.inGameRerollAfter),
+      await wrongNames(
+        request,
+        e2eEnv.apiUrl,
+        info.listPath,
+        answer,
+        info.inGameRerollAfter,
+      ),
     );
     await useUnknownToken(page);
 

@@ -51,7 +51,9 @@ beforeEach(() => {
   loggerErrorSpy = jest
     .spyOn(logger, "error")
     .mockImplementation(() => undefined);
-  consoleLogSpy = jest.spyOn(console, "log").mockImplementation(() => undefined);
+  consoleLogSpy = jest
+    .spyOn(console, "log")
+    .mockImplementation(() => undefined);
   consoleErrorSpy = jest
     .spyOn(console, "error")
     .mockImplementation(() => undefined);

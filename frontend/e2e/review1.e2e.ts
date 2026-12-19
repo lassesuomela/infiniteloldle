@@ -97,7 +97,11 @@ test.describe("network guard behaviour", () => {
     network,
   }) => {
     await page.goto("/", { waitUntil: "load" });
-    const allowed = ["cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
+    const allowed = [
+      "cdn.jsdelivr.net",
+      "fonts.googleapis.com",
+      "fonts.gstatic.com",
+    ];
     const wronglyBlocked = network.blocked.filter((url) =>
       allowed.includes(new URL(url).hostname),
     );
@@ -374,7 +378,15 @@ test.describe("parseUserRow", () => {
   });
 
   test("maps NULL in the nullable columns to null and keeps currentChampion a number", () => {
-    const row = parseUserRow(["7", "Teemo#1", "42", "NULL", "NULL", "NULL", "NULL"]);
+    const row = parseUserRow([
+      "7",
+      "Teemo#1",
+      "42",
+      "NULL",
+      "NULL",
+      "NULL",
+      "NULL",
+    ]);
     expect(row).toEqual({
       id: 7,
       nickname: "Teemo#1",

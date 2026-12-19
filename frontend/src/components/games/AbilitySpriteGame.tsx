@@ -1,10 +1,5 @@
 import axios from "axios";
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type FormEvent,
-} from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import Select from "react-select";
 import Config from "../../configs/config";
