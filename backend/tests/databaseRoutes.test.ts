@@ -151,6 +151,11 @@ describe("database-backed routes", () => {
       status: "success",
       message: "Country updated",
     });
+    const sameCountry = await request(app)
+      .put("/api/user/country")
+      .set("Authorization", fresh.auth)
+      .set("cf-ipcountry", "NO");
+    expect(sameCountry.body).toEqual(country.body);
     expect(await userV2.findById(fresh.row.id)).toMatchObject({
       nickname: "PinRenamed",
       country: "NO",
@@ -162,15 +167,27 @@ describe("database-backed routes", () => {
     const items = await request(app).get("/api/items");
     const oldItems = await request(app).get("/api/oldItems");
 
-    expect(champions.body.champions).toHaveLength(
-      await prisma.champions.count(),
+    const championRows = await prisma.$queryRaw<
+      { name: string; championKey: string }[]
+    >`SELECT name, championKey FROM champions`;
+    expect(champions.body.champions).toEqual(
+      championRows.map((row) => ({
+        value: row.name,
+        image: row.championKey,
+      })),
     );
-    expect(Object.keys(champions.body.champions[0])).toEqual([
-      "value",
-      "image",
-    ]);
-    expect(items.body.items).toHaveLength(await prisma.items.count());
-    expect(oldItems.body.items).toHaveLength(await prisma.old_items.count());
+    const itemRows = await prisma.$queryRaw<
+      { name: string }[]
+    >`SELECT name FROM items`;
+    expect(items.body.items).toEqual(
+      itemRows.map((row) => ({ value: row.name })),
+    );
+    const oldItemRows = await prisma.$queryRaw<
+      { name: string }[]
+    >`SELECT name FROM old_items`;
+    expect(oldItems.body.items).toEqual(
+      oldItemRows.map((row) => ({ value: row.name })),
+    );
   });
 
   it("orders the scoreboard by score", async () => {
