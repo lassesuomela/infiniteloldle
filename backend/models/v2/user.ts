@@ -174,3 +174,42 @@ export async function addSolvedAbilities(
 export async function clearSolvedAbilities(userId: number) {
   return prisma.userSolvedAbilities.deleteMany({ where: { userId } });
 }
+
+export async function updateByToken(
+  token: string,
+  data: Prisma.usersUpdateManyMutationInput,
+) {
+  return prisma.users.updateMany({ where: { token }, data });
+}
+
+export async function deleteByToken(token: string) {
+  return prisma.users.deleteMany({ where: { token } });
+}
+
+export async function findTopByScore(limit: number) {
+  return prisma.users.findMany({
+    select: {
+      nickname: true,
+      timestamp: true,
+      score: true,
+      prestige: true,
+      country: true,
+    },
+    orderBy: { score: "desc" },
+    take: limit,
+  });
+}
+
+export async function count() {
+  return prisma.users.count();
+}
+
+export async function countPlayers() {
+  return prisma.users.count({ where: { score: { gt: 0 } } });
+}
+
+export async function countDistinctScoresAbove(score: number) {
+  const [row] = await prisma.$queryRaw<{ total: bigint }[]>`
+    SELECT COUNT(DISTINCT score) AS total FROM users WHERE score > ${score}`;
+  return Number(row?.total ?? 0);
+}

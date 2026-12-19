@@ -48,12 +48,6 @@ export const scoreboard = success({
   player_count: z.int(),
 });
 
-export const scoreboardEmpty = z.strictObject({
-  status: z.literal("error"),
-  error: z.string(),
-  scores: z.array(z.never()),
-});
-
 export const champions = success({
   champions: z.array(
     z.strictObject({
@@ -65,11 +59,6 @@ export const champions = success({
 
 export const items = success({
   items: z.array(z.strictObject({ value: z.string() })),
-});
-
-export const listError = z.strictObject({
-  status: z.literal("error"),
-  error: z.unknown(),
 });
 
 const threshold = z.int().meta({ description: "Guesses needed to unlock" });
@@ -121,11 +110,6 @@ export const stats = success({
   score_count_graph: z.array(
     z.strictObject({ score_range: z.string(), Players: z.int() }),
   ),
-});
-
-export const statsError = z.strictObject({
-  status: z.literal("error"),
-  error: z.string(),
 });
 
 const match = z

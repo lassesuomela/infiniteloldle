@@ -1,6 +1,7 @@
 import redisCache from "../../cache/cache";
 import type { NextFunction, Request, Response } from "express";
-import * as statsModel from "../../models/statsModel";
+import * as statsRepo from "../../models/v2/stats";
+import * as userV2 from "../../models/v2/user";
 import { logger } from "../../configs/logger";
 import {
   saveStats,
@@ -8,12 +9,14 @@ import {
   trackRequests,
 } from "../../middleware/requestTracker";
 
-jest.mock("../../models/statsModel");
+jest.mock("../../models/v2/stats");
+jest.mock("../../models/v2/user");
 jest.mock("../../cache/cache");
 jest.mock("../../middleware/cache");
 
 const mockedRedis = jest.mocked(redisCache);
-const mockedStats = jest.mocked(statsModel);
+const mockedStats = jest.mocked(statsRepo);
+const mockedUsers = jest.mocked(userV2);
 
 describe("saveStats", () => {
   const originalEnv = process.env["NODE_ENV"];
@@ -32,6 +35,7 @@ describe("saveStats", () => {
       key === "stats:requests" ? "7" : key === "stats:dau" ? "3" : null,
     );
     mockedRedis.delete.mockResolvedValue(undefined as never);
+    mockedStats.create.mockResolvedValue({ id: 1 } as never);
   });
 
   afterEach(() => {
@@ -47,14 +51,13 @@ describe("saveStats", () => {
     jest.resetAllMocks();
   });
 
-  const feed = (data: unknown) => {
-    mockedStats.getUsersAndPlayers.mockImplementation(((
-      cb: (err: Error | null, data: unknown) => void,
-    ) => cb(null, data)) as never);
+  const feed = (users: number, players: number) => {
+    mockedUsers.count.mockResolvedValue(users);
+    mockedUsers.countPlayers.mockResolvedValue(players);
   };
 
   it("writes user and player counts with redis counters", async () => {
-    feed([[{ user_count: 12 }], [{ player_count: 5 }]]);
+    feed(12, 5);
 
     await saveStats();
 
@@ -67,41 +70,18 @@ describe("saveStats", () => {
     });
   });
 
-  it("defaults missing count rows to 0", async () => {
-    feed([[], []]);
-
-    await saveStats();
-
-    expect(mockedStats.create).toHaveBeenCalledTimes(1);
-    expect(mockedStats.create.mock.calls[0]?.[0]).toMatchObject({
-      users: 0,
-      players: 0,
-    });
-  });
-
   const feedFail = (err: Error) => {
-    mockedStats.getUsersAndPlayers.mockImplementation(((
-      cb: (err: Error | null, data: unknown) => void,
-    ) => cb(err, undefined)) as never);
+    mockedUsers.count.mockRejectedValue(err);
   };
 
   it("saveStats logs its progress at info instead of console", async () => {
-    feed([[{ user_count: 12 }], [{ player_count: 5 }]]);
-    const result = { affectedRows: 1 };
-    mockedStats.create.mockImplementation(((
-      _payload: unknown,
-      cb: (err: Error | null, result: unknown) => void,
-    ) => cb(null, result)) as never);
+    feed(12, 5);
 
     await saveStats();
 
     expect(infoSpy).toHaveBeenCalledTimes(2);
     expect(infoSpy).toHaveBeenNthCalledWith(1, "Saving stats to DB");
-    expect(infoSpy).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ result }),
-      "Stats saved to DB",
-    );
+    expect(infoSpy).toHaveBeenNthCalledWith(2, { id: 1 }, "Stats saved to DB");
     expect(logSpy).not.toHaveBeenCalled();
   });
 
@@ -121,11 +101,8 @@ describe("saveStats", () => {
 
   it("saveStats logs a failed stats insert at error", async () => {
     const err = new Error("insert failed");
-    feed([[{ user_count: 1 }], [{ player_count: 1 }]]);
-    mockedStats.create.mockImplementation(((
-      _payload: unknown,
-      cb: (err: Error | null, result: unknown) => void,
-    ) => cb(err, undefined)) as never);
+    feed(1, 1);
+    mockedStats.create.mockRejectedValue(err);
 
     await saveStats();
 
@@ -154,7 +131,7 @@ describe("saveStats", () => {
       expect.objectContaining({ err }),
       expect.any(String),
     );
-    expect(mockedStats.getUsersAndPlayers).not.toHaveBeenCalled();
+    expect(mockedUsers.count).not.toHaveBeenCalled();
     expect(infoSpy).toHaveBeenCalledTimes(1);
     expect(infoSpy).toHaveBeenCalledWith("Saving stats to DB");
     expect(logSpy).not.toHaveBeenCalled();
@@ -168,7 +145,7 @@ describe("saveStats", () => {
     await saveStats();
 
     expect(debugSpy).toHaveBeenCalledTimes(1);
-    expect(mockedStats.getUsersAndPlayers).not.toHaveBeenCalled();
+    expect(mockedUsers.count).not.toHaveBeenCalled();
     expect(mockedRedis.get).not.toHaveBeenCalled();
     expect(logSpy).not.toHaveBeenCalled();
   });

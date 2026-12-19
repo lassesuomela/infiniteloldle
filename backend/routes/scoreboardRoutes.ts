@@ -3,6 +3,6 @@ import * as scoreboardController from "../controllers/scoreboardController";
 
 const router = express.Router();
 
-router.get("/scoreboard", scoreboardController.TopAllTime);
+router.get("/scoreboard", scoreboardController.getTopScores);
 
 export default router;

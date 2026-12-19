@@ -1,7 +1,7 @@
 import express from "express";
-import * as championController from "../controllers/championController";
-import * as itemController from "../controllers/itemController";
-import * as oldItemController from "../controllers/oldItemController";
+import * as clueController from "../controllers/clueController";
+import * as guessController from "../controllers/guessController";
+import * as spriteController from "../controllers/spriteController";
 import { authUser } from "../middleware/authUser";
 import { validateBody } from "../middleware/validateBody";
 import { guessBodySchema } from "../schemas/guess";
@@ -9,43 +9,38 @@ import { guessBodySchema } from "../schemas/guess";
 const router = express.Router();
 const validateGuess = validateBody(guessBodySchema);
 
-router.post("/guess", authUser, validateGuess, championController.Guess);
+router.post("/guess", authUser, validateGuess, guessController.guessChampion);
 router.get(
   "/clue/champion/splash",
   authUser,
-  championController.GetSplashClueForChampionGame,
+  clueController.getChampionSplashClue,
 );
 router.get(
   "/clue/champion/ability",
   authUser,
-  championController.GetAbilityClueForChampionGame,
+  clueController.getChampionAbilityClue,
 );
-router.post("/splash", authUser, validateGuess, championController.GuessSplash);
+router.post("/splash", authUser, validateGuess, guessController.guessSplash);
 router.get(
   "/clue/splash/ability",
   authUser,
-  championController.GetAbilityClueForSplashGame,
+  clueController.getSplashAbilityClue,
 );
 
-router.post("/item", authUser, validateGuess, itemController.GuessItem);
-router.get("/item", itemController.GetItemSprite);
+router.post("/item", authUser, validateGuess, guessController.guessItem);
+router.get("/item", spriteController.getItem);
 
-router.post("/oldItem", authUser, validateGuess, oldItemController.GuessItem);
-router.get("/oldItem", oldItemController.GetItemSprite);
+router.post("/oldItem", authUser, validateGuess, guessController.guessOldItem);
+router.get("/oldItem", spriteController.getOldItem);
 
-router.get("/splash", authUser, championController.GetSplashArt);
+router.get("/splash", authUser, spriteController.getSplash);
 
-router.post(
-  "/ability",
-  authUser,
-  validateGuess,
-  championController.GuessAbility,
-);
-router.get("/ability", authUser, championController.GetAbilitySprite);
+router.post("/ability", authUser, validateGuess, guessController.guessAbility);
+router.get("/ability", authUser, spriteController.getAbility);
 router.get(
   "/clue/ability/splash",
   authUser,
-  championController.GetSplashClueForAbilityGame,
+  clueController.getAbilitySplashClue,
 );
 
 export default router;

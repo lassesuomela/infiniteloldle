@@ -1,11 +1,6 @@
-import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import request from "supertest";
 import type { users } from "../../generated/prisma";
 import app from "../../app";
-import * as championModel from "../../models/championModel";
-import * as itemModel from "../../models/itemModel";
-import * as oldItemModel from "../../models/oldItemModel";
-import * as userModel from "../../models/userModel";
 import * as ability from "../../models/v2/ability";
 import * as championV2 from "../../models/v2/champion";
 import * as itemV2 from "../../models/v2/item";
@@ -13,10 +8,6 @@ import * as oldItemV2 from "../../models/v2/oldItem";
 import * as skin from "../../models/v2/skin";
 import * as userV2 from "../../models/v2/user";
 
-jest.mock("../../models/championModel");
-jest.mock("../../models/itemModel");
-jest.mock("../../models/oldItemModel");
-jest.mock("../../models/userModel");
 jest.mock("../../models/v2/ability");
 jest.mock("../../models/v2/champion");
 jest.mock("../../models/v2/item");
@@ -25,9 +16,6 @@ jest.mock("../../models/v2/skin");
 jest.mock("../../models/v2/user");
 
 const mockedUser = jest.mocked(userV2);
-const mockedUserModel = jest.mocked(userModel);
-const mockedChampionModel = jest.mocked(championModel);
-
 const AUTH = "Bearer token-abcdefghij";
 const GUESS_ROUTES = ["guess", "splash", "item", "oldItem", "ability"];
 const INVALID_GUESSES: [string, object | undefined, string][] = [
@@ -38,14 +26,6 @@ const INVALID_GUESSES: [string, object | undefined, string][] = [
   ["an array", { guess: ["Ahri"] }, "Guess must be a string"],
   ["null", { guess: null }, "Guess must be a string"],
 ];
-
-const answerIds = (rows: object[]) => (cb: unknown) => {
-  (cb as (err: null, rows: RowDataPacket[]) => void)(
-    null,
-    rows as RowDataPacket[],
-  );
-  return undefined as never;
-};
 
 const postUser = (body?: object) => {
   const req = request(app).post("/api/user");
@@ -105,10 +85,7 @@ describe.each(GUESS_ROUTES)("POST /api/%s", (route) => {
 
 describe("PUT /api/user/nickname", () => {
   beforeEach(() => {
-    mockedUserModel.changeNickname.mockImplementation((_data, cb) => {
-      cb(null, { affectedRows: 1 } as ResultSetHeader, []);
-      return undefined as never;
-    });
+    mockedUser.updateByToken.mockResolvedValue({ count: 1 });
   });
 
   it.each<[string, object | undefined, string]>([
@@ -127,7 +104,7 @@ describe("PUT /api/user/nickname", () => {
 
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ status: "error", message });
-    expect(mockedUserModel.changeNickname).not.toHaveBeenCalled();
+    expect(mockedUser.updateByToken).not.toHaveBeenCalled();
   });
 
   it("stores a long nickname trimmed and cut to 30 characters", async () => {
@@ -137,22 +114,17 @@ describe("PUT /api/user/nickname", () => {
       status: "success",
       message: "Nickname updated",
     });
-    expect(mockedUserModel.changeNickname).toHaveBeenCalledWith(
-      { nickname: "N".repeat(30), token: "token-abcdefghij" },
-      expect.any(Function),
-    );
+    expect(mockedUser.updateByToken).toHaveBeenCalledWith("token-abcdefghij", {
+      nickname: "N".repeat(30),
+    });
   });
 });
 
 describe("POST /api/user", () => {
   beforeEach(() => {
-    mockedChampionModel.getAllIds.mockImplementation(answerIds([{ id: 1 }]));
-    jest
-      .mocked(itemModel)
-      .getAllIds.mockImplementation(answerIds([{ itemId: 3001 }]));
-    jest
-      .mocked(oldItemModel)
-      .getAllIds.mockImplementation(answerIds([{ id: 12 }]));
+    jest.mocked(championV2).findAllIds.mockResolvedValue([1]);
+    jest.mocked(itemV2).findAllItemIds.mockResolvedValue([3001]);
+    jest.mocked(oldItemV2).findAllIds.mockResolvedValue([12]);
     jest.mocked(skin).findByChampionId.mockResolvedValue([{ id: 40 } as never]);
     jest.mocked(ability).findAllIds.mockResolvedValue([5]);
   });
@@ -170,7 +142,7 @@ describe("POST /api/user", () => {
         status: "error",
         message: "Nickname must be a string",
       });
-      expect(mockedChampionModel.getAllIds).not.toHaveBeenCalled();
+      expect(jest.mocked(championV2).findAllIds).not.toHaveBeenCalled();
       expect(mockedUser.create).not.toHaveBeenCalled();
     },
   );

@@ -1,0 +1,42 @@
+import type { Prisma, users } from "../../generated/prisma";
+
+export type NextTarget = {
+  update: Prisma.usersUpdateInput;
+  targetId: number;
+  targetVariantId?: number;
+};
+
+// What a mode's solved list and target selection look like.
+export type Progress = {
+  gameType: string;
+  countKey: (userId: number) => string;
+  allIds: () => Promise<number[]>;
+  solvedIds: (userId: number) => Promise<number[]>;
+  markSolved: (
+    userId: number,
+    id: number,
+    guessCount: number,
+  ) => Promise<unknown>;
+  clearSolved: (userId: number) => Promise<unknown>;
+  prepareTarget: (id: number) => Promise<NextTarget>;
+};
+
+export type Evaluation = {
+  isCorrect: boolean;
+  targetId: number;
+  targetVariantId?: number;
+  guessId: number;
+  solvedId: number;
+  log: Record<string, unknown>;
+  // Called after the guess is recorded, before any progress is saved.
+  feedback: () => Record<string, unknown>;
+};
+
+export type GameMode = {
+  progress: Progress;
+  unknownGuessMessage: string;
+  // Resolves to null when the user's target or the guessed name doesn't exist.
+  loadRound: (
+    user: users,
+  ) => Promise<((guess: string) => Promise<Evaluation | null>) | null>;
+};
