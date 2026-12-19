@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import axios from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ScoreBoardData from "./ScoreBoardData";
+import api from "../utils/api";
 
-vi.mock("axios");
+vi.mock("../utils/api");
 
 class ResizeObserverStub {
   observe(): void {}
@@ -24,7 +24,7 @@ describe("ScoreBoardData", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.stubGlobal("ResizeObserver", ResizeObserverStub);
-    vi.mocked(axios.get).mockResolvedValue({
+    vi.mocked(api.get).mockResolvedValue({
       data: {
         status: "success",
         player_count: 3,

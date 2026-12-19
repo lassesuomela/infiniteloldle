@@ -1,5 +1,5 @@
-import axios from "axios";
 import { toast } from "react-toastify";
+import api from "./api";
 
 export const handleResponseError = (error: {
   response: { status: number };
@@ -17,11 +17,11 @@ export const handleResponseError = (error: {
 };
 
 const setupAxiosInterceptors = () => {
-  const interceptorId = axios.interceptors.response.use(
+  const interceptorId = api.interceptors.response.use(
     (response) => response,
     handleResponseError,
   );
-  return () => axios.interceptors.response.eject(interceptorId);
+  return () => api.interceptors.response.eject(interceptorId);
 };
 
 export default setupAxiosInterceptors;

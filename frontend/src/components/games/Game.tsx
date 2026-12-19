@@ -1,9 +1,8 @@
-import axios from "axios";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import Select from "react-select";
-import Config from "../../configs/config";
+import api from "../../utils/api";
 import { useAppSelector } from "../../store/hooks";
 import { Reroll } from "../../utils/reroll";
 import {
@@ -69,8 +68,8 @@ export default function Game() {
   };
 
   const FetchChampions = () => {
-    axios
-      .get<ChampionsResponse>(Config.url + "/champions")
+    api
+      .get<ChampionsResponse>("/champions")
       .then((response) => {
         if (response.data.status === "success") {
           setValidGuesses(
@@ -106,14 +105,10 @@ export default function Game() {
 
     const round = rerollRound.current;
 
-    axios
-      .post<ChampionGuessResponse>(
-        Config.url + "/guess",
-        { guess: currentGuess } satisfies GuessBody,
-        {
-          headers: { authorization: "Bearer " + localStorage.getItem("token") },
-        },
-      )
+    api
+      .post<ChampionGuessResponse>("/guess", {
+        guess: currentGuess,
+      } satisfies GuessBody)
       .then((response) => {
         if (round !== rerollRound.current) {
           return;

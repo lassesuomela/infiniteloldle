@@ -1,10 +1,9 @@
-import axios from "axios";
 import { type FormEvent, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { CopyToClipboard } from "react-copy-to-clipboard";
 import { Tooltip } from "react-tooltip";
 import Cookies from "universal-cookie";
-import Config from "../configs/config";
+import api from "../utils/api";
 import type {
   ChangeNicknameBody,
   CheckUserResponse,
@@ -44,14 +43,10 @@ export default function Settings() {
       return;
     }
 
-    axios
-      .put<MessageResponse>(
-        Config.url + "/user/nickname",
-        { nickname: newNickname } satisfies ChangeNicknameBody,
-        {
-          headers: { authorization: "Bearer " + localStorage.getItem("token") },
-        },
-      )
+    api
+      .put<MessageResponse>("/user/nickname", {
+        nickname: newNickname,
+      } satisfies ChangeNicknameBody)
       .then((response) => {
         if (response.data.status === "success") {
           ToggleState();
@@ -63,10 +58,8 @@ export default function Settings() {
   };
 
   const DeleteUser = () => {
-    axios
-      .delete<MessageResponse>(Config.url + "/user", {
-        headers: { authorization: "Bearer " + localStorage.getItem("token") },
-      })
+    api
+      .delete<MessageResponse>("/user")
       .then((response) => {
         if (response.data.status === "success") {
           ToggleState();
@@ -126,8 +119,8 @@ export default function Settings() {
       return;
     }
 
-    axios
-      .get<CheckUserResponse>(Config.url + "/user", {
+    api
+      .get<CheckUserResponse>("/user", {
         headers: { authorization: "Bearer " + newToken },
       })
       .then((response) => {

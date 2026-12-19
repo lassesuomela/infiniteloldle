@@ -1,7 +1,6 @@
-import axios from "axios";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Select from "react-select";
-import Config from "../../configs/config";
+import api from "../../utils/api";
 import { useAppSelector } from "../../store/hooks";
 import type {
   ItemsResponse,
@@ -56,8 +55,8 @@ export default function OldItemGame() {
   );
 
   const FetchItems = () => {
-    axios
-      .get<ItemsResponse>(Config.url + "/oldItems")
+    api
+      .get<ItemsResponse>("/oldItems")
       .then((response) => {
         if (response.data.status === "success") {
           const data = response.data.items;
@@ -109,10 +108,8 @@ export default function OldItemGame() {
   }, [sprite, guesses, isMonochrome, ApplyBlur]);
 
   const FetchItemImage = () => {
-    axios
-      .get<OldItemSpriteResponse>(Config.url + "/oldItem", {
-        headers: { authorization: "Bearer " + localStorage.getItem("token") },
-      })
+    api
+      .get<OldItemSpriteResponse>("/oldItem")
       .then((response) => {
         if (response.data.status === "success") {
           if (response.data.result) {
@@ -144,14 +141,10 @@ export default function OldItemGame() {
     setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
     setGuesses((previous) => [...previous, currentGuess]);
 
-    axios
-      .post<OldItemGuessResponse>(
-        Config.url + "/oldItem",
-        { guess: currentGuess } satisfies GuessBody,
-        {
-          headers: { authorization: "Bearer " + localStorage.getItem("token") },
-        },
-      )
+    api
+      .post<OldItemGuessResponse>("/oldItem", {
+        guess: currentGuess,
+      } satisfies GuessBody)
       .then((response) => {
         if (response.data.status !== "success") {
           return;

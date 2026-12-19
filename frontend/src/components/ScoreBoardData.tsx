@@ -1,9 +1,8 @@
-import axios from "axios";
 import { useEffect, useState } from "react";
 import ReactCountryFlag from "react-country-flag";
 import { Tooltip } from "react-tooltip";
 
-import Config from "../configs/config";
+import api from "../utils/api";
 import type {
   CheckUserResponse,
   MessageResponse,
@@ -20,8 +19,8 @@ export default function ScoreBoardData() {
   const [registeredCount, setRegisteredCount] = useState(0);
 
   useEffect(() => {
-    axios
-      .get<ScoreboardResponse>(Config.url + "/scoreboard")
+    api
+      .get<ScoreboardResponse>("/scoreboard")
       .then((response) => {
         setPlayers(response.data.scores);
 
@@ -38,10 +37,8 @@ export default function ScoreBoardData() {
       return;
     }
 
-    axios
-      .get<CheckUserResponse>(Config.url + "/user", {
-        headers: { authorization: "Bearer " + localStorage.getItem("token") },
-      })
+    api
+      .get<CheckUserResponse>("/user")
       .then((response) => {
         if (response.data.status === "success") {
           const data = response.data.player;
@@ -52,19 +49,9 @@ export default function ScoreBoardData() {
           if (!data.country) {
             // do put request to server to update country code
 
-            axios
-              .put<MessageResponse>(
-                Config.url + "/user/country",
-                {},
-                {
-                  headers: {
-                    authorization: "Bearer " + localStorage.getItem("token"),
-                  },
-                },
-              )
-              .catch((err) => {
-                console.log(err);
-              });
+            api.put<MessageResponse>("/user/country", {}).catch((err) => {
+              console.log(err);
+            });
           }
         }
       })

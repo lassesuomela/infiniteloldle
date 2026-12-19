@@ -1,8 +1,7 @@
-import axios from "axios";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import Select from "react-select";
-import Config from "../../configs/config";
+import api from "../../utils/api";
 import { useAppSelector } from "../../store/hooks";
 import type {
   ChampionsResponse,
@@ -58,8 +57,8 @@ export default function AbilityGuessingGame() {
   );
 
   const FetchChampions = () => {
-    axios
-      .get<ChampionsResponse>(Config.url + "/champions")
+    api
+      .get<ChampionsResponse>("/champions")
       .then((response) => {
         if (response.data.status === "success") {
           setValidGuesses(
@@ -76,10 +75,8 @@ export default function AbilityGuessingGame() {
   };
 
   const fetchAbilityImage = () => {
-    axios
-      .get<AbilitySpriteResponse>(Config.url + "/ability", {
-        headers: { authorization: "Bearer " + localStorage.getItem("token") },
-      })
+    api
+      .get<AbilitySpriteResponse>("/ability")
       .then((response) => {
         if (response.data.status === "success") {
           if (response.data.result) {
@@ -111,14 +108,10 @@ export default function AbilityGuessingGame() {
     setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
     setGuesses((previous) => [...previous, currentGuess]);
 
-    axios
-      .post<AbilityGuessResponse>(
-        Config.url + "/ability",
-        { guess: currentGuess } satisfies GuessBody,
-        {
-          headers: { authorization: "Bearer " + localStorage.getItem("token") },
-        },
-      )
+    api
+      .post<AbilityGuessResponse>("/ability", {
+        guess: currentGuess,
+      } satisfies GuessBody)
       .then((response) => {
         if (response.data.status !== "success") {
           return;

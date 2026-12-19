@@ -1,10 +1,8 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import axios from "axios";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Config from "../../configs/config";
 import blurModeReducer from "../../store/blurModeSlice";
 import colorBlindReducer from "../../store/colorBlindSlice";
 import hideResourceReducer from "../../store/hideResourceSlice";
@@ -16,8 +14,9 @@ import {
   getChampionGuessHistory,
 } from "../history";
 import Game from "./Game";
+import api from "../../utils/api";
 
-vi.mock("axios");
+vi.mock("../../utils/api");
 
 const info = (name: string): ChampionInfo => ({
   guessedChampion: name,
@@ -94,7 +93,7 @@ describe("Game (champion)", () => {
       "championGuessHistory",
       JSON.stringify(names.slice(0, 15).map((n) => [info(n), cmp])),
     );
-    vi.mocked(axios.get).mockImplementation((url: string) =>
+    vi.mocked(api.get).mockImplementation((url: string) =>
       Promise.resolve({
         data: url.endsWith("/champions")
           ? {
@@ -104,8 +103,8 @@ describe("Game (champion)", () => {
           : { status: "error" },
       }),
     );
-    vi.mocked(axios.post).mockResolvedValue(guessResponse("ChampP", 16));
-    vi.mocked(axios.put).mockResolvedValue({ data: { status: "success" } });
+    vi.mocked(api.post).mockResolvedValue(guessResponse("ChampP", 16));
+    vi.mocked(api.put).mockResolvedValue({ data: { status: "success" } });
   });
 
   afterEach(() => {
@@ -119,13 +118,11 @@ describe("Game (champion)", () => {
     await selectChampion(user, "ChampP");
     await user.click(screen.getByRole("button", { name: "Reroll" }));
 
-    await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(axios.put).mock.calls[0]?.[0]).toBe(
-      Config.url + "/user/champion",
-    );
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(api.put).mock.calls[0]?.[0]).toBe("/user/champion");
     await flush();
 
-    expect(axios.post).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
     expect(localStorage.getItem("championGuessHistory")).toBe("[]");
   });
 
@@ -134,8 +131,8 @@ describe("Game (champion)", () => {
     const pending = new Promise<ReturnType<typeof guessResponse>>((resolve) => {
       resolvePost = resolve;
     });
-    vi.mocked(axios.post).mockReturnValueOnce(
-      pending as ReturnType<typeof axios.post>,
+    vi.mocked(api.post).mockReturnValueOnce(
+      pending as ReturnType<typeof api.post>,
     );
     const user = userEvent.setup();
     renderGame();
@@ -143,14 +140,14 @@ describe("Game (champion)", () => {
     await selectChampion(user, "ChampP");
     await user.click(screen.getByRole("button", { name: "Guess" }));
     await user.click(screen.getByRole("button", { name: "Reroll" }));
-    await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
 
     await act(async () => {
       resolvePost(guessResponse("ChampP", 16));
     });
     await flush();
 
-    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem("championGuessHistory")).toBe("[]");
     expect(screen.queryByAltText("ChampP")).toBeNull();
   });
@@ -161,15 +158,13 @@ describe("Game (champion)", () => {
 
     await selectChampion(user, "ChampP");
     await user.click(screen.getByRole("button", { name: "Reroll" }));
-    await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
     await flush();
     unmount();
 
-    vi.mocked(axios.get).mockClear();
+    vi.mocked(api.get).mockClear();
     renderGame();
-    await waitFor(() =>
-      expect(axios.get).toHaveBeenCalledWith(Config.url + "/champions"),
-    );
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/champions"));
     await flush();
 
     await user.type(screen.getByRole("combobox"), "Champ");
@@ -186,22 +181,22 @@ describe("Game (champion)", () => {
   });
 
   it("a guess made after a failed reroll is still recorded", async () => {
-    vi.mocked(axios.put).mockResolvedValue({ data: { status: "error" } });
-    vi.mocked(axios.post).mockResolvedValue(guessResponse("ChampQ", 1));
+    vi.mocked(api.put).mockResolvedValue({ data: { status: "error" } });
+    vi.mocked(api.post).mockResolvedValue(guessResponse("ChampQ", 1));
     const user = userEvent.setup();
     renderGame();
 
     await selectChampion(user, "ChampP");
     await user.click(screen.getByRole("button", { name: "Reroll" }));
-    await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
     await flush();
 
     await selectChampion(user, "ChampQ");
     await user.click(screen.getByRole("button", { name: "Guess" }));
 
     expect((await screen.findByAltText("ChampQ")).isConnected).toBe(true);
-    expect(axios.post).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(axios.post).mock.calls[0]?.[1]).toEqual({
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(api.post).mock.calls[0]?.[1]).toEqual({
       guess: "ChampQ",
     });
     expect(
@@ -220,7 +215,7 @@ describe("Game (champion)", () => {
     const history = getChampionGuessHistory();
     expect(history).toHaveLength(16);
     expect(history[history.length - 1]?.[0].championKey).toBe("ChampP");
-    expect(axios.put).not.toHaveBeenCalled();
+    expect(api.put).not.toHaveBeenCalled();
   });
 
   describe("history left stale by the old reroll bug", () => {
@@ -235,7 +230,7 @@ describe("Game (champion)", () => {
     });
 
     it("the next guess drops entries the server did not count and offers them again", async () => {
-      vi.mocked(axios.post)
+      vi.mocked(api.post)
         .mockResolvedValueOnce(guessResponse("ChampA", 1))
         .mockResolvedValueOnce(guessResponse("ChampP", 2));
       const user = userEvent.setup();
@@ -253,9 +248,9 @@ describe("Game (champion)", () => {
 
       await selectChampion(user, "ChampP");
       await user.click(screen.getByRole("button", { name: "Guess" }));
-      await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
 
-      expect(vi.mocked(axios.post).mock.calls[1]?.[1]).toEqual({
+      expect(vi.mocked(api.post).mock.calls[1]?.[1]).toEqual({
         guess: "ChampP",
       });
     });
@@ -267,7 +262,7 @@ describe("Game (champion)", () => {
           ["ChampA", "ChampB", "ChampC"].map((n) => [info(n), cmp]),
         ),
       );
-      vi.mocked(axios.post).mockResolvedValue(guessResponse("ChampD", 1));
+      vi.mocked(api.post).mockResolvedValue(guessResponse("ChampD", 1));
       const user = userEvent.setup();
       renderGame();
 
@@ -296,7 +291,7 @@ describe("Game (champion)", () => {
     });
 
     it("a guess keeps the history when the server count is not lower", async () => {
-      vi.mocked(axios.post).mockResolvedValue(guessResponse("ChampA", 2));
+      vi.mocked(api.post).mockResolvedValue(guessResponse("ChampA", 2));
       const user = userEvent.setup();
       renderGame();
 
@@ -310,7 +305,7 @@ describe("Game (champion)", () => {
     });
 
     it("a guess keeps the history when the server reports a count of 0", async () => {
-      vi.mocked(axios.post).mockResolvedValue(guessResponse("ChampA", 0));
+      vi.mocked(api.post).mockResolvedValue(guessResponse("ChampA", 0));
       const user = userEvent.setup();
       renderGame();
 
@@ -324,7 +319,7 @@ describe("Game (champion)", () => {
     });
 
     it("a correct guess does not trim the history or refetch champions", async () => {
-      vi.mocked(axios.post).mockResolvedValue({
+      vi.mocked(api.post).mockResolvedValue({
         data: {
           ...guessResponse("ChampA", 1).data,
           correctGuess: true,
@@ -341,9 +336,7 @@ describe("Game (champion)", () => {
 
       expect(localStorage.getItem("championGuessHistory")).toBe("[]");
       expect(
-        vi
-          .mocked(axios.get)
-          .mock.calls.filter(([url]) => url === Config.url + "/champions"),
+        vi.mocked(api.get).mock.calls.filter(([url]) => url === "/champions"),
       ).toHaveLength(1);
       expect(screen.getByAltText("ChampP").isConnected).toBe(true);
     });
