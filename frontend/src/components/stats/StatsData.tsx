@@ -15,10 +15,7 @@ import {
 import api from "../../utils/api";
 
 import { getCountryName } from "../../utils/resolveCountryCode";
-import {
-  tooltipContainerStyle,
-  tooltipTextStyle,
-} from "../games/styles/tooltipStyles";
+import { tooltipContainerStyle, tooltipTextStyle } from "./tooltipStyles";
 
 type ChartPayload = {
   payload: Record<string, string | number>;

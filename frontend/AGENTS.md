@@ -6,7 +6,7 @@ React 19 + Vite + TypeScript, react-bootstrap, Redux Toolkit store. **Existing c
 
 - `src/views/`: route-level pages (routes are in `src/App.tsx`)
 - `src/components/`: grouped by area in `layout/` (header, footer), `pages/` (About and Legal content), `settings/` and `stats/`
-- `src/components/games/`: one component per game mode, mostly configuration, plus `history.ts` (per-game guess history in localStorage) and react-select and tooltip styles in `styles/`
+- `src/components/games/`: one component per game mode, mostly configuration, plus `history.ts` (per-game guess history in localStorage) and react-select styles in `styles/`
 - `src/components/games/components/`: shared game pieces (see [Guessing games](#guessing-games)). `core/` has hooks and API loaders, `ui/` generic components, `champion/` champion-specific ones
 - `src/styles/`: global CSS. Fonts are in `src/fonts/`
 - `src/store/`: settings state (colorblind, blur, monochrome, rotate, hide resource) and typed hooks in `hooks.ts`
