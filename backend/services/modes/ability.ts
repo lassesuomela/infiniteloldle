@@ -3,7 +3,13 @@ import * as championV2 from "../../models/v2/champion";
 import { abilityProgress } from "./progress";
 import type { GameMode } from "./types";
 
-export const abilityMode: GameMode = {
+export type AbilityFeedback = {
+  championKey: string | null;
+  name: string | null;
+  abilityName?: string;
+};
+
+export const abilityMode: GameMode<AbilityFeedback> = {
   progress: abilityProgress,
   unknownGuessMessage: "Nothing found with that champion name",
   loadRound: async (user) => {

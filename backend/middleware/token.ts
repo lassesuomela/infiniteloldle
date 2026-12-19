@@ -28,4 +28,12 @@ const token = (req: Request, res: Response, next: NextFunction): void => {
   next();
 };
 
+// For handlers behind this middleware, which looks up nothing by itself.
+export function getToken(req: Pick<Request, "token">): string {
+  if (!req.token) {
+    throw new Error("token middleware did not run for this route");
+  }
+  return req.token;
+}
+
 export default token;

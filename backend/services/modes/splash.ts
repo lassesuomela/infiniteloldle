@@ -3,7 +3,13 @@ import * as skin from "../../models/v2/skin";
 import { splashProgress } from "./progress";
 import type { GameMode } from "./types";
 
-export const splashMode: GameMode = {
+export type SplashFeedback = {
+  championKey: string | null;
+  name?: string | null;
+  title?: string | null;
+};
+
+export const splashMode: GameMode<SplashFeedback> = {
   progress: splashProgress,
   unknownGuessMessage: "Nothing found with that champion name",
   loadRound: async (user) => {

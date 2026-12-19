@@ -9,10 +9,11 @@ import {
 } from "../services/modes/progress";
 import type { Progress } from "../services/modes/types";
 import { rerollTarget } from "../services/reroll";
+import type { MessageBody } from "../types/api";
 
 const rerollHandler =
   (progress: Progress, message: string) =>
-  async (req: Request, res: Response) => {
+  async (req: Request, res: Response<MessageBody>) => {
     await rerollTarget(progress, getAuthUser(req));
     res.json({ status: "success", message });
   };

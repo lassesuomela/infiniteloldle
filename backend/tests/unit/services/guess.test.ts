@@ -162,9 +162,9 @@ describe("submitGuess", () => {
     jest.mocked(oldItemV2).findByName.mockResolvedValue(item);
     tracking.recordGuess.mockRejectedValue(new Error("down"));
 
-    await expect(submitGuess(mode, userFixture(), "Ahri")).rejects.toThrow(
-      "down",
-    );
+    await expect(
+      submitGuess<object>(mode, userFixture(), "Ahri"),
+    ).rejects.toThrow("down");
     expect(debug).not.toHaveBeenCalled();
   });
 
@@ -175,7 +175,7 @@ describe("submitGuess", () => {
     ["User has no current item", oldItemMode, { currentOldItemId: null }],
   ])("fails with %s without counting", async (message, mode, overrides) => {
     await expect(
-      submitGuess(mode, userFixture(overrides), "Ahri"),
+      submitGuess<object>(mode, userFixture(overrides), "Ahri"),
     ).rejects.toThrow(message);
     expect(redis.increment).not.toHaveBeenCalled();
   });

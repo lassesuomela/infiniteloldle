@@ -1,6 +1,6 @@
 import type { Prisma, users } from "../../generated/prisma";
 
-export type NextTarget = {
+type NextTarget = {
   update: Prisma.usersUpdateInput;
   targetId: number;
   targetVariantId?: number;
@@ -21,7 +21,7 @@ export type Progress = {
   prepareTarget: (id: number) => Promise<NextTarget>;
 };
 
-export type Evaluation = {
+type Evaluation<Feedback> = {
   isCorrect: boolean;
   targetId: number;
   targetVariantId?: number;
@@ -29,15 +29,17 @@ export type Evaluation = {
   solvedId: number;
   log: Record<string, unknown>;
   // Called after the guess is recorded, before any progress is saved.
-  feedback: () => Record<string, unknown>;
+  feedback: () => Feedback;
 };
 
-export type GameMode = {
+export type GameMode<Feedback> = {
   progress: Progress;
   unknownGuessMessage: string;
   // Resolves to null when the user's target no longer exists. The returned
   // function resolves to null for an unknown name.
   loadRound: (
     user: users,
-  ) => Promise<((guess: string) => Promise<Evaluation | null>) | null>;
+  ) => Promise<
+    ((guess: string) => Promise<Evaluation<Feedback> | null>) | null
+  >;
 };

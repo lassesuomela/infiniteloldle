@@ -2,7 +2,9 @@ import * as oldItemV2 from "../../models/v2/oldItem";
 import { oldItemProgress } from "./progress";
 import type { GameMode } from "./types";
 
-export const oldItemMode: GameMode = {
+export type OldItemFeedback = { itemId: string | null; name: string };
+
+export const oldItemMode: GameMode<OldItemFeedback> = {
   progress: oldItemProgress,
   unknownGuessMessage: "Nothing found with that item name",
   loadRound: async (user) => {

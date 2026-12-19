@@ -1,9 +1,18 @@
+import type { champions } from "../../generated/prisma";
 import * as championV2 from "../../models/v2/champion";
 import { compareChampions, describeChampion } from "./championComparison";
 import { championProgress } from "./progress";
 import type { GameMode } from "./types";
 
-export const championMode: GameMode = {
+export type ChampionFeedback = {
+  properties: [
+    ReturnType<typeof describeChampion>,
+    ReturnType<typeof compareChampions>,
+  ];
+  title?: champions["title"];
+};
+
+export const championMode: GameMode<ChampionFeedback> = {
   progress: championProgress,
   unknownGuessMessage: "Nothing found with that champion name",
   loadRound: async (user) => {

@@ -47,7 +47,11 @@ async function completeRound(
   });
 }
 
-export async function submitGuess(mode: GameMode, user: users, guess: string) {
+export async function submitGuess<Feedback extends object>(
+  mode: GameMode<Feedback>,
+  user: users,
+  guess: string,
+) {
   const { progress } = mode;
   const evaluate = await mode.loadRound(user);
   if (!evaluate) throw new GameError("Token is invalid");

@@ -8,10 +8,18 @@ import { itemMode } from "../services/modes/item";
 import { oldItemMode } from "../services/modes/oldItem";
 import { splashMode } from "../services/modes/splash";
 import type { GameMode } from "../services/modes/types";
+import type { ApiSuccessBody } from "../types/api";
+
+type GuessResult<Feedback> = ApiSuccessBody<
+  Feedback & { correctGuess: boolean; guessCount: number }
+>;
 
 const guessHandler =
-  (mode: GameMode) =>
-  async (req: Request<object, unknown, GuessBody>, res: Response) => {
+  <Feedback extends object>(mode: GameMode<Feedback>) =>
+  async (
+    req: Request<object, GuessResult<Feedback>, GuessBody>,
+    res: Response<GuessResult<Feedback>>,
+  ) => {
     res.json(await submitGuess(mode, getAuthUser(req), req.body.guess));
   };
 
