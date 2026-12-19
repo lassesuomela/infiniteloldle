@@ -1,4 +1,3 @@
-import axios from "axios";
 import { useEffect, useState } from "react";
 import {
   Bar,
@@ -13,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import Config from "../configs/config";
+import api from "../utils/api";
 
 import { getCountryName } from "../utils/resolveCountryCode";
 import {
@@ -135,8 +134,8 @@ export default function StatsData() {
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    axios
-      .get(Config.url + "/stats")
+    api
+      .get("/stats")
       .then((response) => {
         setNewPlayers(response.data.todays_players);
         setPlayerCountries(response.data.top_countries);

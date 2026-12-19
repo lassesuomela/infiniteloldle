@@ -1,6 +1,5 @@
-import axios from "axios";
 import Cookies from "universal-cookie";
-import Config from "../configs/config";
+import api from "./api";
 import type { CheckUserResponse, CreateUserResponse } from "../types/api";
 
 export default function NewUser() {
@@ -9,10 +8,8 @@ export default function NewUser() {
     return;
   }
   if (localStorage.getItem("token")) {
-    axios
-      .get<CheckUserResponse>(Config.url + "/user", {
-        headers: { authorization: "Bearer " + localStorage.getItem("token") },
-      })
+    api
+      .get<CheckUserResponse>("/user")
       .then((response) => {
         if (response.data.status === "success") {
           cookies.remove("isValidToken");
@@ -37,8 +34,8 @@ export default function NewUser() {
     (!localStorage.getItem("token") && localStorage.getItem("createNewUser")) ||
     (!localStorage.getItem("token") && !localStorage.getItem("userDeleted"))
   ) {
-    axios
-      .post<CreateUserResponse>(Config.url + "/user")
+    api
+      .post<CreateUserResponse>("/user")
       .then((response) => {
         if (response.data.status === "success") {
           localStorage.setItem("token", response.data.token);

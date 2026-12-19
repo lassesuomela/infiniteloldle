@@ -1,4 +1,3 @@
-import axios from "axios";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import Select from "react-select";
@@ -10,7 +9,7 @@ import type {
   ChampionResult,
   GuessBody,
 } from "../../types/api";
-import Config from "../../configs/config";
+import api from "../../utils/api";
 import { Reroll } from "../../utils/reroll";
 import {
   saveFirstTries,
@@ -59,8 +58,8 @@ export default function SplashArtGame() {
   );
 
   const FetchChampions = () => {
-    axios
-      .get<ChampionsResponse>(Config.url + "/champions")
+    api
+      .get<ChampionsResponse>("/champions")
       .then((response) => {
         if (response.data.status === "success") {
           setValidGuesses(
@@ -77,10 +76,8 @@ export default function SplashArtGame() {
   };
 
   const FetchSplashArt = () => {
-    axios
-      .get<SplashSpriteResponse>(Config.url + "/splash", {
-        headers: { authorization: "Bearer " + localStorage.getItem("token") },
-      })
+    api
+      .get<SplashSpriteResponse>("/splash")
       .then((response) => {
         if (response.data.status === "success") {
           if (response.data.result) {
@@ -112,14 +109,10 @@ export default function SplashArtGame() {
     setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
     setGuesses((previous) => [...previous, currentGuess]);
 
-    axios
-      .post<SplashGuessResponse>(
-        Config.url + "/splash",
-        { guess: currentGuess } satisfies GuessBody,
-        {
-          headers: { authorization: "Bearer " + localStorage.getItem("token") },
-        },
-      )
+    api
+      .post<SplashGuessResponse>("/splash", {
+        guess: currentGuess,
+      } satisfies GuessBody)
       .then((response) => {
         if (response.data.status !== "success") {
           return;

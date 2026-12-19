@@ -1,6 +1,5 @@
-import axios from "axios";
 import { useEffect, useState } from "react";
-import Config from "../../../configs/config";
+import api from "../../../utils/api";
 import type { ClueConfigResponse, ClueResponse } from "../../../types/api";
 
 type GameType = "champion" | "skin" | "ability" | "splash";
@@ -37,8 +36,8 @@ export default function ClueBox({
   const [activeClue, setActiveClue] = useState<string | null>(null);
 
   const FetchClueConfig = () => {
-    axios
-      .get<ClueConfigResponse>(Config.url + "/config")
+    api
+      .get<ClueConfigResponse>("/config")
       .then((response) => {
         if (response.data.status === "success") {
           setClueThresholds(response.data.config.clue);
@@ -68,10 +67,8 @@ export default function ClueBox({
       return;
     }
 
-    axios
-      .get<ClueResponse>(Config.url + endpoint, {
-        headers: { authorization: "Bearer " + localStorage.getItem("token") },
-      })
+    api
+      .get<ClueResponse>(endpoint)
       .then((response) => {
         if (response.data.status === "success" && response.data.clue) {
           const clue = response.data.clue;
