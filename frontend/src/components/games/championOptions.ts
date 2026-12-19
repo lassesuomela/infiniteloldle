@@ -1,10 +1,10 @@
 import type { ChampionListItem } from "../../types/api";
 
-export interface ChampionOption {
+export type ChampionOption = {
   value: string;
   label: string;
   image: string;
-}
+};
 
 export const toChampionOptions = (
   champions: readonly ChampionListItem[],

@@ -85,10 +85,15 @@ type PutOutcome = { ok: true } | { ok: false; message: string };
 const PUT_WAIT_MS = 30_000;
 
 // Chromium drops the PUT body once the page reloads, so the body is read in the route handler.
-async function performReroll(page: Page, mode: GameMode, trigger: () => Promise<void>): Promise<void> {
+async function performReroll(
+  page: Page,
+  mode: GameMode,
+  trigger: () => Promise<void>,
+): Promise<void> {
   const endpoint = `/user/${mode}`;
   const url = `${resolveE2EEnv(process.env).apiUrl}${endpoint}`;
-  const { promise: outcome, resolve: report } = Promise.withResolvers<PutOutcome>();
+  const { promise: outcome, resolve: report } =
+    Promise.withResolvers<PutOutcome>();
 
   const handler = async (route: Route): Promise<void> => {
     if (route.request().method() !== "PUT") {
@@ -99,7 +104,10 @@ async function performReroll(page: Page, mode: GameMode, trigger: () => Promise<
     try {
       response = await route.fetch();
     } catch (error) {
-      report({ ok: false, message: `PUT ${endpoint} could not reach the API: ${String(error)}` });
+      report({
+        ok: false,
+        message: `PUT ${endpoint} could not reach the API: ${String(error)}`,
+      });
       await route.abort("failed");
       return;
     }
@@ -107,7 +115,10 @@ async function performReroll(page: Page, mode: GameMode, trigger: () => Promise<
     let status: unknown;
     try {
       const body: unknown = JSON.parse(text);
-      status = typeof body === "object" && body !== null && "status" in body ? body.status : undefined;
+      status =
+        typeof body === "object" && body !== null && "status" in body
+          ? body.status
+          : undefined;
     } catch {
       status = undefined;
     }
@@ -131,7 +142,12 @@ async function performReroll(page: Page, mode: GameMode, trigger: () => Promise<
     let timer: NodeJS.Timeout | undefined;
     const missing = new Promise<never>((_, reject) => {
       timer = setTimeout(
-        () => reject(new Error(`no PUT ${endpoint} was sent within ${PUT_WAIT_MS / 1000}s after the click`)),
+        () =>
+          reject(
+            new Error(
+              `no PUT ${endpoint} was sent within ${PUT_WAIT_MS / 1000}s after the click`,
+            ),
+          ),
         PUT_WAIT_MS,
       );
     });
@@ -150,13 +166,22 @@ async function performReroll(page: Page, mode: GameMode, trigger: () => Promise<
   }
 }
 
-export async function clickInGameReroll(page: Page, mode: GameMode): Promise<void> {
+export async function clickInGameReroll(
+  page: Page,
+  mode: GameMode,
+): Promise<void> {
   await performReroll(page, mode, () =>
-    page.locator("#guess-form").getByRole("button", { name: "Reroll", exact: true }).click(),
+    page
+      .locator("#guess-form")
+      .getByRole("button", { name: "Reroll", exact: true })
+      .click(),
   );
 }
 
-export async function rerollFromSettings(page: Page, mode: GameMode): Promise<void> {
+export async function rerollFromSettings(
+  page: Page,
+  mode: GameMode,
+): Promise<void> {
   await performReroll(page, mode, async () => {
     await page.locator('[data-tooltip-content="Settings"]').click();
     await page

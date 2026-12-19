@@ -18,7 +18,7 @@
 
 Frontend is made with React, TypeScript, Vite, Redux Toolkit and Bootstrap 5 (react-bootstrap). Backend is made with Node.js, Express 5 and TypeScript, using MySQL (through Prisma) and Redis. Nginx serves the frontend build and static images, and acts as a reverse proxy for the backend at `/api`.
 
-Everything is packaged into Docker containers managed by `backend/docker-compose.yml`. GitHub Actions runs the same checks on every PR and on `main`: frontend typecheck and Docker image build, backend tests and typecheck inside Docker, and the Playwright e2e suite against a throwaway stack with placeholder images. Pushes to `main` deploy the tested commit to a VPS only after all three jobs pass.
+Everything is packaged into Docker containers managed by `backend/docker-compose.yml`. GitHub Actions runs the same checks on every PR and on `main`: lint and formatting, frontend typecheck and Docker image build, backend tests and typecheck inside Docker, and the Playwright e2e suite against a throwaway stack with placeholder images. Pushes to `main` deploy the tested commit to a VPS only after all four jobs pass.
 
 Champion, skin and ability data and images come from DDragon through the scripts in `backend/cron/scripts`. The Python scripts in `populateDBScripts` are the original, deprecated implementation.
 
@@ -32,6 +32,25 @@ Demo of this repository will be available at [https://www.infiniteloldle.com](ht
 
 - Node.js 24
 - Docker + Docker Compose (the easiest way to get MySQL and Redis)
+
+## Linting and formatting
+
+Run once after cloning. The root install also adds the git hooks. Linting is type-aware, so both packages must be installed and the Prisma client generated:
+
+```sh
+npm ci
+(cd backend && npm ci && npm run db:gen)
+(cd frontend && npm ci)
+```
+
+The pre-commit hook formats staged files with Prettier and lints them with [oxlint](https://oxc.rs/docs/guide/usage/linter). CI checks the whole repo.
+
+| Command                | Description                     |
+| ---------------------- | ------------------------------- |
+| `npm run lint`         | Lint (warnings fail)            |
+| `npm run lint:fix`     | Apply automatic lint fixes      |
+| `npm run format`       | Format everything               |
+| `npm run format:check` | Check formatting, change nothing |
 
 ## How to run backend
 

@@ -36,7 +36,10 @@ function countRequests(page: Page, method: string, url: string): () => number {
 
 // Playwright sees the response before the page's axios `.then` runs. The listener is added after axios's own
 // onloadend, so once this counter moves, the app has already handled the response.
-async function countHandledXhr(page: Page, url: string): Promise<() => Promise<number>> {
+async function countHandledXhr(
+  page: Page,
+  url: string,
+): Promise<() => Promise<number>> {
   await page.evaluate(
     ({ target, attribute }) => {
       const root = document.documentElement;
@@ -48,7 +51,9 @@ async function countHandledXhr(page: Page, url: string): Promise<() => Promise<n
       ): void {
         this.addEventListener("loadend", () => {
           if (this.responseURL === target) {
-            root.dataset[attribute] = String(Number(root.dataset[attribute] ?? "0") + 1);
+            root.dataset[attribute] = String(
+              Number(root.dataset[attribute] ?? "0") + 1,
+            );
           }
         });
         send.call(this, body);
@@ -57,7 +62,10 @@ async function countHandledXhr(page: Page, url: string): Promise<() => Promise<n
     { target: url, attribute: LOADEND_ATTRIBUTE },
   );
   return () =>
-    page.evaluate((attribute) => Number(document.documentElement.dataset[attribute] ?? "0"), LOADEND_ATTRIBUTE);
+    page.evaluate(
+      (attribute) => Number(document.documentElement.dataset[attribute] ?? "0"),
+      LOADEND_ATTRIBUTE,
+    );
 }
 
 async function rejection(action: Promise<SettingsCall>): Promise<string> {
@@ -70,7 +78,10 @@ async function rejection(action: Promise<SettingsCall>): Promise<string> {
 }
 
 test.describe("settings: nickname", () => {
-  test("changing the nickname in Settings updates the user and closes the modal", async ({ player, e2eEnv }) => {
+  test("changing the nickname in Settings updates the user and closes the modal", async ({
+    player,
+    e2eEnv,
+  }) => {
     const { page, token } = player;
     const before = userRow(token);
     const userPosts = countRequests(page, "POST", `${e2eEnv.apiUrl}/user`);
@@ -84,20 +95,32 @@ test.describe("settings: nickname", () => {
       message: "Nickname updated",
     });
     await expect(page.locator("#settingsModal")).toBeHidden();
-    expect(await page.evaluate(() => localStorage.getItem("token"))).toBe(token);
+    expect(await page.evaluate(() => localStorage.getItem("token"))).toBe(
+      token,
+    );
     expect(userPosts()).toBe(0);
     const after = userRow(token);
     expect(after.nickname).toBe(nick);
     expect({ ...after, nickname: before.nickname }).toEqual(before);
   });
 
-  test("Save with an empty nickname sends nothing and keeps Settings open", async ({ player, e2eEnv }) => {
+  test("Save with an empty nickname sends nothing and keeps Settings open", async ({
+    player,
+    e2eEnv,
+  }) => {
     const { page, token } = player;
-    const nicknamePuts = countRequests(page, "PUT", `${e2eEnv.apiUrl}/user/nickname`);
+    const nicknamePuts = countRequests(
+      page,
+      "PUT",
+      `${e2eEnv.apiUrl}/user/nickname`,
+    );
     const nick = newNickname();
 
     const modal = await openSettings(page);
-    await modal.locator("form").getByRole("button", { name: "Save", exact: true }).click();
+    await modal
+      .locator("form")
+      .getByRole("button", { name: "Save", exact: true })
+      .click();
 
     await expect(page.locator(OPEN_SETTINGS)).toHaveCount(1);
     await expect(modal.locator("#nickname")).toHaveValue("");
@@ -108,7 +131,9 @@ test.describe("settings: nickname", () => {
     expect(userRow(token).nickname).toBe(nick);
   });
 
-  test("a nickname longer than 30 characters is cut to 30 by the input", async ({ player }) => {
+  test("a nickname longer than 30 characters is cut to 30 by the input", async ({
+    player,
+  }) => {
     const { page, token } = player;
     const long = `e2e-${randomUUID().replaceAll("-", "").slice(0, 31)}`;
     const expected = long.slice(0, 30);
@@ -128,9 +153,14 @@ test.describe("settings: nickname", () => {
     const url = `${e2eEnv.apiUrl}/user/nickname`;
     const nicknamePuts = countRequests(page, "PUT", url);
     const handled = await countHandledXhr(page, url);
-    await page.evaluate((unknown) => localStorage.setItem("token", unknown), UNKNOWN_TOKEN);
+    await page.evaluate(
+      (unknown) => localStorage.setItem("token", unknown),
+      UNKNOWN_TOKEN,
+    );
 
-    const message = await rejection(changeNicknameInSettings(page, newNickname()));
+    const message = await rejection(
+      changeNicknameInSettings(page, newNickname()),
+    );
 
     expect(message).toContain("PUT /user/nickname");
     expect(message).toContain('"error"');

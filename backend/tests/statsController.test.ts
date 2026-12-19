@@ -25,6 +25,7 @@ describe("Testing stats routes", () => {
         expect(res.body).toHaveProperty("yesterdays_player_count");
 
         done();
-      });
+      })
+      .catch(done);
   });
 });

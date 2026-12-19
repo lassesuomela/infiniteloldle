@@ -28,7 +28,7 @@ const limiter = rateLimit({
 });
 
 schedule.scheduleJob("55 23 * * *", () => {
-  requestTracker.saveStats();
+  void requestTracker.saveStats();
 });
 
 schedule.scheduleJob("0 0 * * *", async () => {
@@ -72,7 +72,10 @@ app.use("/api", guessRoutes);
 Sentry.setupExpressErrorHandler(app);
 
 const onError: ErrorRequestHandler = (err, req, res, _next) => {
-  logger.error({ err, method: req.method, path: req.path }, "Unhandled request error");
+  logger.error(
+    { err, method: req.method, path: req.path },
+    "Unhandled request error",
+  );
   res.status(500).json({ status: "error", message: "Internal server error" });
 };
 app.use(onError);

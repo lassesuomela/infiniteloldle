@@ -128,7 +128,7 @@ class Cache {
   }
 
   quit(): void {
-    this.redis.quit();
+    void this.redis.quit();
   }
 }
 

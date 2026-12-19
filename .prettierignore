@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+coverage/
+generated/
+test-results/
+playwright-report/
+public/
+package-lock.json
+.agent/
+.claude/
+
+# Hand-formatted prose and tables
+*.md
+
+venv/

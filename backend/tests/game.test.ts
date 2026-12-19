@@ -14,7 +14,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("items");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Fetching all old items.", (done) => {
@@ -26,7 +27,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("items");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   // champions
@@ -40,7 +42,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("champions");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Fetching users item id with no token provided.", (done) => {
@@ -52,7 +55,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("message");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Guessing champion without token.", (done) => {
@@ -64,7 +68,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("message");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Fetching splash art without token.", (done) => {
@@ -76,7 +81,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("message");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   // create test user to test with
@@ -97,7 +103,8 @@ describe("Testing routes needed for playing the game", () => {
         token = res.body.token;
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   // token is needed
@@ -111,7 +118,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("result");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   /* it("Fetching users old item id.", (done) => {
@@ -142,7 +150,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("itemId");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Guessing item with token.", (done) => {
@@ -161,7 +170,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("itemId");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Guessing champions with token.", (done) => {
@@ -180,7 +190,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("properties");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   /* it("Fetching splash art with token.", (done) => {
@@ -205,7 +216,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("message");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Guessing splash art with token with fake token.", (done) => {
@@ -223,7 +235,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("message");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Guessing splash art with token with body.", (done) => {
@@ -243,7 +256,8 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body.championKey).toEqual(body.guess);
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Guessing splash art with token with body and nonexistant champ.", (done) => {
@@ -261,6 +275,7 @@ describe("Testing routes needed for playing the game", () => {
         expect(res.body).toHaveProperty("message");
 
         done();
-      });
+      })
+      .catch(done);
   });
 });

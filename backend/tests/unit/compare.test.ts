@@ -44,7 +44,7 @@ describe("Compare function", () => {
 
   it("Should be partial", () => {
     expect(GetPartialSimilarites("Shurima,xxx", "Ixtal,Shurima")).toBe(
-      "partial"
+      "partial",
     );
   });
 

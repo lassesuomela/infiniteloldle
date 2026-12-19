@@ -124,10 +124,10 @@ async function fetchChampionsForPatch(version) {
 
 function findMissingChampions(latestChampions, existingChampions) {
   const existingKeys = existingChampions.map((champ) =>
-    champ.championKey.toLowerCase()
+    champ.championKey.toLowerCase(),
   );
   return latestChampions.filter(
-    (champ) => !existingKeys.includes(champ.id.toLowerCase())
+    (champ) => !existingKeys.includes(champ.id.toLowerCase()),
   );
 }
 
@@ -259,7 +259,7 @@ async function buildChampionPayload(
   version,
   championRoles,
   championFactions,
-  championDetails
+  championDetails,
 ) {
   try {
     const detailUrl = `${DDRAGON_BASE}/cdn/${version}/data/en_US/champion/${champion.id}.json`;
@@ -309,7 +309,7 @@ async function buildChampionPayload(
   } catch (error) {
     console.error(
       `Error building payload for champion ${champion.id}:`,
-      error.message
+      error.message,
     );
     return null;
   }
@@ -337,7 +337,7 @@ async function saveBuffer(filePath, buffer) {
 async function convertImagesToWebp(inputDir, options) {
   const files = await fsp.readdir(inputDir);
   const webpFiles = files.filter(
-    (file) => file.endsWith(".png") || file.endsWith(".jpg")
+    (file) => file.endsWith(".png") || file.endsWith(".jpg"),
   );
 
   const limit = pLimit(4);
@@ -346,14 +346,14 @@ async function convertImagesToWebp(inputDir, options) {
       const inputPath = path.join(inputDir, file);
       const outputPath = path.join(
         inputDir,
-        file.replace(/\.(png|jpg)$/, ".webp")
+        file.replace(/\.(png|jpg)$/, ".webp"),
       );
       try {
         await sharp(inputPath).webp(options).toFile(outputPath);
       } catch (err) {
         console.error(`Failed to convert ${file}:`, err.message);
       }
-    })
+    }),
   );
 
   await Promise.all(tasks);
@@ -388,7 +388,7 @@ async function resizeChampionIcons() {
         } catch (err) {
           console.error(`Failed to resize ${file}:`, err.message);
         }
-      })
+      }),
     );
     await Promise.all(tasks);
     console.log("Champion icons resized to 40x40.");
@@ -406,7 +406,7 @@ async function downloadChampionAsset(url, championName, outputDir, ext) {
     return { championName, ok: true };
   } catch (err) {
     console.log(
-      `fail ${championName} (${err.response?.status || err.message})`
+      `fail ${championName} (${err.response?.status || err.message})`,
     );
     return { championName, ok: false, error: err };
   }
@@ -429,7 +429,7 @@ function buildChampionAbilityUrls(champion, abilities) {
 
 function buildChampionUrls(missingChampNames, championPayloads, version) {
   const byName = new Map(
-    championPayloads.map((p) => [p.championId.toLowerCase(), p])
+    championPayloads.map((p) => [p.championId.toLowerCase(), p]),
   );
 
   return missingChampNames.map((champion) => {
@@ -451,7 +451,7 @@ async function downloadBulkChampionImages(
   missingChampNames,
   championPayloads,
   outputDir,
-  concurrency = 4
+  concurrency = 4,
 ) {
   console.log("Downloading champion images");
 
@@ -468,7 +468,7 @@ async function downloadBulkChampionImages(
   const championUrls = buildChampionUrls(
     missingChampNames,
     championPayloads,
-    version
+    version,
   );
 
   const tasks = championUrls.flatMap((champion) => {
@@ -477,7 +477,7 @@ async function downloadBulkChampionImages(
     return [
       // Icon download
       limit(() =>
-        downloadChampionAsset(champion.iconUrl, champion.name, icondir, "png")
+        downloadChampionAsset(champion.iconUrl, champion.name, icondir, "png"),
       ),
 
       // Splash downloads
@@ -487,9 +487,9 @@ async function downloadBulkChampionImages(
             splash.url,
             `${champion.name}_${splash.num}`,
             splashdir,
-            "jpg"
-          )
-        )
+            "jpg",
+          ),
+        ),
       ),
 
       // Ability icons download
@@ -499,9 +499,9 @@ async function downloadBulkChampionImages(
             ability.icon,
             `${champion.name}_${ability.key}`,
             abilityDir,
-            "png"
-          )
-        )
+            "png",
+          ),
+        ),
       ),
     ];
   });
@@ -534,12 +534,12 @@ async function getMissingChampions(latestPatch) {
 
   const missingChampions = findMissingChampions(
     latestChampions,
-    existingChampions
+    existingChampions,
   );
 
   console.log(
     `${missingChampions.length} champions missing:`,
-    missingChampions.map((c) => c.id)
+    missingChampions.map((c) => c.id),
   );
 
   return missingChampions;
@@ -558,7 +558,7 @@ async function buildMissingChampionPayloads(missingChampions, latestPatch) {
       latestPatch,
       championRolesMap[champ.id] || [],
       championsByName[champ.id.toLowerCase()] || [],
-      championDetails[champ.id] || {}
+      championDetails[champ.id] || {},
     );
     championPayloads.push(payload);
   }
@@ -573,11 +573,11 @@ async function processChampionImages(latestPatch, championPayloads) {
     latestPatch,
     missingChampNames,
     championPayloads,
-    "./images/champions"
+    "./images/champions",
   );
 
   console.log(
-    `Downloaded ${downloadResult.succeeded} champion images, ${downloadResult.failed} failed.`
+    `Downloaded ${downloadResult.succeeded} champion images, ${downloadResult.failed} failed.`,
   );
 
   await convertImagesToWebp("./images/champions/icons", { lossless: true });
@@ -638,19 +638,19 @@ async function copyFiles(srcDir, destDir) {
     await ensureDir(destDir);
     const files = await fsp.readdir(srcDir);
     const webpFiles = files.filter((file) =>
-      file.toLowerCase().endsWith(".webp")
+      file.toLowerCase().endsWith(".webp"),
     );
     const copyTasks = webpFiles.map((file) =>
-      fsp.copyFile(path.join(srcDir, file), path.join(destDir, file))
+      fsp.copyFile(path.join(srcDir, file), path.join(destDir, file)),
     );
     await Promise.all(copyTasks);
     console.log(
-      `Copied ${webpFiles.length} .webp files from ${srcDir} to ${destDir}.`
+      `Copied ${webpFiles.length} .webp files from ${srcDir} to ${destDir}.`,
     );
   } catch (err) {
     console.error(
       `Failed to copy files from ${srcDir} to ${destDir}:`,
-      err.message
+      err.message,
     );
   }
   return true;
@@ -675,7 +675,7 @@ async function saveNewChampions() {
 
     const championPayloads = await buildMissingChampionPayloads(
       missingChampions,
-      latestPatch
+      latestPatch,
     );
 
     await processChampionImages(latestPatch, championPayloads);
@@ -687,17 +687,17 @@ async function saveNewChampions() {
     // Copy images to frontend public directory
     await copyFiles(
       "./images/champions/splash",
-      "../frontend/public/splash_arts"
+      "../frontend/public/splash_arts",
     );
     await copyFiles(
       "./images/40_40/champions",
-      "../frontend/public/40_40/champions"
+      "../frontend/public/40_40/champions",
     );
 
     await copyFiles("./images/champions/icons", "../frontend/public/champions");
     await copyFiles(
       "./images/champions/abilities",
-      "../frontend/public/abilities"
+      "../frontend/public/abilities",
     );
 
     await saveChampionsAndPatch(championPayloads, latestPatch);
@@ -732,7 +732,7 @@ async function saveNewSkins() {
   });
 
   const existingSkinSet = new Set(
-    existingSkins.map((skin) => `${skin.champion.championKey}-${skin.name}`)
+    existingSkins.map((skin) => `${skin.champion.championKey}-${skin.name}`),
   );
 
   const champions = await fetchChampionsForPatch(latestPatch);
@@ -770,18 +770,18 @@ async function saveNewSkins() {
           skin.url,
           `${champion.id}_${skin.num}`,
           imgDir,
-          "jpg"
+          "jpg",
         );
 
         if (!downloadedSplash.ok) {
           console.error(
-            `Failed to download splash for ${champion.id} - ${skin.name}: ${downloadedSplash.error.message}`
+            `Failed to download splash for ${champion.id} - ${skin.name}: ${downloadedSplash.error.message}`,
           );
           return;
         }
 
         console.log(`Downloaded new skin: ${champion.id} - ${skin.name}`);
-      })
+      }),
     );
 
     await Promise.all(downloadTasks);
@@ -789,7 +789,7 @@ async function saveNewSkins() {
     // Fetch all champions to get the champion ID
 
     const championId = championRecords.find(
-      (c) => c.championKey.toLowerCase() === champion.id.toLowerCase()
+      (c) => c.championKey.toLowerCase() === champion.id.toLowerCase(),
     )?.id;
 
     const skinData = missingSkins.map((skin) => ({
@@ -817,7 +817,7 @@ async function saveNewSkins() {
   // Copy images to frontend public directory
   await copyFiles(
     "./images/champions/splash",
-    "../frontend/public/splash_arts"
+    "../frontend/public/splash_arts",
   );
 
   console.log("Skins saved successfully.");
@@ -845,8 +845,8 @@ async function saveNewAbilities() {
 
   const existingAbilitiesSet = new Set(
     existingAbilities.map(
-      (ability) => `${ability.champion.championKey}-${ability.key}`
-    )
+      (ability) => `${ability.champion.championKey}-${ability.key}`,
+    ),
   );
 
   const championsDetails = await getAllChampionDetails();
@@ -862,11 +862,11 @@ async function saveNewAbilities() {
   for (const championKey of championKeys) {
     const championName = championsDetails[championKey].name;
     console.log(
-      `Processing abilities for champion: ${championName}. Key: ${championKey}`
+      `Processing abilities for champion: ${championName}. Key: ${championKey}`,
     );
 
     const missingAbilities = Object.values(
-      championsDetails[championKey].abilities
+      championsDetails[championKey].abilities,
     ).filter((ability) => {
       const abilityKey = `${championKey}-${ability.key}`;
       return !existingAbilitiesSet.has(abilityKey);
@@ -874,7 +874,7 @@ async function saveNewAbilities() {
 
     if (missingAbilities.length === 0) {
       console.log(
-        `No new abilities for champion: ${championName}. Key: ${championKey}`
+        `No new abilities for champion: ${championName}. Key: ${championKey}`,
       );
       continue;
     }
@@ -886,20 +886,20 @@ async function saveNewAbilities() {
           ability.icon,
           `${championKey}_${ability.key}`,
           imgDir,
-          "png"
+          "png",
         );
 
         if (!downloadedAbility.ok) {
           console.error(
-            `Failed to download ability icon for ${championName} - ${ability.name}: ${downloadedAbility.error.message}`
+            `Failed to download ability icon for ${championName} - ${ability.name}: ${downloadedAbility.error.message}`,
           );
           return;
         }
 
         console.log(
-          `Downloaded new ability icon: ${championName} - ${ability.name}`
+          `Downloaded new ability icon: ${championName} - ${ability.name}`,
         );
-      })
+      }),
     );
 
     await Promise.all(downloadTasks);
@@ -907,7 +907,7 @@ async function saveNewAbilities() {
     // Fetch all champions to get the champion ID
 
     const championId = championRecords.find(
-      (c) => c.championKey.toLowerCase() === championKey.toLowerCase()
+      (c) => c.championKey.toLowerCase() === championKey.toLowerCase(),
     )?.id;
 
     const abilityData = missingAbilities.map((ability) => ({
@@ -937,7 +937,7 @@ async function saveNewAbilities() {
   // Copy images to frontend public directory
   await copyFiles(
     "./images/champions/abilities",
-    "../frontend/public/abilities"
+    "../frontend/public/abilities",
   );
 
   console.log("Abilities saved successfully.");

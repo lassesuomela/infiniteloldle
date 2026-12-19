@@ -109,7 +109,9 @@ describe("redis cache logging", () => {
   });
 
   it("flush logs a Redis failure at error without a key", async () => {
-    jest.spyOn(redisCache.redis, "flushall").mockRejectedValueOnce(err as never);
+    jest
+      .spyOn(redisCache.redis, "flushall")
+      .mockRejectedValueOnce(err as never);
 
     await expect(redisCache.flush()).resolves.toBeUndefined();
 
@@ -148,7 +150,9 @@ describe("redis cache logging", () => {
       new Error("Command aborted due to connection close"),
       { command: { name: "sadd", args: ["stats:tokens", "secret-dau-token"] } },
     );
-    jest.spyOn(redisCache.redis, "sadd").mockRejectedValueOnce(aborted as never);
+    jest
+      .spyOn(redisCache.redis, "sadd")
+      .mockRejectedValueOnce(aborted as never);
 
     await expect(
       redisCache.sadd("stats:tokens", "secret-dau-token"),

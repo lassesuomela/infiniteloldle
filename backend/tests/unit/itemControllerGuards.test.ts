@@ -28,19 +28,19 @@ const mockedItemModel = jest.mocked(itemModel);
 const mockedOldItemModel = jest.mocked(oldItemModel);
 const mockedRedis = jest.mocked(redisCache);
 
-interface FakeRequest {
+type FakeRequest = {
   token: string | undefined;
   user?: users;
   body: unknown;
   headers: Record<string, string>;
   path: string;
-}
+};
 
-interface FakeResponse {
+type FakeResponse = {
   status: jest.Mock;
   json: jest.Mock;
   set: jest.Mock;
-}
+};
 
 type Handler = (req: never, res: never) => unknown;
 

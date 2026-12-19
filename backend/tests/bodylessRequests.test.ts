@@ -48,6 +48,6 @@ describe("requests without a body", () => {
         status: "error",
         message: "Guess is required",
       });
-    }
+    },
   );
 });

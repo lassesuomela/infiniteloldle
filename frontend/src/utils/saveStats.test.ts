@@ -107,7 +107,10 @@ describe("saveStats", () => {
   });
 
   it("saveScore overwrites today's value", () => {
-    store("scorePerDay", { [YESTERDAY]: { value: 10 }, [TODAY]: { value: 20 } });
+    store("scorePerDay", {
+      [YESTERDAY]: { value: 10 },
+      [TODAY]: { value: 20 },
+    });
 
     saveScore(55);
     expect(read("scorePerDay")).toEqual({

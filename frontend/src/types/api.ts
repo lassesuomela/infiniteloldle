@@ -1,19 +1,19 @@
 import type { ChampionInfo } from "../components/history";
 
-export interface ApiErrorResponse {
+export type ApiErrorResponse = {
   status: "error";
   message: string;
-}
+};
 
 // /champions, /items and /oldItems still send the caught error itself instead of a message.
-export interface ApiLegacyErrorResponse {
+export type ApiLegacyErrorResponse = {
   status: "error";
   error: unknown;
-}
+};
 
 export type ApiSuccess<T> = { status: "success" } & T;
 
-export interface ChampionComparison {
+export type ChampionComparison = {
   sameResource: boolean;
   sameGender: boolean;
   sameReleaseYear: "=" | "<" | ">";
@@ -22,12 +22,12 @@ export interface ChampionComparison {
   sameRegion: boolean | "partial";
   sameGenre: boolean | "partial";
   sameDamageType: boolean | "partial";
-}
+};
 
-export interface ChampionListItem {
+export type ChampionListItem = {
   value: string | null;
   image: string | null;
-}
+};
 
 export type ChampionsResponse =
   | ApiSuccess<{ champions: ChampionListItem[] }>
@@ -44,16 +44,13 @@ export type ChampionGuessResponse =
   | ApiErrorResponse;
 
 export type ItemsResponse =
-  | ApiSuccess<{ items: { value: string }[] }>
-  | ApiLegacyErrorResponse;
+  ApiSuccess<{ items: { value: string }[] }> | ApiLegacyErrorResponse;
 export type OldItemsResponse = ItemsResponse;
 
 export type ItemSpriteResponse =
-  | ApiSuccess<{ result: number }>
-  | ApiErrorResponse;
+  ApiSuccess<{ result: number }> | ApiErrorResponse;
 export type OldItemSpriteResponse =
-  | ApiSuccess<{ result: string }>
-  | ApiErrorResponse;
+  ApiSuccess<{ result: string }> | ApiErrorResponse;
 export type SplashSpriteResponse = OldItemSpriteResponse;
 export type AbilitySpriteResponse = OldItemSpriteResponse;
 

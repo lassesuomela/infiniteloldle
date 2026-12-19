@@ -45,20 +45,20 @@ const mockedAbility = jest.mocked(ability);
 const mockedTracking = jest.mocked(gameTracking);
 const mockedRedis = jest.mocked(redisCache);
 
-interface FakeRequest {
+type FakeRequest = {
   token: string | undefined;
   user?: users;
   body: unknown;
   headers: Record<string, string>;
   path: string;
   get: jest.Mock;
-}
+};
 
-interface FakeResponse {
+type FakeResponse = {
   status: jest.Mock;
   json: jest.Mock;
   set: jest.Mock;
-}
+};
 
 type Handler = (req: never, res: never) => unknown;
 
@@ -316,7 +316,7 @@ describe("ChangeCountry, ChangeNickname and DeleteUser", () => {
   });
 });
 
-interface GuessChangeCase {
+type GuessChangeCase = {
   name: string;
   handler: Handler;
   gameType: string;
@@ -326,7 +326,7 @@ interface GuessChangeCase {
   userUpdate: Partial<users>;
   roundTarget: { targetId: number; targetVariantId?: number };
   redisKey: string;
-}
+};
 
 const lastSkin: skins = { id: 55, championId: 2, name: "Pool Party", key: "4" };
 
@@ -479,11 +479,9 @@ describe.each(guessChangeCases)("$name", (testCase) => {
     testCase.arrangeSkins([lastSkin]);
 
     await invoke(
-
       testCase.handler,
 
       fakeRequest(TOKEN, undefined, "/api/user", user()),
-
     );
 
     expect(loggerErrorSpy).toHaveBeenCalledWith(
@@ -525,12 +523,12 @@ const ITEM_ROWS = [row({ itemId: 3001 })];
 const OLD_ITEM_ROWS = [row({ id: 12 })];
 const SPLASH_SKIN: skins = { id: 40, championId: 1, name: "Default", key: "0" };
 
-interface CreatePools {
+type CreatePools = {
   champions?: RowDataPacket[];
   items?: RowDataPacket[];
   oldItems?: RowDataPacket[];
   abilityIds?: number[];
-}
+};
 
 const arrangeCreate = ({
   champions = CHAMPION_ROWS,
@@ -587,7 +585,9 @@ describe("Create", () => {
   it("creates the user from the fetched rows and answers its token", async () => {
     arrangeCreate({});
 
-    const res = await invokeCreate(fakeRequest(undefined, { nickname: "Teemo" }));
+    const res = await invokeCreate(
+      fakeRequest(undefined, { nickname: "Teemo" }),
+    );
 
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith({
@@ -605,7 +605,9 @@ describe("Create", () => {
   it("answers 500 Error on creating user without fetching items when the champion list is empty", async () => {
     arrangeCreate({ champions: [] });
 
-    const res = await invokeCreate(fakeRequest(undefined, { nickname: "Teemo" }));
+    const res = await invokeCreate(
+      fakeRequest(undefined, { nickname: "Teemo" }),
+    );
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledTimes(1);
@@ -620,7 +622,9 @@ describe("Create", () => {
   it("answers 500 Error on fetching item ids without a skin lookup when the item list is empty", async () => {
     arrangeCreate({ items: [] });
 
-    const res = await invokeCreate(fakeRequest(undefined, { nickname: "Teemo" }));
+    const res = await invokeCreate(
+      fakeRequest(undefined, { nickname: "Teemo" }),
+    );
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledTimes(1);
@@ -635,7 +639,9 @@ describe("Create", () => {
   it("answers 500 Error on creating user without creating one when the old item list is empty", async () => {
     arrangeCreate({ oldItems: [] });
 
-    const res = await invokeCreate(fakeRequest(undefined, { nickname: "Teemo" }));
+    const res = await invokeCreate(
+      fakeRequest(undefined, { nickname: "Teemo" }),
+    );
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledTimes(1);
@@ -649,7 +655,9 @@ describe("Create", () => {
   it("still creates the user without a current ability when the ability list is empty", async () => {
     arrangeCreate({ abilityIds: [] });
 
-    const res = await invokeCreate(fakeRequest(undefined, { nickname: "Teemo" }));
+    const res = await invokeCreate(
+      fakeRequest(undefined, { nickname: "Teemo" }),
+    );
 
     expect(res.json).toHaveBeenCalledTimes(1);
     expect(res.json).toHaveBeenCalledWith({
@@ -662,14 +670,22 @@ describe("Create", () => {
       ...createdUser,
       currentAbilityId: undefined,
     });
-    expect(mockedUser.create.mock.calls[0]?.[0].currentAbilityId).toBeUndefined();
+    expect(
+      mockedUser.create.mock.calls[0]?.[0].currentAbilityId,
+    ).toBeUndefined();
   });
 });
 
 const NON_STRING_NICKNAMES: { label: string; nickname: unknown }[] = [
-  { label: "an object", nickname: { nickname: "x", score: 999999, prestige: 99 } },
+  {
+    label: "an object",
+    nickname: { nickname: "x", score: 999999, prestige: 99 },
+  },
   { label: "an array", nickname: ["Teemo"] },
-  { label: "an array longer than 30", nickname: Array.from({ length: 31 }, () => "x") },
+  {
+    label: "an array longer than 30",
+    nickname: Array.from({ length: 31 }, () => "x"),
+  },
   { label: "a number", nickname: 1 },
   { label: "a boolean", nickname: true },
   { label: "null", nickname: null },
@@ -837,19 +853,22 @@ describe("Create nickname type", () => {
   it.each([
     { label: "has no nickname", body: {} },
     { label: "is missing", body: undefined },
-  ])("creates a user with a default Teemo# nickname when the body $label", async ({ body }) => {
-    const { res, thrown } = await runCreate(fakeRequest(undefined, body));
+  ])(
+    "creates a user with a default Teemo# nickname when the body $label",
+    async ({ body }) => {
+      const { res, thrown } = await runCreate(fakeRequest(undefined, body));
 
-    expect(thrown).toBeUndefined();
-    expect(res.json).toHaveBeenCalledTimes(1);
-    expect(res.json).toHaveBeenCalledWith({
-      status: "success",
-      token: expect.any(String),
-    });
-    expect(res.status).not.toHaveBeenCalled();
-    expect(mockedUser.create).toHaveBeenCalledTimes(1);
-    expect(mockedUser.create.mock.calls[0]?.[0].nickname).toMatch(/^Teemo#/);
-  });
+      expect(thrown).toBeUndefined();
+      expect(res.json).toHaveBeenCalledTimes(1);
+      expect(res.json).toHaveBeenCalledWith({
+        status: "success",
+        token: expect.any(String),
+      });
+      expect(res.status).not.toHaveBeenCalled();
+      expect(mockedUser.create).toHaveBeenCalledTimes(1);
+      expect(mockedUser.create.mock.calls[0]?.[0].nickname).toMatch(/^Teemo#/);
+    },
+  );
 
   it("truncates a string nickname longer than 30 characters", async () => {
     const { res, thrown } = await runCreate(

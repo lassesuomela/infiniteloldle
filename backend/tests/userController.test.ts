@@ -22,7 +22,8 @@ describe("Testing userController routes", () => {
         token = res.body.token;
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Checking if token is valid.", (done) => {
@@ -36,7 +37,8 @@ describe("Testing userController routes", () => {
         expect(res.body).toHaveProperty("player");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Checking if token is valid with invalid token.", (done) => {
@@ -49,7 +51,8 @@ describe("Testing userController routes", () => {
         expect(res.body).toHaveProperty("message");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Checking if token is valid. With no token.", (done) => {
@@ -61,7 +64,8 @@ describe("Testing userController routes", () => {
         expect(res.body).toHaveProperty("message");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Creating user account without nickname.", (done) => {
@@ -73,7 +77,8 @@ describe("Testing userController routes", () => {
         expect(res.body).toHaveProperty("token");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Updating nickname, without nickname defined.", (done) => {
@@ -86,7 +91,8 @@ describe("Testing userController routes", () => {
         expect(res.body).toHaveProperty("message");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Updating nickname, with nickname.", (done) => {
@@ -105,7 +111,8 @@ describe("Testing userController routes", () => {
         expect(res.body.message).toBe("Nickname updated");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Updating nickname, with too long nickname.", (done) => {
@@ -125,7 +132,8 @@ describe("Testing userController routes", () => {
         expect(res.body.message).toBe("Nickname updated");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Change champion guess", async () => {
@@ -209,7 +217,8 @@ describe("Testing userController routes", () => {
         expect(res.body).toHaveProperty("message");
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Deleting user account, without token.", (done) => {
@@ -221,6 +230,7 @@ describe("Testing userController routes", () => {
         expect(res.body).toHaveProperty("message");
 
         done();
-      });
+      })
+      .catch(done);
   });
 });

@@ -1,3 +1,5 @@
+// Declaration merging needs interfaces, a type alias would break it.
+/* oxlint-disable typescript/consistent-type-definitions */
 declare module "*.css";
 
 interface ImportMetaEnv {

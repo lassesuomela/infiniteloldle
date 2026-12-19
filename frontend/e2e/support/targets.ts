@@ -13,7 +13,10 @@ function targetSql(mode: ChampionTargetMode, id: number): string {
   }
 }
 
-export function currentTargetName(token: string, mode: ChampionTargetMode): string {
+export function currentTargetName(
+  token: string,
+  mode: ChampionTargetMode,
+): string {
   const user = findUserByToken(token);
   if (user === null) {
     throw new Error("no user row for this token");
@@ -28,7 +31,9 @@ export function currentTargetName(token: string, mode: ChampionTargetMode): stri
   }
   const name = querySql(targetSql(mode, id))[0]?.[0];
   if (name === undefined || name === "NULL") {
-    throw new Error(`the current ${mode} target ${id} of user ${user.id} has no champion name`);
+    throw new Error(
+      `the current ${mode} target ${id} of user ${user.id} has no champion name`,
+    );
   }
   return name;
 }

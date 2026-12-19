@@ -43,7 +43,8 @@ describe("Testing champion clue functionality", () => {
         expect(res.body).toHaveProperty("token");
         token = res.body.token;
         done();
-      });
+      })
+      .catch(done);
   });
 
   it(`Should not return splash clue when guess count is less than ${clueConfig.champion.splashClueThreshold}`, async () => {

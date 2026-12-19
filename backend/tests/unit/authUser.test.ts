@@ -7,15 +7,15 @@ jest.mock("../../models/v2/user");
 
 const mockedUser = jest.mocked(userV2);
 
-interface FakeRequest {
+type FakeRequest = {
   token?: string;
   user?: users;
-}
+};
 
-interface FakeResponse {
+type FakeResponse = {
   status: jest.Mock;
   json: jest.Mock;
-}
+};
 
 const TOKEN = "token-abcdefghij";
 const TOKEN_INVALID = { status: "error", message: "Token is invalid" };

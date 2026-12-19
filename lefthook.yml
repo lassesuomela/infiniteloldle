@@ -1,0 +1,10 @@
+pre-commit:
+  piped: true
+  jobs:
+    - name: format
+      glob: "*.{ts,tsx,js,jsx,mjs,cjs,json,css,html,yml,yaml}"
+      run: npx --no-install prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    - name: lint
+      glob: "*.{ts,tsx,js,jsx,mjs,cjs}"
+      run: npx --no-install oxlint --deny-warnings --no-error-on-unmatched-pattern {staged_files}

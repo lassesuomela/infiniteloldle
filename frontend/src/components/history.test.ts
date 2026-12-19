@@ -23,13 +23,13 @@ import {
 
 type Sample = 1 | 2;
 
-interface HistoryCase {
+type HistoryCase = {
   game: string;
   key: string;
   get: () => unknown[];
   addSample: (n: Sample) => unknown;
   clear: () => void;
-}
+};
 
 const championSample = (n: Sample) => {
   const info = {

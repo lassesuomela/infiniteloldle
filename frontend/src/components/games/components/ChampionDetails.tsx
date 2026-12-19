@@ -2,7 +2,7 @@ import { Tooltip } from "react-tooltip";
 
 import type { ChampionComparison } from "../../../types/api";
 
-interface ChampionDetailsProps {
+type ChampionDetailsProps = {
   championKey: string;
   name: string;
   gender: number;
@@ -16,7 +16,7 @@ interface ChampionDetailsProps {
   similarites: ChampionComparison;
   isColorBlindMode: boolean;
   hideResource: boolean;
-}
+};
 
 export default function ChampionDetails(props: ChampionDetailsProps) {
   const checkColorBlindMode = () => {

@@ -31,9 +31,12 @@ type GuessOption = { value: string; label: string };
 type ItemResult = ReturnType<typeof getItemGuessHistory>[number];
 
 export default function ItemGame() {
+  const [history] = useState(() => getItemGuessHistory().reverse());
   const [validGuesses, setValidGuesses] = useState<GuessOption[]>([]);
-  const [items, setItems] = useState<ItemResult[]>([]);
-  const [guesses, setGuesses] = useState<string[]>([]);
+  const [items, setItems] = useState<ItemResult[]>(history);
+  const [guesses, setGuesses] = useState<string[]>(() =>
+    history.map((item) => item.name),
+  );
   const [currentGuess, setGuess] = useState("");
   const [correctGuess, setCorrectGuess] = useState(false);
   const [spriteUrl, setSpriteUrl] = useState("");
@@ -50,12 +53,6 @@ export default function ItemGame() {
   const randomRotate = useAppSelector(
     (state) => state.randomRotateReducer.randomRotate,
   );
-
-  useEffect(() => {
-    FetchItems();
-    FetchItemImage();
-    SetHistory();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ApplyBlur = useCallback(
     (_guessCount: number) => {
@@ -81,15 +78,6 @@ export default function ItemGame() {
       ApplyBlur(guesses.length);
     }
   }, [spriteUrl, guesses, isMonochrome, ApplyBlur]);
-  const SetHistory = () => {
-    const history = getItemGuessHistory().reverse();
-
-    if (history.length > 0) {
-      setItems(history);
-      setGuesses(history.map((item) => item.name));
-    }
-  };
-
   const FetchItems = () => {
     axios
       .get<ItemsResponse>(Config.url + "/items")
@@ -134,6 +122,11 @@ export default function ItemGame() {
       });
   };
 
+  useEffect(() => {
+    FetchItems();
+    FetchItemImage();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const Guess = (e: FormEvent) => {
     e.preventDefault();
 
@@ -146,7 +139,7 @@ export default function ItemGame() {
     }
 
     setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
-    setGuesses((guesses) => [...guesses, currentGuess]);
+    setGuesses((previous) => [...previous, currentGuess]);
 
     axios
       .post<ItemGuessResponse>(
@@ -172,7 +165,7 @@ export default function ItemGame() {
           setGuessCount(currentGuessCount);
         }
 
-        setItems((items) => [{ itemId, name, isCorrect }, ...items]);
+        setItems((previous) => [{ itemId, name, isCorrect }, ...previous]);
 
         addToItemGuessHistory({ itemId, name, isCorrect });
         const spriteImg = document.getElementById("spriteImg");
@@ -262,18 +255,23 @@ export default function ItemGame() {
           <div className="d-flex justify-content-evenly">
             {correctGuess ? (
               <button
+                type="button"
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                 onClick={Restart}
               >
                 Next
               </button>
             ) : (
-              <button className="btn btn-dark mb-3 mt-1 min-vw-25">
+              <button
+                type="submit"
+                className="btn btn-dark mb-3 mt-1 min-vw-25"
+              >
                 Guess
               </button>
             )}
             {!correctGuess && guesses.length >= 10 ? (
               <button
+                type="button"
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                 onClick={HandleReroll}
               >

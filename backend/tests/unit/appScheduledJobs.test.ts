@@ -28,7 +28,9 @@ describe("app scheduled jobs", () => {
 
   beforeEach(() => {
     errorSpy = jest.spyOn(logger, "error").mockImplementation(() => undefined);
-    consoleSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    consoleSpy = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -50,7 +52,9 @@ describe("app scheduled jobs", () => {
   });
 
   it("does not log when markAbandonedRounds succeeds", async () => {
-    mockedTracking.markAbandonedRounds.mockResolvedValueOnce(undefined as never);
+    mockedTracking.markAbandonedRounds.mockResolvedValueOnce(
+      undefined as never,
+    );
 
     await midnightJob();
 

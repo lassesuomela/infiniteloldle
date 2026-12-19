@@ -1,7 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { resolveE2EEnv } from "./env";
 
-export type SettingsCall = { authorization: string | undefined; requestBody: unknown; message: string };
+export type SettingsCall = {
+  authorization: string | undefined;
+  requestBody: unknown;
+  message: string;
+};
 
 export async function openSettings(page: Page): Promise<Locator> {
   const modal = page.locator("#settingsModal");
@@ -10,11 +14,16 @@ export async function openSettings(page: Page): Promise<Locator> {
     await modal.waitFor({ state: "hidden" });
     await page.locator('[data-tooltip-content="Settings"]').click();
   }
-  await page.locator(".modal.show > #settingsModal").waitFor({ state: "visible" });
+  await page
+    .locator(".modal.show > #settingsModal")
+    .waitFor({ state: "visible" });
   return modal;
 }
 
-export async function changeNicknameInSettings(page: Page, nickname: string): Promise<SettingsCall> {
+export async function changeNicknameInSettings(
+  page: Page,
+  nickname: string,
+): Promise<SettingsCall> {
   const endpoint = "/user/nickname";
   const url = `${resolveE2EEnv(process.env).apiUrl}${endpoint}`;
   const modal = await openSettings(page);
@@ -25,10 +34,14 @@ export async function changeNicknameInSettings(page: Page, nickname: string): Pr
   await input.pressSequentially(nickname);
 
   const responsePromise = page.waitForResponse(
-    (response) => response.url() === url && response.request().method() === "PUT",
+    (response) =>
+      response.url() === url && response.request().method() === "PUT",
     { timeout: 30_000 },
   );
-  await modal.locator("form").getByRole("button", { name: "Save", exact: true }).click();
+  await modal
+    .locator("form")
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
   const response = await responsePromise;
 
   const text = await response.text();
