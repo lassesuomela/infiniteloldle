@@ -1,4 +1,5 @@
 import app from "../../app";
+import { authUser } from "../../middleware/authUser";
 import token from "../../middleware/token";
 import { endpoints } from "../../openapi/endpoints";
 import { openApiDocument } from "../../openapi/document";
@@ -10,14 +11,22 @@ import {
 
 type Layer = {
   handle: unknown;
-  route?: { path: string; methods: Record<string, boolean> };
+  route?: {
+    path: string;
+    methods: Record<string, boolean>;
+    stack: { handle: unknown }[];
+  };
 };
 
 const stackOf = (handle: unknown): Layer[] =>
   (handle as { stack?: Layer[] }).stack ?? [];
 
 // Read from the app itself, so a new or re-mounted route can't stay undocumented.
-function registeredRoutes(): { operation: string; needsToken: boolean }[] {
+function registeredRoutes(): {
+  operation: string;
+  needsToken: boolean;
+  usesAuthUser: boolean;
+}[] {
   const layers = (app as unknown as { router: { stack: Layer[] } }).router
     .stack;
   const tokenAt = layers.findIndex((layer) => layer.handle === token);
@@ -28,6 +37,7 @@ function registeredRoutes(): { operation: string; needsToken: boolean }[] {
         ? Object.keys(route.methods).map((method) => ({
             operation: `${method} ${route.path}`,
             needsToken: index > tokenAt,
+            usesAuthUser: route.stack.some(({ handle }) => handle === authUser),
           }))
         : [],
     ),
@@ -156,10 +166,16 @@ describe("OpenAPI document", () => {
     }
   });
 
-  it("answers 401 for an unknown token on the routes that use authUser", () => {
-    const with401 = endpoints.filter((e) => e.responses["401"]);
+  it("answers 401 for an unknown token on exactly the routes that use authUser", () => {
+    const with401 = endpoints
+      .filter((e) => e.responses["401"])
+      .map((e) => `${e.method} ${e.path}`);
+    const usingAuthUser = registeredRoutes()
+      .filter((r) => r.usesAuthUser)
+      .map((r) => r.operation);
 
-    expect(with401).toHaveLength(16);
+    expect(usingAuthUser).toHaveLength(16);
+    expect(sorted(with401)).toEqual(sorted(usingAuthUser));
   });
 
   it("only has examples that match their response schema", () => {
