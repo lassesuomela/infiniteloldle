@@ -2,20 +2,15 @@ import { useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
 type VictoryProps = {
-  isItem?: boolean;
-  isOldItem?: boolean;
-  championKey: string;
-  champion: string;
+  imageSrc: string;
+  imageClassName?: string;
+  name: string;
   title?: string;
   tries: number;
 };
 
 export default function Victory(props: VictoryProps) {
   const [isShown, setIsShown] = useState(true);
-
-  const Close = () => {
-    setIsShown(false);
-  };
 
   return (
     <Modal
@@ -34,22 +29,12 @@ export default function Victory(props: VictoryProps) {
               <h1 className="pb-3">Victory!</h1>
 
               <img
-                src={
-                  (props.isItem
-                    ? "/items/"
-                    : props.isOldItem
-                      ? "/old_items/"
-                      : "/champions/") +
-                  props.championKey +
-                  ".webp"
-                }
-                alt={props.champion}
-                className={
-                  "pb-3 " + (props.isItem || props.isOldItem ? "itemImg" : "")
-                }
+                src={props.imageSrc}
+                alt={props.name}
+                className={`pb-3 ${props.imageClassName ?? ""}`}
               />
 
-              <h2>{props.champion}</h2>
+              <h2>{props.name}</h2>
 
               <p className="mb-1 smaller">{props.title}</p>
 
@@ -59,7 +44,11 @@ export default function Victory(props: VictoryProps) {
                 <p className="smaller">First try</p>
               )}
 
-              <button type="button" className="btn btn-dark" onClick={Close}>
+              <button
+                type="button"
+                className="btn btn-dark"
+                onClick={() => setIsShown(false)}
+              >
                 Play again
               </button>
             </div>

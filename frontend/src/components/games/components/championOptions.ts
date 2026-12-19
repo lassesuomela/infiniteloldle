@@ -1,4 +1,4 @@
-import type { ChampionListItem } from "../../types/api";
+import type { ChampionListItem } from "../../../types/api";
 
 export type ChampionOption = {
   value: string;
@@ -8,15 +8,10 @@ export type ChampionOption = {
 
 export const toChampionOptions = (
   champions: readonly ChampionListItem[],
-  guessedChampionKeys: readonly string[],
-): ChampionOption[] => {
-  const guessed = new Set(guessedChampionKeys);
-
-  return champions
+): ChampionOption[] =>
+  champions
     .flatMap((champion) =>
-      champion.value !== null &&
-      champion.image !== null &&
-      !guessed.has(champion.value)
+      champion.value !== null && champion.image !== null
         ? [
             {
               value: champion.value,
@@ -27,4 +22,3 @@ export const toChampionOptions = (
         : [],
     )
     .sort((a, b) => a.value.localeCompare(b.value));
-};

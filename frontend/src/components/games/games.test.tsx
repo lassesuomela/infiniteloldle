@@ -158,7 +158,9 @@ const listCalls = (url: string) =>
 
 describe.each(games)("$title game", (game) => {
   const rows = (name: string) =>
-    screen.queryAllByAltText(name, { selector: "img.championData" });
+    screen
+      .queryAllByAltText(name)
+      .filter((img) => img.classList.contains("championData"));
 
   const stored = () =>
     JSON.parse(localStorage.getItem(game.historyKey) ?? "[]") as unknown[];
@@ -166,7 +168,7 @@ describe.each(games)("$title game", (game) => {
   const seed = (count: number) =>
     localStorage.setItem(
       game.historyKey,
-      JSON.stringify(names.slice(0, count).map(game.storedRow)),
+      JSON.stringify(names.slice(0, count).map<unknown>(game.storedRow)),
     );
 
   const respond = (name: string, correct: boolean) =>

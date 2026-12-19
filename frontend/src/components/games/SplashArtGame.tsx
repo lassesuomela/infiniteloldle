@@ -1,319 +1,71 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { LazyLoadImage } from "react-lazy-load-image-component";
-import Select from "react-select";
-import { useAppSelector } from "../../store/hooks";
-import type {
-  ChampionsResponse,
-  SplashGuessResponse,
-  SplashSpriteResponse,
-  ChampionResult,
-  GuessBody,
-} from "../../types/api";
-import api from "../../utils/api";
-import { Reroll } from "../../utils/reroll";
-import {
-  saveFirstTries,
-  saveGamesPlayed,
-  saveTries,
-} from "../../utils/saveStats";
+import type { ChampionResult, SplashGuessResponse } from "../../types/api";
 import {
   addToSkinGuessHistory,
   clearSkinHistory,
   getSkinGuessHistory,
 } from "../history";
-import { type ChampionOption, toChampionOptions } from "./championOptions";
-import ChampionImg from "./components/ChampionImg";
-import ClueBox from "./components/ClueBox";
-import Victory from "./components/Victory";
+import type { ChampionOption } from "./components/championOptions";
+import { championRow, championVictory } from "./components/championRow";
+import ImageGuessGame, {
+  type ImageGuessGameConfig,
+} from "./components/ImageGuessGame";
 import {
-  customFilterOptionChamps,
-  SelectStyles,
-  SelectTheme,
-} from "./styles/selectStyles";
+  base64Image,
+  fetchChampionOptions,
+  imageLoader,
+  postGuess,
+} from "./components/loaders";
+import { championSelect } from "./components/selectPresets";
+
+const config: ImageGuessGameConfig<ChampionResult, ChampionOption> = {
+  heading: "Whose splash art is this?",
+  image: {
+    containerId: "spriteContainer",
+    id: "spriteImg",
+    alt: "Champion splash art.",
+  },
+  rerollType: "splash",
+  rerollThreshold: 15,
+  history: {
+    get: getSkinGuessHistory,
+    add: addToSkinGuessHistory,
+    clear: clearSkinHistory,
+  },
+  getRowName: (result) => result.name,
+  fetchOptions: fetchChampionOptions,
+  fetchImage: imageLoader("/splash", base64Image),
+  submitGuess: async (guess) => {
+    const data = await postGuess<SplashGuessResponse>("/splash", guess);
+    if (data.status !== "success") {
+      return null;
+    }
+    return {
+      row: {
+        key: data.championKey ?? "",
+        name: data.name ?? "",
+        isCorrect: data.correctGuess,
+      },
+      isCorrect: data.correctGuess,
+      guessCount: data.guessCount,
+      title: data.title,
+    };
+  },
+  selectProps: championSelect,
+  clues: {
+    gameType: "splash",
+    endpoints: [
+      {
+        endpoint: "/clue/splash/ability",
+        type: "ability",
+        label: "Ability Clue",
+        thresholdKey: "abilityClueThreshold",
+      },
+    ],
+  },
+  renderRow: championRow,
+  getVictory: championVictory,
+};
 
 export default function SplashArtGame() {
-  const [history] = useState(() => getSkinGuessHistory().reverse());
-  const [validGuesses, setValidGuesses] = useState<ChampionOption[]>([]);
-  const [champions, setChampions] = useState<ChampionResult[]>(history);
-  const [guesses, setGuesses] = useState<string[]>(() =>
-    history.map((item) => item.name),
-  );
-  const [currentGuess, setGuess] = useState("");
-  const [correctGuess, setCorrectGuess] = useState(false);
-  const [sprite, setSprite] = useState("");
-  const [title, setTitle] = useState("");
-  const [guessCount, setGuessCount] = useState(history.length);
-  const [clueBoxKey, setClueBoxKey] = useState(0);
-
-  const isColorBlindMode = useAppSelector(
-    (state) => state.colorBlindReducer.isColorBlindMode,
-  );
-
-  const isMonochrome = useAppSelector(
-    (state) => state.monochromeReducer.isMonochrome,
-  );
-
-  const randomRotate = useAppSelector(
-    (state) => state.randomRotateReducer.randomRotate,
-  );
-
-  const FetchChampions = () => {
-    api
-      .get<ChampionsResponse>("/champions")
-      .then((response) => {
-        if (response.data.status === "success") {
-          setValidGuesses(
-            toChampionOptions(
-              response.data.champions,
-              getSkinGuessHistory().map((champ) => champ.key),
-            ),
-          );
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-      });
-  };
-
-  const FetchSplashArt = () => {
-    api
-      .get<SplashSpriteResponse>("/splash")
-      .then((response) => {
-        if (response.data.status === "success") {
-          if (response.data.result) {
-            setSprite(response.data.result);
-          }
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-      });
-  };
-
-  useEffect(() => {
-    FetchChampions();
-    FetchSplashArt();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const Guess = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (!currentGuess) {
-      return;
-    }
-
-    if (guesses.indexOf(currentGuess) !== -1) {
-      return;
-    }
-
-    setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
-    setGuesses((previous) => [...previous, currentGuess]);
-
-    api
-      .post<SplashGuessResponse>("/splash", {
-        guess: currentGuess,
-      } satisfies GuessBody)
-      .then((response) => {
-        if (response.data.status !== "success") {
-          return;
-        }
-        saveTries(1);
-
-        const isCorrect = response.data.correctGuess;
-        const key = response.data.championKey ?? "";
-
-        const name = response.data.name ?? "";
-        setGuessCount(response.data.guessCount);
-        // Use object instead of tuple
-        setChampions((previous) => [{ key, isCorrect, name }, ...previous]);
-        addToSkinGuessHistory({ key, isCorrect, name });
-
-        const spriteImg = document.getElementById("spriteImg");
-
-        if (isCorrect) {
-          if (guesses.length === 0) {
-            saveFirstTries();
-          }
-          saveGamesPlayed();
-          setCorrectGuess(true);
-          clearSkinHistory();
-          setTitle(response.data.title ?? "");
-
-          if (spriteImg) spriteImg.style.filter = "";
-        } else {
-          ApplyBlur(guesses.length + 1);
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-        setChampions([]);
-      });
-  };
-
-  const ApplyBlur = useCallback(
-    (count: number) => {
-      const spriteImg = document.getElementById("spriteImg");
-      if (!spriteImg) return;
-
-      const initialBlur = 1.0;
-      let blurVal = initialBlur;
-
-      for (let i = 0; i < count; i++) {
-        blurVal -= blurVal * 0.4;
-      }
-
-      spriteImg.style.filter = `blur(${blurVal.toFixed(3)}em) ${
-        isMonochrome ? "grayscale(1)" : ""
-      }`;
-    },
-    [isMonochrome],
-  );
-
-  useEffect(() => {
-    if (sprite) {
-      ApplyBlur(guesses.length);
-    }
-  }, [sprite, guesses, isMonochrome, ApplyBlur]);
-
-  const Restart = () => {
-    setTimeout(() => ApplyBlur(0), 0);
-
-    FetchSplashArt();
-    FetchChampions();
-
-    setGuesses([]);
-    setChampions([]);
-    setGuess("");
-    setCorrectGuess(false);
-    setGuessCount(0);
-    setClueBoxKey((prev) => prev + 1);
-  };
-
-  const HandleReroll = () => {
-    clearSkinHistory();
-    setGuesses([]);
-    setChampions([]);
-    Reroll("splash");
-  };
-
-  return (
-    <div className="container main pt-4 pb-5 mb-5">
-      <h3 className="text-center pb-3">Whose splash art is this?</h3>
-
-      <div
-        className="container d-flex justify-content-center shadow"
-        id="spriteContainer"
-      >
-        <img
-          src={`data:image/webp;base64,${sprite}`}
-          style={{
-            filter: `${isMonochrome ? "grayscale(1)" : ""}`,
-            transform: `${randomRotate ? "rotate(180deg)" : ""}`,
-          }}
-          className="rounded p-4"
-          id="spriteImg"
-          alt="Champion splash art."
-          draggable="false"
-        />
-      </div>
-
-      <div className="d-flex justify-content-center mt-4 pt-3 mb-3">
-        <form
-          className="form-control row g-3 mb-2"
-          onSubmit={Guess}
-          id="guess-form"
-        >
-          <Select<ChampionOption>
-            className="select"
-            options={validGuesses}
-            onChange={(selectedOption) => {
-              if (selectedOption) setGuess(selectedOption.value);
-            }}
-            isDisabled={correctGuess}
-            styles={SelectStyles}
-            placeholder="Type champions name"
-            filterOption={customFilterOptionChamps}
-            formatOptionLabel={(data) => (
-              <div className="select-option">
-                <LazyLoadImage
-                  src={"/40_40/champions/" + data.image + ".webp"}
-                  alt="Champion icon"
-                  threshold={200}
-                />
-                <span>{data.label}</span>
-              </div>
-            )}
-            theme={SelectTheme}
-          />
-
-          <div className="d-flex justify-content-evenly">
-            {correctGuess ? (
-              <button
-                type="button"
-                className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
-                onClick={Restart}
-              >
-                Next
-              </button>
-            ) : (
-              <button
-                type="submit"
-                className="btn btn-dark mb-3 mt-1 min-vw-25"
-              >
-                Guess
-              </button>
-            )}
-            {!correctGuess && guesses.length >= 15 ? (
-              <button
-                type="button"
-                className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
-                onClick={HandleReroll}
-              >
-                Reroll
-              </button>
-            ) : (
-              ""
-            )}
-          </div>
-        </form>
-      </div>
-
-      <ClueBox
-        key={clueBoxKey}
-        guessCount={guessCount}
-        gameType="splash"
-        clueEndpoints={[
-          {
-            endpoint: "/clue/splash/ability",
-            type: "ability",
-            label: "Ability Clue",
-            thresholdKey: "abilityClueThreshold",
-          },
-        ]}
-      />
-
-      <div id="championsImgs" className="container">
-        {champions.map((champ) => (
-          <ChampionImg
-            key={champ.key}
-            championKey={champ.key}
-            isCorrect={champ.isCorrect}
-            isColorBlindMode={isColorBlindMode}
-            name={champ.name}
-          />
-        ))}
-      </div>
-
-      {correctGuess ? (
-        <Victory
-          championKey={champions[0]?.key ?? ""}
-          champion={currentGuess}
-          tries={guessCount}
-          title={title}
-        />
-      ) : (
-        ""
-      )}
-    </div>
-  );
+  return <ImageGuessGame config={config} />;
 }
