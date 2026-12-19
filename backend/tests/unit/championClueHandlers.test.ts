@@ -32,25 +32,25 @@ const mockedSkin = jest.mocked(skin);
 const mockedNodeCache = jest.mocked(nodeCache);
 const mockedRedis = jest.mocked(redisCache);
 
-interface FakeRequest {
+type FakeRequest = {
   token: string | undefined;
   body: unknown;
   headers: Record<string, string>;
   path: string;
   user?: users;
-}
+};
 
-interface FakeResponse {
+type FakeResponse = {
   status: jest.Mock;
   json: jest.Mock;
   set: jest.Mock;
-}
+};
 
-interface FakeImage {
+type FakeImage = {
   metadata: jest.Mock;
   extract: jest.Mock;
   toBuffer: jest.Mock;
-}
+};
 
 type Handler = (req: never, res: never) => unknown;
 
@@ -224,7 +224,7 @@ const useCacheHit = (ttl: number | undefined): void => {
   mockedNodeCache.getTtl.mockReturnValue(ttl);
 };
 
-interface ClueCase {
+type ClueCase = {
   name: string;
   handler: Handler;
   guessCountKey: string;
@@ -236,7 +236,7 @@ interface ClueCase {
   clueType: "splash_art" | "ability";
   notFoundMessage: string;
   cropped: boolean;
-}
+};
 
 const clueCases: ClueCase[] = [
   {

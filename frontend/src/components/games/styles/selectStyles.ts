@@ -1,8 +1,8 @@
 import type { CSSObjectWithLabel, Theme } from "react-select";
 
-interface FilterOption {
+type FilterOption = {
   label: string;
-}
+};
 
 export const SelectStyles = {
   singleValue: (provided: CSSObjectWithLabel) => ({

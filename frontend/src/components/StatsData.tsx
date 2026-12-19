@@ -83,20 +83,22 @@ export default function StatsData() {
 
         setOtherStat(otherStats);
 
-        const data = response.data.stats.reverse().map((stat: DailyStat) => {
-          return {
-            date: new Date(stat.date).toLocaleDateString(undefined, {
-              month: "numeric",
-              day: "numeric",
-            }),
-            DAU: stat.dau,
-            Requests: stat.requests,
-          };
-        });
+        const dailyStats = response.data.stats
+          .reverse()
+          .map((stat: DailyStat) => {
+            return {
+              date: new Date(stat.date).toLocaleDateString(undefined, {
+                month: "numeric",
+                day: "numeric",
+              }),
+              DAU: stat.dau,
+              Requests: stat.requests,
+            };
+          });
 
-        setData(data);
+        setData(dailyStats);
 
-        const userData = otherStats.user_data.map((stat: UserDataPoint) => {
+        const userSeries = otherStats.user_data.map((stat: UserDataPoint) => {
           return {
             date: new Date(stat.date).toLocaleDateString(undefined, {
               month: "numeric",
@@ -107,7 +109,7 @@ export default function StatsData() {
           };
         });
 
-        setUserData(userData);
+        setUserData(userSeries);
       })
       .catch((error) => {
         console.log(error);

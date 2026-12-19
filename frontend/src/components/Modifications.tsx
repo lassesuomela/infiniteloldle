@@ -48,6 +48,7 @@ export default function Modifications() {
   return (
     <>
       <button
+        type="button"
         onClick={() => setIsShown(!isShown)}
         className="btn btn-dark darkBtn p-2 pb-0 ps-3 pe-3"
         data-tooltip-id="modifications-tooltip"
@@ -78,7 +79,7 @@ export default function Modifications() {
                 {/*
                 <h5>Blur mode</h5>
                 <div className="pt-2 pb-4 d-flex justify-content-center gap-2">
-                <button
+                <button type="button"
                 className={
                   blurMode === "default"
                   ? "btn btn-dark"
@@ -91,7 +92,7 @@ export default function Modifications() {
                   Default
                   <Tooltip id="blur-tooltip" />
                   </button>
-                  <button
+                  <button type="button"
                   className={
                     blurMode === "blocky"
                     ? "btn btn-dark"
@@ -109,6 +110,7 @@ export default function Modifications() {
                 <h5>Difficulty</h5>
                 <div className="pt-2 pb-4 d-flex justify-content-center gap-2">
                   <button
+                    type="button"
                     className={
                       isMonochrome ? "btn btn-dark" : "btn btn-outline-dark"
                     }
@@ -120,6 +122,7 @@ export default function Modifications() {
                   </button>
                   <Tooltip id="monochrome-tooltip" />
                   <button
+                    type="button"
                     className={
                       randomRotate ? "btn btn-dark" : "btn btn-outline-dark"
                     }
@@ -131,6 +134,7 @@ export default function Modifications() {
                   </button>
                   <Tooltip id="rotate-tooltip" />
                   <button
+                    type="button"
                     className={
                       hideResource ? "btn btn-dark" : "btn btn-outline-dark"
                     }
@@ -145,6 +149,7 @@ export default function Modifications() {
                 <div className="pt-2 pb-3">
                   <h5>Colorblind mode</h5>
                   <button
+                    type="button"
                     className={
                       isColorBlindMode ? "btn btn-dark" : "btn btn-outline-dark"
                     }

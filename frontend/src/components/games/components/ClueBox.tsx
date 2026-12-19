@@ -121,6 +121,7 @@ export default function ClueBox({
 
               return (
                 <button
+                  type="button"
                   key={clueConfig.type}
                   className={`btn ${isUnlocked ? "btn-dark" : "btn-secondary"}`}
                   onClick={() =>

@@ -1,12 +1,12 @@
 import type { Express } from "express";
 
-interface SentryInitOptions {
+type SentryInitOptions = {
   dsn?: string;
   sendDefaultPii?: boolean;
   enableLogs?: boolean;
   tracesSampleRate?: number;
   integrations?: unknown[];
-}
+};
 
 const exampleDsn = "https://examplePublicKey@o0.ingest.example.invalid/0";
 process.env["SENTRY_DSN"] = exampleDsn;

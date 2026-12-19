@@ -488,7 +488,11 @@ export default function Legal() {
           Privacy Policy or the privacy practices of Infiniteloldle.com, please
           contact us at: <strong>infiniteloldle@gmail.com</strong>.{" "}
           <CopyToClipboard text="infiniteloldle@gmail.com">
-            <button className="btn btn-dark" onClick={() => setIsCopied(true)}>
+            <button
+              type="button"
+              className="btn btn-dark"
+              onClick={() => setIsCopied(true)}
+            >
               {isCopied ? "Copied!" : "Copy"}
             </button>
           </CopyToClipboard>

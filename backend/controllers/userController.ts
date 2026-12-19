@@ -71,9 +71,9 @@ const Create = (
 
     const country = req.get("cf-ipcountry");
 
-    champion.getAllIds((err, data) => {
-      if (err) {
-        logger.error({ err }, "Error on fetching champion ids");
+    champion.getAllIds((championErr, data) => {
+      if (championErr) {
+        logger.error({ err: championErr }, "Error on fetching champion ids");
         return void res.json({
           status: "error",
           message: "Error on fetching champion ids",
@@ -95,9 +95,9 @@ const Create = (
         });
       }
 
-      item.getAllIds(async (err, itemData) => {
-        if (err) {
-          logger.error({ err }, "Error on fetching item ids");
+      item.getAllIds(async (itemErr, itemData) => {
+        if (itemErr) {
+          logger.error({ err: itemErr }, "Error on fetching item ids");
           return void res.json({
             status: "error",
             message: "Error on fetching item ids",
@@ -137,9 +137,12 @@ const Create = (
             throw new Error("No skin selected");
           }
 
-          oldItem.getAllIds(async (err, oldItemData) => {
-            if (err) {
-              logger.error({ err }, "Error on fetching old item ids");
+          oldItem.getAllIds(async (oldItemErr, oldItemData) => {
+            if (oldItemErr) {
+              logger.error(
+                { err: oldItemErr },
+                "Error on fetching old item ids",
+              );
               return void res.json({
                 status: "error",
                 message: "Error on fetching old item ids",

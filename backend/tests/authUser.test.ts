@@ -15,11 +15,11 @@ const NO_ITEM = {
 
 type Method = "PUT" | "POST" | "GET";
 
-interface AuthRoute {
+type AuthRoute = {
   method: Method;
   path: string;
   body?: object;
-}
+};
 
 const authRoutes: AuthRoute[] = [
   { method: "PUT", path: "/api/user/champion" },

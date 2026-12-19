@@ -192,9 +192,9 @@ const GetItemSprite = (
 
     const imagePath = path.join(__dirname, "../old_items", imageName);
 
-    fs.readFile(imagePath, (err, data): Response | void => {
-      if (err) {
-        logger.error({ err, imageName }, "Old item image is missing");
+    fs.readFile(imagePath, (readErr, data): Response | void => {
+      if (readErr) {
+        logger.error({ err: readErr, imageName }, "Old item image is missing");
         return res.status(404).json({
           status: "error",
           message: "File not found",

@@ -148,7 +148,7 @@ export default function OldItemGame() {
     }
 
     setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
-    setGuesses((guesses) => [...guesses, currentGuess]);
+    setGuesses((previous) => [...previous, currentGuess]);
 
     axios
       .post<OldItemGuessResponse>(
@@ -174,7 +174,7 @@ export default function OldItemGame() {
           setGuessCount(currentGuessCount);
         }
 
-        setItems((items) => [{ id: itemId, name, isCorrect }, ...items]);
+        setItems((previous) => [{ id: itemId, name, isCorrect }, ...previous]);
 
         addToOldItemGuessHistory({ id: itemId, name, isCorrect });
 
@@ -266,18 +266,23 @@ export default function OldItemGame() {
           <div className="d-flex justify-content-evenly">
             {correctGuess ? (
               <button
+                type="button"
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                 onClick={Restart}
               >
                 Next
               </button>
             ) : (
-              <button className="btn btn-dark mb-3 mt-1 min-vw-25">
+              <button
+                type="submit"
+                className="btn btn-dark mb-3 mt-1 min-vw-25"
+              >
                 Guess
               </button>
             )}
             {!correctGuess && guesses.length >= 10 ? (
               <button
+                type="button"
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                 onClick={HandleReroll}
               >

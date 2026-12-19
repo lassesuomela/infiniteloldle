@@ -33,6 +33,17 @@ const GetAll = (req: Request, res: Response<StatsBody>): Response | void => {
       });
     }
 
+    const rows = (index: number) => {
+      const set = result[index];
+      if (!set) throw new Error(`Statistics result set ${index} is missing`);
+      return set;
+    };
+    const firstRow = (index: number) => {
+      const row = rows(index)[0];
+      if (!row) throw new Error(`Statistics result set ${index} is empty`);
+      return row;
+    };
+
     try {
       // Get all skins to calculate global skin count
       const allSkins = await skin.findAll();
@@ -41,24 +52,24 @@ const GetAll = (req: Request, res: Response<StatsBody>): Response | void => {
 
       const countries: RowDataPacket[] = [];
 
-      result[8]!.forEach((data) => {
+      rows(8).forEach((data) => {
         if (data["Country"] !== null) {
           countries.push(data);
         }
       });
 
       let mau = 0;
-      result[0]!.forEach((count) => {
+      rows(0).forEach((count) => {
         mau += count["dau"];
       });
 
       // delete 0 scores
-      result[13]!.shift();
+      rows(13).shift();
 
       // calculate delta of users and players past 30 days
       const userDelta: UserDelta[] = [];
-      result[10]!.reverse();
-      result[10]!.sort((a, b) => {
+      rows(10).reverse();
+      rows(10).sort((a, b) => {
         const userGain = a["users"] - b["users"];
         const playerGain = a["players"] - b["players"];
         const date = a["date"];
@@ -69,20 +80,20 @@ const GetAll = (req: Request, res: Response<StatsBody>): Response | void => {
       const response: StatsBody = {
         status: "success",
         stats: result[0],
-        register_count: result[1]![0]!["user_count"],
-        player_count: result[2]![0]!["player_count"],
-        item_count: result[3]![0]!["item_count"],
-        champion_count: result[4]![0]!["champion_count"],
+        register_count: firstRow(1)["user_count"],
+        player_count: firstRow(2)["player_count"],
+        item_count: firstRow(3)["item_count"],
+        champion_count: firstRow(4)["champion_count"],
         global_skin_count: globalSkinCount,
-        player_stats: result[6]!.reverse(),
-        todays_players: result[7]!.reverse(),
-        todays_player_count: result[9]![0]!["count"],
-        yesterdays_player_count: result[12]![0]!["count"],
+        player_stats: rows(6).reverse(),
+        todays_players: rows(7).reverse(),
+        todays_player_count: firstRow(9)["count"],
+        yesterdays_player_count: firstRow(12)["count"],
         top_countries: countries,
         user_data: userDelta,
-        dau: result[0]![0]!["dau"],
+        dau: firstRow(0)["dau"],
         mau: mau,
-        old_item_count: result[11]![0]!["old_item_count"],
+        old_item_count: firstRow(11)["old_item_count"],
         score_count_graph: result[13],
       };
 

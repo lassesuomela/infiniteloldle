@@ -10,11 +10,48 @@
     "prefer-const": "error",
     "no-debugger": "error",
     "typescript/no-explicit-any": "error",
+    "no-await-in-loop": "warn",
+    "no-throw-literal": "error",
+    "no-shadow": "warn",
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_"
+      }
+    ],
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-expect-error": "allow-with-description",
+        "ts-ignore": true,
+        "ts-nocheck": true
+      }
+    ],
+    "typescript/consistent-type-imports": [
+      "error",
+      {
+        "fixStyle": "separate-type-imports"
+      }
+    ],
+    "typescript/consistent-type-definitions": ["warn", "type"],
+    "typescript/no-non-null-assertion": "warn",
+    "typescript/no-misused-promises": [
+      "error",
+      {
+        "checksVoidReturn": false
+      }
+    ],
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
     "react/immutability": "off",
     "react/static-components": "off",
-    "react/set-state-in-effect": "off"
+    "react/set-state-in-effect": "off",
+    "react/button-has-type": "error",
+    "react/no-array-index-key": "warn",
+    "jsx-a11y/alt-text": "error",
+    "jsx-a11y/label-has-associated-control": "error"
   },
   "ignorePatterns": [
     "**/node_modules/**",
@@ -44,7 +81,20 @@
       "files": ["frontend/e2e/**"],
       "rules": {
         "react/rules-of-hooks": "off",
-        "no-empty-pattern": "off"
+        "no-empty-pattern": "off",
+        "no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["backend/cron/**"],
+      "rules": {
+        "no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["backend/tests/**"],
+      "rules": {
+        "no-await-in-loop": "off"
       }
     }
   ]

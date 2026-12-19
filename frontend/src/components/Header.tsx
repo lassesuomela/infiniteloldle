@@ -65,6 +65,7 @@ export default function Header() {
           <ul className="navbar-nav ms-auto">
             <div className="d-flex justify-content-start">
               <button
+                type="button"
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="about-tooltip"
                 data-tooltip-content="About"
@@ -77,6 +78,7 @@ export default function Header() {
               </button>
               <Tooltip id="about-tooltip" />
               <button
+                type="button"
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="legal-tooltip"
                 data-tooltip-content="Legal"
@@ -89,6 +91,7 @@ export default function Header() {
               </button>
               <Tooltip id="legal-tooltip" />
               <button
+                type="button"
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="stats-tooltip"
                 data-tooltip-content="My stats"
@@ -101,6 +104,7 @@ export default function Header() {
               </button>
               <Tooltip id="stats-tooltip" />
               <button
+                type="button"
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="data-tooltip"
                 data-tooltip-content="Global statistics"

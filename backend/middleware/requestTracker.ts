@@ -82,9 +82,9 @@ const saveStats = async () => {
           players: data[1]?.[0]?.["player_count"] ?? 0,
         };
 
-        statsModel.create(payload, async (err, result) => {
-          if (err) {
-            logger.error({ err }, "Error saving stats to DB");
+        statsModel.create(payload, async (saveErr, result) => {
+          if (saveErr) {
+            logger.error({ err: saveErr }, "Error saving stats to DB");
           } else {
             logger.info({ result }, "Stats saved to DB");
           }

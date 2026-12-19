@@ -1,14 +1,14 @@
 import { useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
-interface VictoryProps {
+type VictoryProps = {
   isItem?: boolean;
   isOldItem?: boolean;
   championKey: string;
   champion: string;
   title?: string;
   tries: number;
-}
+};
 
 export default function Victory(props: VictoryProps) {
   const [isShown, setIsShown] = useState(true);

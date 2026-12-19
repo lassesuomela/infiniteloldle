@@ -95,7 +95,7 @@ export default function Game() {
     }
 
     setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
-    setGuesses((guesses) => [...guesses, currentGuess]);
+    setGuesses((previous) => [...previous, currentGuess]);
 
     const round = rerollRound.current;
 
@@ -121,7 +121,7 @@ export default function Game() {
 
         setGuessCount(response.data.guessCount);
 
-        setChampions((champions) => [data, ...champions]);
+        setChampions((previous) => [data, ...previous]);
         addToChampionGuessHistory(data);
 
         // Server count is authoritative; older local entries can come from an earlier round (old reroll bug).
@@ -208,6 +208,7 @@ export default function Game() {
             {correctGuess ? (
               <>
                 <button
+                  type="button"
                   className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                   onClick={Restart}
                 >
@@ -215,7 +216,10 @@ export default function Game() {
                 </button>
               </>
             ) : (
-              <button className="btn btn-dark mb-3 mt-1 min-vw-25">
+              <button
+                type="submit"
+                className="btn btn-dark mb-3 mt-1 min-vw-25"
+              >
                 Guess
               </button>
             )}

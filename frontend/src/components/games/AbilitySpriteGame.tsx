@@ -116,7 +116,7 @@ export default function AbilityGuessingGame() {
     }
 
     setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
-    setGuesses((guesses) => [...guesses, currentGuess]);
+    setGuesses((previous) => [...previous, currentGuess]);
 
     axios
       .post<AbilityGuessResponse>(
@@ -137,7 +137,7 @@ export default function AbilityGuessingGame() {
         const name = response.data.name ?? "";
         setGuessCount(response.data.guessCount);
 
-        setChampions((champions) => [{ key, isCorrect, name }, ...champions]);
+        setChampions((previous) => [{ key, isCorrect, name }, ...previous]);
         addToAbilityGuessHistory({ key, isCorrect, name });
 
         const abilityImgEl = document.getElementById("abilityImg");
@@ -260,18 +260,23 @@ export default function AbilityGuessingGame() {
           <div className="d-flex justify-content-evenly">
             {correctGuess ? (
               <button
+                type="button"
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                 onClick={restart}
               >
                 Next
               </button>
             ) : (
-              <button className="btn btn-dark mb-3 mt-1 min-vw-25">
+              <button
+                type="submit"
+                className="btn btn-dark mb-3 mt-1 min-vw-25"
+              >
                 Guess
               </button>
             )}
             {!correctGuess && guesses.length >= 15 ? (
               <button
+                type="button"
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                 onClick={handleReroll}
               >

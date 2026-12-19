@@ -117,7 +117,7 @@ export default function SplashArtGame() {
     }
 
     setValidGuesses(validGuesses.filter((item) => item.label !== currentGuess));
-    setGuesses((guesses) => [...guesses, currentGuess]);
+    setGuesses((previous) => [...previous, currentGuess]);
 
     axios
       .post<SplashGuessResponse>(
@@ -139,7 +139,7 @@ export default function SplashArtGame() {
         const name = response.data.name ?? "";
         setGuessCount(response.data.guessCount);
         // Use object instead of tuple
-        setChampions((champions) => [{ key, isCorrect, name }, ...champions]);
+        setChampions((previous) => [{ key, isCorrect, name }, ...previous]);
         addToSkinGuessHistory({ key, isCorrect, name });
 
         const spriteImg = document.getElementById("spriteImg");
@@ -165,14 +165,14 @@ export default function SplashArtGame() {
   };
 
   const ApplyBlur = useCallback(
-    (guessCount: number) => {
+    (count: number) => {
       const spriteImg = document.getElementById("spriteImg");
       if (!spriteImg) return;
 
       const initialBlur = 1.0;
       let blurVal = initialBlur;
 
-      for (let i = 0; i < guessCount; i++) {
+      for (let i = 0; i < count; i++) {
         blurVal -= blurVal * 0.4;
       }
 
@@ -263,18 +263,23 @@ export default function SplashArtGame() {
           <div className="d-flex justify-content-evenly">
             {correctGuess ? (
               <button
+                type="button"
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                 onClick={Restart}
               >
                 Next
               </button>
             ) : (
-              <button className="btn btn-dark mb-3 mt-1 min-vw-25">
+              <button
+                type="submit"
+                className="btn btn-dark mb-3 mt-1 min-vw-25"
+              >
                 Guess
               </button>
             )}
             {!correctGuess && guesses.length >= 15 ? (
               <button
+                type="button"
                 className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
                 onClick={HandleReroll}
               >

@@ -198,8 +198,8 @@ const GetAllItems = (
     }
 
     const items: { value: string }[] = [];
-    result.forEach((item) => {
-      items.push({ value: item["name"] });
+    result.forEach((row) => {
+      items.push({ value: row["name"] });
     });
 
     const response: AllItemsBody = { status: "success", items: items };

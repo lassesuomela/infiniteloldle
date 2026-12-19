@@ -36,19 +36,19 @@ const mockedTracking = jest.mocked(gameTracking);
 const mockedNodeCache = jest.mocked(nodeCache);
 const mockedRedis = jest.mocked(redisCache);
 
-interface FakeRequest {
+type FakeRequest = {
   token: string | undefined;
   user?: users;
   body: unknown;
   headers: Record<string, string>;
   path: string;
-}
+};
 
-interface FakeResponse {
+type FakeResponse = {
   status: jest.Mock;
   json: jest.Mock;
   set: jest.Mock;
-}
+};
 
 type Handler = (req: never, res: never) => unknown;
 
@@ -64,12 +64,12 @@ const TTL_ISO = "2026-01-01T00:00:00.000Z";
 const fakeRequest = (
   token: string | undefined,
   body: unknown,
-  path = "/api/champion",
+  requestPath = "/api/champion",
 ): FakeRequest => ({
   token,
   body,
   headers: {},
-  path,
+  path: requestPath,
 });
 
 const authedRequest = (body: unknown, reqUser: users): FakeRequest => ({

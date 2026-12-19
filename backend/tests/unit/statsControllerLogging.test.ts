@@ -13,11 +13,11 @@ const mockedStats = jest.mocked(statsModel);
 const mockedCache = jest.mocked(cache);
 const mockedSkin = jest.mocked(skin);
 
-interface FakeResponse {
+type FakeResponse = {
   status: jest.Mock;
   json: jest.Mock;
   set: jest.Mock;
-}
+};
 
 const fakeResponse = (): FakeResponse => {
   const res: FakeResponse = {

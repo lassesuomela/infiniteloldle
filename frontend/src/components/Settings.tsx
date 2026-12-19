@@ -145,6 +145,7 @@ export default function Settings() {
   return (
     <>
       <button
+        type="button"
         onClick={ToggleState}
         className="btn btn-dark darkBtn p-2 pb-0 ps-3 pe-3"
         data-tooltip-id="settings-tooltip"
@@ -189,7 +190,9 @@ export default function Settings() {
                             onChange={(e) => setNewNickname(e.target.value)}
                           />
                           <div>
-                            <button className="btn btn-dark mb-2">Save</button>
+                            <button type="submit" className="btn btn-dark mb-2">
+                              Save
+                            </button>
                           </div>
                         </form>
                       </div>
@@ -198,30 +201,35 @@ export default function Settings() {
                     <h4 className="p-2">Reroll</h4>
                     <div className="pb-4 d-flex justify-content-center gap-2">
                       <button
+                        type="button"
                         onClick={ChangeGuessChampion}
                         className="btn btn-dark mb-2"
                       >
                         Champion
                       </button>
                       <button
+                        type="button"
                         onClick={ChangeGuessSplash}
                         className="btn btn-dark mb-2"
                       >
                         Splash art
                       </button>
                       <button
+                        type="button"
                         onClick={ChangeGuessAbility}
                         className="btn btn-dark mb-2"
                       >
                         Ability
                       </button>
                       <button
+                        type="button"
                         onClick={ChangeGuessItem}
                         className="btn btn-dark mb-2"
                       >
                         Item
                       </button>
                       <button
+                        type="button"
                         onClick={ChangeGuessOldItem}
                         className="btn btn-dark mb-2"
                       >
@@ -238,6 +246,7 @@ export default function Settings() {
                       </p>
                       <div className="d-flex justify-content-center gap-2">
                         <button
+                          type="button"
                           onClick={() => {
                             setExportMode(!exportMode);
                             setImportMode(false);
@@ -247,6 +256,7 @@ export default function Settings() {
                           Export
                         </button>
                         <button
+                          type="button"
                           onClick={() => {
                             setImportMode(!importMode);
                             setExportMode(false);
@@ -264,6 +274,7 @@ export default function Settings() {
                             text={localStorage.getItem("token") ?? ""}
                           >
                             <button
+                              type="button"
                               className="btn btn-dark"
                               onClick={() => setIsCopied(true)}
                             >
@@ -295,6 +306,7 @@ export default function Settings() {
                                 : ""}
                           </p>
                           <button
+                            type="button"
                             className="btn btn-outline-success mt-1"
                             onClick={() => saveToken()}
                           >
@@ -322,6 +334,7 @@ export default function Settings() {
                     <h4 className="p-2">Delete your account</h4>
                     <div className="pb-4">
                       <button
+                        type="button"
                         onClick={DeleteUser}
                         className="btn btn-danger mb-2"
                       >
@@ -334,6 +347,7 @@ export default function Settings() {
                     <h4 className="p-2">Create new account</h4>
                     <div className="pb-4">
                       <button
+                        type="button"
                         onClick={CreateUser}
                         className="btn btn-success mb-2"
                       >

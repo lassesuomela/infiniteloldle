@@ -99,6 +99,8 @@ export default function ScoreBoardData() {
             </thead>
             <tbody>
               {players.map((player, i) => (
+                // The list is replaced as a whole and nicknames are not unique.
+                // oxlint-disable-next-line react/no-array-index-key
                 <tr key={player.nickname + i}>
                   <td>{i + 1}</td>
                   <td>{player.nickname}</td>

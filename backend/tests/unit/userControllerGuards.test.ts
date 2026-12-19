@@ -45,20 +45,20 @@ const mockedAbility = jest.mocked(ability);
 const mockedTracking = jest.mocked(gameTracking);
 const mockedRedis = jest.mocked(redisCache);
 
-interface FakeRequest {
+type FakeRequest = {
   token: string | undefined;
   user?: users;
   body: unknown;
   headers: Record<string, string>;
   path: string;
   get: jest.Mock;
-}
+};
 
-interface FakeResponse {
+type FakeResponse = {
   status: jest.Mock;
   json: jest.Mock;
   set: jest.Mock;
-}
+};
 
 type Handler = (req: never, res: never) => unknown;
 
@@ -316,7 +316,7 @@ describe("ChangeCountry, ChangeNickname and DeleteUser", () => {
   });
 });
 
-interface GuessChangeCase {
+type GuessChangeCase = {
   name: string;
   handler: Handler;
   gameType: string;
@@ -326,7 +326,7 @@ interface GuessChangeCase {
   userUpdate: Partial<users>;
   roundTarget: { targetId: number; targetVariantId?: number };
   redisKey: string;
-}
+};
 
 const lastSkin: skins = { id: 55, championId: 2, name: "Pool Party", key: "4" };
 
@@ -523,12 +523,12 @@ const ITEM_ROWS = [row({ itemId: 3001 })];
 const OLD_ITEM_ROWS = [row({ id: 12 })];
 const SPLASH_SKIN: skins = { id: 40, championId: 1, name: "Default", key: "0" };
 
-interface CreatePools {
+type CreatePools = {
   champions?: RowDataPacket[];
   items?: RowDataPacket[];
   oldItems?: RowDataPacket[];
   abilityIds?: number[];
-}
+};
 
 const arrangeCreate = ({
   champions = CHAMPION_ROWS,
