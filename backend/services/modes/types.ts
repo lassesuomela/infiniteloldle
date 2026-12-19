@@ -35,7 +35,8 @@ export type Evaluation = {
 export type GameMode = {
   progress: Progress;
   unknownGuessMessage: string;
-  // Resolves to null when the user's target or the guessed name doesn't exist.
+  // Resolves to null when the user's target no longer exists. The returned
+  // function resolves to null for an unknown name.
   loadRound: (
     user: users,
   ) => Promise<((guess: string) => Promise<Evaluation | null>) | null>;
