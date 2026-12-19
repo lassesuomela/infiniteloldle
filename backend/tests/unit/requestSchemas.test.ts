@@ -27,6 +27,15 @@ describe("guessBodySchema", () => {
     );
   });
 
+  it("accepts a guess of 100 characters and rejects 101", () => {
+    expect(guessBodySchema.safeParse({ guess: "a".repeat(100) }).success).toBe(
+      true,
+    );
+    expect(firstMessage(guessBodySchema, { guess: "a".repeat(101) })).toBe(
+      "Guess is too long",
+    );
+  });
+
   it("rejects a body that is not an object", () => {
     expect(firstMessage(guessBodySchema, ["Ahri"])).toBe(
       "Request body must be a JSON object",

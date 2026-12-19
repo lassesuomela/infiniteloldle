@@ -7,7 +7,8 @@ const guess = z
         ? "Guess is required"
         : "Guess must be a string",
   })
-  .min(1, "Guess is required");
+  .min(1, "Guess is required")
+  .max(100, "Guess is too long");
 
 export const guessBodySchema = z.object(
   { guess },
