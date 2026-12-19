@@ -23,7 +23,8 @@ describe("Testing guessing splash correctly and prestige", () => {
         token = res.body.token;
 
         done();
-      });
+      })
+      .catch(done);
   });
 
   let score = 0;
@@ -38,7 +39,8 @@ describe("Testing guessing splash correctly and prestige", () => {
         score = res.body.player.score;
         prestige = res.body.player.prestige;
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Guessing splash correctly.", async () => {
@@ -93,6 +95,7 @@ describe("Testing guessing splash correctly and prestige", () => {
         expect(res.body.player.score).toBeGreaterThan(score);
         expect(res.body.player.prestige).toBeGreaterThan(prestige);
         done();
-      });
+      })
+      .catch(done);
   });
 });

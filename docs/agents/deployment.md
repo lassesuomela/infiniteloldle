@@ -5,7 +5,7 @@
 ## GitHub Actions (`.github/workflows/`)
 
 - `ci.yml` is a reusable workflow holding all checks. It has four parallel jobs:
-  - `lint`: `npm ci` in the repo root, `npm run lint` (oxlint, warnings fail) and `npm run format:check` (Prettier). No secrets.
+  - `lint`: `npm ci` in the root, `backend/` and `frontend/` plus `npm run db:gen` (type-aware lint needs the types), then `npm run lint` (oxlint, warnings fail) and `npm run format:check` (Prettier). No secrets.
   - `frontend`: `npm ci`, typecheck, and a build of the production Docker image, which also runs the Vite build.
   - `backend`: writes `backend/.env` from `TEST_*` secrets, starts `docker-compose.test.yml` with `--wait`, runs tests and typecheck inside `loldle-api`, and prints the container logs if anything fails.
   - `e2e`: no secrets. Runs `scripts/agent/agent-stack.sh reset`, `placeholders` (grey stand-in `.webp` files, since CI has no game images) and `e2e` (Playwright against the agent stack), uploads the `playwright-traces` artifact on failure, and stops the stack with `down`. About 10–15 minutes.

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "react", "import"],
+  "plugins": ["typescript", "unicorn", "oxc", "react", "import", "jsx-a11y"],
   "categories": {
     "correctness": "error"
   },
@@ -96,6 +96,15 @@
       "rules": {
         "no-await-in-loop": "off"
       }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "frontend/e2e/**"],
+      "rules": {
+        "typescript/unbound-method": "off"
+      }
     }
-  ]
+  ],
+  "options": {
+    "typeAware": true
+  }
 }

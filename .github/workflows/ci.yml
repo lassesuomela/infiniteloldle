@@ -18,9 +18,19 @@ jobs:
         with:
           node-version: 24.x
           cache: npm
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: "**/package-lock.json"
 
       - run: npm ci
+
+      # Type-aware lint rules need each package's types and the Prisma client.
+      - run: npm ci
+        working-directory: backend
+
+      - run: npm run db:gen
+        working-directory: backend
+
+      - run: npm ci
+        working-directory: frontend
 
       - run: npm run lint
 

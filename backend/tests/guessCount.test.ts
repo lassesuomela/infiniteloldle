@@ -29,7 +29,8 @@ describe("Testing guess count functionality", () => {
         expect(res.body).toHaveProperty("token");
         token = res.body.token;
         done();
-      });
+      })
+      .catch(done);
   });
 
   it("Increment guess count on wrong champion guess", async () => {

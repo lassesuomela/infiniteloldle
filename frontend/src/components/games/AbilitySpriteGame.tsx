@@ -223,7 +223,7 @@ export default function AbilityGuessingGame() {
           }}
           className="rounded p-4"
           id="abilityImg"
-          alt="Ability image."
+          alt="Ability to guess"
           draggable="false"
         />
       </div>

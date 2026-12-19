@@ -35,10 +35,12 @@ Demo of this repository will be available at [https://www.infiniteloldle.com](ht
 
 ## Linting and formatting
 
-Run once in the repo root after cloning. This also installs the git hooks:
+Run once after cloning. The root install also adds the git hooks. Linting is type-aware, so both packages must be installed and the Prisma client generated:
 
 ```sh
 npm ci
+(cd backend && npm ci && npm run db:gen)
+(cd frontend && npm ci)
 ```
 
 The pre-commit hook formats staged files with Prettier and lints them with [oxlint](https://oxc.rs/docs/guide/usage/linter). CI checks the whole repo.

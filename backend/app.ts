@@ -28,7 +28,7 @@ const limiter = rateLimit({
 });
 
 schedule.scheduleJob("55 23 * * *", () => {
-  requestTracker.saveStats();
+  void requestTracker.saveStats();
 });
 
 schedule.scheduleJob("0 0 * * *", async () => {

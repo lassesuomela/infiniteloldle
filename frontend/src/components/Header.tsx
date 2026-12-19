@@ -69,9 +69,10 @@ export default function Header() {
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="about-tooltip"
                 data-tooltip-content="About"
+                aria-label="About"
               >
                 <li className="nav-item">
-                  <Link className="nav-link" to="about">
+                  <Link className="nav-link" aria-label="About" to="about">
                     <span className="material-symbols-outlined">help</span>
                   </Link>
                 </li>
@@ -82,9 +83,10 @@ export default function Header() {
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="legal-tooltip"
                 data-tooltip-content="Legal"
+                aria-label="Legal"
               >
                 <li className="nav-item">
-                  <Link className="nav-link" to="legal">
+                  <Link className="nav-link" aria-label="Legal" to="legal">
                     <span className="material-symbols-outlined">gavel</span>
                   </Link>
                 </li>
@@ -95,9 +97,14 @@ export default function Header() {
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="stats-tooltip"
                 data-tooltip-content="My stats"
+                aria-label="My stats"
               >
                 <li className="nav-item">
-                  <Link className="nav-link" to="stats/me">
+                  <Link
+                    className="nav-link"
+                    aria-label="My stats"
+                    to="stats/me"
+                  >
                     <span className="material-symbols-outlined">trophy</span>
                   </Link>
                 </li>
@@ -108,9 +115,14 @@ export default function Header() {
                 className="btn btn-dark darkBtn p-2 pb-0"
                 data-tooltip-id="data-tooltip"
                 data-tooltip-content="Global statistics"
+                aria-label="Global statistics"
               >
                 <li className="nav-item">
-                  <Link className="nav-link" to="stats">
+                  <Link
+                    className="nav-link"
+                    aria-label="Global statistics"
+                    to="stats"
+                  >
                     <span className="material-symbols-outlined">
                       monitoring
                     </span>

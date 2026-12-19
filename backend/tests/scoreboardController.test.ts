@@ -12,6 +12,7 @@ describe("Testing scoreboard routes", () => {
         expect(res.body.scores.length).toBeLessThanOrEqual(10);
 
         done();
-      });
+      })
+      .catch(done);
   });
 });
