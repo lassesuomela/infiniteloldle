@@ -31,9 +31,12 @@ type GuessOption = { value: string; label: string };
 type ItemResult = ReturnType<typeof getItemGuessHistory>[number];
 
 export default function ItemGame() {
+  const [history] = useState(() => getItemGuessHistory().reverse());
   const [validGuesses, setValidGuesses] = useState<GuessOption[]>([]);
-  const [items, setItems] = useState<ItemResult[]>([]);
-  const [guesses, setGuesses] = useState<string[]>([]);
+  const [items, setItems] = useState<ItemResult[]>(history);
+  const [guesses, setGuesses] = useState<string[]>(() =>
+    history.map((item) => item.name),
+  );
   const [currentGuess, setGuess] = useState("");
   const [correctGuess, setCorrectGuess] = useState(false);
   const [spriteUrl, setSpriteUrl] = useState("");
@@ -50,12 +53,6 @@ export default function ItemGame() {
   const randomRotate = useAppSelector(
     (state) => state.randomRotateReducer.randomRotate,
   );
-
-  useEffect(() => {
-    FetchItems();
-    FetchItemImage();
-    SetHistory();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ApplyBlur = useCallback(
     (_guessCount: number) => {
@@ -81,15 +78,6 @@ export default function ItemGame() {
       ApplyBlur(guesses.length);
     }
   }, [spriteUrl, guesses, isMonochrome, ApplyBlur]);
-  const SetHistory = () => {
-    const history = getItemGuessHistory().reverse();
-
-    if (history.length > 0) {
-      setItems(history);
-      setGuesses(history.map((item) => item.name));
-    }
-  };
-
   const FetchItems = () => {
     axios
       .get<ItemsResponse>(Config.url + "/items")
@@ -133,6 +121,11 @@ export default function ItemGame() {
         console.log(error);
       });
   };
+
+  useEffect(() => {
+    FetchItems();
+    FetchItemImage();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const Guess = (e: FormEvent) => {
     e.preventDefault();

@@ -32,14 +32,17 @@ import {
 } from "./styles/selectStyles";
 
 export default function SplashArtGame() {
+  const [history] = useState(() => getSkinGuessHistory().reverse());
   const [validGuesses, setValidGuesses] = useState<ChampionOption[]>([]);
-  const [champions, setChampions] = useState<ChampionResult[]>([]);
-  const [guesses, setGuesses] = useState<string[]>([]);
+  const [champions, setChampions] = useState<ChampionResult[]>(history);
+  const [guesses, setGuesses] = useState<string[]>(() =>
+    history.map((item) => item.name),
+  );
   const [currentGuess, setGuess] = useState("");
   const [correctGuess, setCorrectGuess] = useState(false);
   const [sprite, setSprite] = useState("");
   const [title, setTitle] = useState("");
-  const [guessCount, setGuessCount] = useState(0);
+  const [guessCount, setGuessCount] = useState(history.length);
   const [clueBoxKey, setClueBoxKey] = useState(0);
 
   const isColorBlindMode = useAppSelector(
@@ -53,22 +56,6 @@ export default function SplashArtGame() {
   const randomRotate = useAppSelector(
     (state) => state.randomRotateReducer.randomRotate,
   );
-
-  useEffect(() => {
-    FetchChampions();
-    FetchSplashArt();
-    SetHistory();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const SetHistory = () => {
-    const history = getSkinGuessHistory().reverse();
-
-    if (history.length > 0) {
-      setChampions(history);
-      setGuesses(history.map((item) => item.name));
-      setGuessCount(history.length);
-    }
-  };
 
   const FetchChampions = () => {
     axios
@@ -104,6 +91,11 @@ export default function SplashArtGame() {
         console.log(error);
       });
   };
+
+  useEffect(() => {
+    FetchChampions();
+    FetchSplashArt();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const Guess = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

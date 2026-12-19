@@ -50,6 +50,82 @@ type OtherStats = {
   score_count_graph: Record<string, string | number>[];
 };
 
+const PlayerCountryTooltip = ({ active, payload }: TooltipProps) => {
+  if (active && payload && payload.length) {
+    const { Country, Players } = payload[0]?.payload ?? {};
+    return (
+      <div style={tooltipContainerStyle}>
+        <p style={tooltipTextStyle}>{getCountryName(String(Country))}</p>
+        <p style={tooltipTextStyle}>Players: {Players}</p>
+      </div>
+    );
+  }
+  return null;
+};
+
+const ScoreDistrTooltip = ({ active, payload }: TooltipProps) => {
+  if (active && payload && payload.length) {
+    const { score_range, Players } = payload[0]?.payload ?? {};
+    return (
+      <div style={tooltipContainerStyle}>
+        <p style={tooltipTextStyle}>Scores: {score_range}</p>
+        <p style={tooltipTextStyle}>Players: {Players}</p>
+      </div>
+    );
+  }
+  return null;
+};
+
+const PlayerTooltip = ({ active, payload }: TooltipProps) => {
+  if (active && payload && payload.length) {
+    const { nickname, score } = payload[0]?.payload ?? {};
+
+    return (
+      <div style={tooltipContainerStyle}>
+        <p style={tooltipTextStyle}>{nickname}</p>
+        <p style={tooltipTextStyle}>Score: {score}</p>
+      </div>
+    );
+  }
+  return null;
+};
+
+const DauTooltip = ({ active, payload, label }: TooltipProps) => {
+  if (active && payload && payload.length) {
+    const dauData = payload.find((entry) => entry.dataKey === "DAU");
+    const requestsData = payload.find((entry) => entry.dataKey === "Requests");
+
+    return (
+      <div style={tooltipContainerStyle}>
+        <p style={tooltipTextStyle}>Date: {label}</p>
+        {dauData && <p style={tooltipTextStyle}>DAU: {dauData.value}</p>}
+        {requestsData && (
+          <p style={tooltipTextStyle}>Requests: {requestsData.value}</p>
+        )}
+      </div>
+    );
+  }
+  return null;
+};
+
+const UsersTooltip = ({ active, payload, label }: TooltipProps) => {
+  if (active && payload && payload.length) {
+    const usersData = payload.find((entry) => entry.dataKey === "Users");
+    const playersData = payload.find((entry) => entry.dataKey === "Players");
+
+    return (
+      <div style={tooltipContainerStyle}>
+        <p style={tooltipTextStyle}>Date: {label}</p>
+        {usersData && <p style={tooltipTextStyle}>Users: {usersData.value}</p>}
+        {playersData && (
+          <p style={tooltipTextStyle}>Players: {playersData.value}</p>
+        )}
+      </div>
+    );
+  }
+  return null;
+};
+
 export default function StatsData() {
   const [otherStat, setOtherStat] = useState<OtherStats | null>(null);
   const [newPlayers, setNewPlayers] = useState<ChartRow[]>([]);
@@ -120,92 +196,8 @@ export default function StatsData() {
   }, []);
 
   if (msg.length > 0) {
-    return (
-      <>
-        <h3 className="text-center">{msg}</h3>
-      </>
-    );
+    return <h3 className="text-center">{msg}</h3>;
   }
-
-  const PlayerCountryTooltip = ({ active, payload }: TooltipProps) => {
-    if (active && payload && payload.length) {
-      const { Country, Players } = payload[0]?.payload ?? {};
-      return (
-        <div style={tooltipContainerStyle}>
-          <p style={tooltipTextStyle}>{getCountryName(String(Country))}</p>
-          <p style={tooltipTextStyle}>Players: {Players}</p>
-        </div>
-      );
-    }
-    return null;
-  };
-
-  const ScoreDistrTooltip = ({ active, payload }: TooltipProps) => {
-    if (active && payload && payload.length) {
-      const { score_range, Players } = payload[0]?.payload ?? {};
-      return (
-        <div style={tooltipContainerStyle}>
-          <p style={tooltipTextStyle}>Scores: {score_range}</p>
-          <p style={tooltipTextStyle}>Players: {Players}</p>
-        </div>
-      );
-    }
-    return null;
-  };
-
-  const PlayerTooltip = ({ active, payload }: TooltipProps) => {
-    if (active && payload && payload.length) {
-      const { nickname, score } = payload[0]?.payload ?? {};
-
-      return (
-        <div style={tooltipContainerStyle}>
-          <p style={tooltipTextStyle}>{nickname}</p>
-          <p style={tooltipTextStyle}>Score: {score}</p>
-        </div>
-      );
-    }
-    return null;
-  };
-
-  const DauTooltip = ({ active, payload, label }: TooltipProps) => {
-    if (active && payload && payload.length) {
-      const dauData = payload.find((entry) => entry.dataKey === "DAU");
-      const requestsData = payload.find(
-        (entry) => entry.dataKey === "Requests",
-      );
-
-      return (
-        <div style={tooltipContainerStyle}>
-          <p style={tooltipTextStyle}>Date: {label}</p>
-          {dauData && <p style={tooltipTextStyle}>DAU: {dauData.value}</p>}
-          {requestsData && (
-            <p style={tooltipTextStyle}>Requests: {requestsData.value}</p>
-          )}
-        </div>
-      );
-    }
-    return null;
-  };
-
-  const UsersTooltip = ({ active, payload, label }: TooltipProps) => {
-    if (active && payload && payload.length) {
-      const usersData = payload.find((entry) => entry.dataKey === "Users");
-      const playersData = payload.find((entry) => entry.dataKey === "Players");
-
-      return (
-        <div style={tooltipContainerStyle}>
-          <p style={tooltipTextStyle}>Date: {label}</p>
-          {usersData && (
-            <p style={tooltipTextStyle}>Users: {usersData.value}</p>
-          )}
-          {playersData && (
-            <p style={tooltipTextStyle}>Players: {playersData.value}</p>
-          )}
-        </div>
-      );
-    }
-    return null;
-  };
 
   if (!otherStat) {
     return null;

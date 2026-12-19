@@ -32,13 +32,17 @@ import {
 } from "./styles/selectStyles";
 
 export default function Game() {
+  const [history] = useState(() => getChampionGuessHistory().reverse());
   const [validGuesses, setValidGuesses] = useState<ChampionOption[]>([]);
-  const [champions, setChampions] = useState<ChampionComparisonResult[]>([]);
-  const [guesses, setGuesses] = useState<string[]>([]);
+  const [champions, setChampions] =
+    useState<ChampionComparisonResult[]>(history);
+  const [guesses, setGuesses] = useState<string[]>(() =>
+    history.map((champ) => champ[0].guessedChampion),
+  );
   const [currentGuess, setGuess] = useState<string>();
   const [correctGuess, setCorrectGuess] = useState(false);
   const [title, setTitle] = useState("");
-  const [guessCount, setGuessCount] = useState(0);
+  const [guessCount, setGuessCount] = useState(history.length);
   const [clueBoxKey, setClueBoxKey] = useState(0);
   const rerollRound = useRef(0);
 
@@ -50,18 +54,13 @@ export default function Game() {
     (state) => state.hideResourceReducer.hideResource,
   );
 
-  useEffect(() => {
-    FetchChampions();
-    setHistory();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
   const setHistory = () => {
-    const history = getChampionGuessHistory().reverse();
+    const saved = getChampionGuessHistory().reverse();
 
-    if (history.length > 0) {
-      setChampions(history);
-      setGuesses(history.map((champ) => champ[0].guessedChampion));
-      setGuessCount(history.length);
+    if (saved.length > 0) {
+      setChampions(saved);
+      setGuesses(saved.map((champ) => champ[0].guessedChampion));
+      setGuessCount(saved.length);
     }
   };
 
@@ -82,6 +81,10 @@ export default function Game() {
         console.log(error);
       });
   };
+
+  useEffect(() => {
+    FetchChampions();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const Guess = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -206,17 +209,17 @@ export default function Game() {
 
           <div className="d-flex justify-content-evenly">
             {correctGuess ? (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
-                  onClick={Restart}
-                >
-                  Next
-                </button>
-              </>
+              <button
+                key="next"
+                type="button"
+                className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
+                onClick={Restart}
+              >
+                Next
+              </button>
             ) : (
               <button
+                key="guess"
                 type="submit"
                 className="btn btn-dark mb-3 mt-1 min-vw-25"
               >

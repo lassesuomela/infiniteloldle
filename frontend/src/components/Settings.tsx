@@ -1,5 +1,5 @@
 import axios from "axios";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { CopyToClipboard } from "react-copy-to-clipboard";
 import { Tooltip } from "react-tooltip";
@@ -14,19 +14,16 @@ import {
   clearSkinHistory,
 } from "./history";
 export default function Settings() {
-  const [isShown, setIsShown] = useState(false);
+  const [isShown, setIsShown] = useState(
+    () =>
+      !!localStorage.getItem("userDeleted") && !localStorage.getItem("token"),
+  );
   const [exportMode, setExportMode] = useState(false);
   const [importMode, setImportMode] = useState(false);
   const [newNickname, setNewNickname] = useState("");
   const [newToken, setNewToken] = useState("");
   const [isCopied, setIsCopied] = useState(false);
   const [isValidToken, setIsValidToken] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    if (localStorage.getItem("userDeleted") && !localStorage.getItem("token")) {
-      setIsShown(true);
-    }
-  }, []);
 
   const ToggleState = () => {
     setIsCopied(false);
@@ -318,16 +315,12 @@ export default function Settings() {
                       )}
                     </div>
                   </>
-                ) : (
-                  <>
-                    {localStorage.getItem("userDeleted") ? (
-                      <p className="text-warning pb-2">
-                        Your account has been deleted. Create a new account to
-                        continue playing.
-                      </p>
-                    ) : null}
-                  </>
-                )}
+                ) : localStorage.getItem("userDeleted") ? (
+                  <p className="text-warning pb-2">
+                    Your account has been deleted. Create a new account to
+                    continue playing.
+                  </p>
+                ) : null}
 
                 {localStorage.getItem("token") ? (
                   <>

@@ -35,10 +35,6 @@ export default function ClueBox({
   const [clueData, setClueData] = useState<Record<string, ClueData>>({});
   const [activeClue, setActiveClue] = useState<string | null>(null);
 
-  useEffect(() => {
-    FetchClueConfig();
-  }, []);
-
   const FetchClueConfig = () => {
     axios
       .get(Config.url + "/config")
@@ -59,6 +55,10 @@ export default function ClueBox({
         setConfigLoaded(true);
       });
   };
+
+  useEffect(() => {
+    FetchClueConfig();
+  }, []);
 
   const FetchClue = (endpoint: string, clueType: string) => {
     if (clueData[clueType]) {
