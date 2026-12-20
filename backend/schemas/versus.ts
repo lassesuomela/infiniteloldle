@@ -24,9 +24,11 @@ export const settingsBody = z.object({
         .max(VERSUS_MODES.length)
         .refine((modes) => new Set(modes).size === modes.length, "Duplicate"),
       timeLimitSec: z.union([
+        z.literal(30),
         z.literal(60),
         z.literal(90),
         z.literal(120),
+        z.literal(180),
         z.null(),
       ]),
       scoring: z.enum(["first", "speed"]),

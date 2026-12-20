@@ -39,6 +39,12 @@ describe("versus payload schemas", () => {
     ).toBe(true);
   });
 
+  it.each([30, 60, 90, 120, 180])("accepts a %i s time limit", (seconds) => {
+    expect(ok(settingsBody)({ settings: { timeLimitSec: seconds } })).toBe(
+      true,
+    );
+  });
+
   it.each([
     { maxPlayers: 1 },
     { maxPlayers: 9 },

@@ -15,8 +15,8 @@ export const RULES = {
   maxRoomsPerIp: 4,
   minPlayers: 2,
   readyTimeoutMs: 3000,
-  countdownMs: 3000,
-  nextRoundMs: 5000,
+  countdownMs: 5000,
+  nextRoundMs: 15_000,
   // Ends a round when the time limit is off, so a room can't hang.
   noLimitMs: 600_000,
   holdMs: 30_000,

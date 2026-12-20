@@ -62,7 +62,7 @@ describe("preparing a round", () => {
     h.engine.roundReady(2, roundId);
     expect(h.view(1)).toMatchObject({
       phase: "in_round",
-      round: { startsAt: Date.now() + 3000, endsAt: Date.now() + 93_000 },
+      round: { startsAt: Date.now() + 5000, endsAt: Date.now() + 95_000 },
     });
   });
 
@@ -162,7 +162,7 @@ describe("first correct wins", () => {
     expect(h.view(3).players.map((p) => p.score)).toEqual([1, 0, 0]);
     expect(h.view(3).history).toHaveLength(1);
 
-    await advance(5000);
+    await advance(RULES.nextRoundMs);
     expect(h.view(3).round?.number).toBe(2);
     expect(content).toHaveBeenCalledTimes(2);
   });
@@ -175,7 +175,7 @@ describe("first correct wins", () => {
 
     expect(h.view(1)).toMatchObject({
       phase: "round_end",
-      nextRoundAt: Date.now() + 5000,
+      nextRoundAt: Date.now() + 15_000,
       history: [
         {
           number: 1,
@@ -271,7 +271,7 @@ describe("time limit", () => {
   it("does not skip a round when an earlier limit passes", async () => {
     await playing(h, 2, { timeLimitSec: 60 });
     await h.engine.guess(1, answerName(1));
-    await advance(5000);
+    await advance(RULES.nextRoundMs);
     await openRound(h, 2);
 
     await advance(55_000);
@@ -288,7 +288,7 @@ describe("end of the game", () => {
     await playing(h, 2, { rounds: 1 });
     await h.engine.guess(2, answerName(1));
 
-    await advance(5000);
+    await advance(RULES.nextRoundMs);
 
     expect(h.view(1)).toMatchObject({
       phase: "game_end",

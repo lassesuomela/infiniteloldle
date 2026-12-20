@@ -1,3 +1,4 @@
+import { RULES } from "../../../services/versus/room";
 import { loadContent, loadTarget } from "../../../services/versus/content";
 import {
   advance,
@@ -201,7 +202,7 @@ describe("rejoining between rounds and after the game", () => {
   it("returns the final standings", async () => {
     const code = await playing(h, 2, { rounds: 1 });
     await h.engine.guess(1, answerName(1));
-    await advance(5000);
+    await advance(RULES.nextRoundMs);
     h.engine.disconnect(2);
 
     h.engine.join(user(2), code);
@@ -242,7 +243,7 @@ describe("disconnecting outside a game", () => {
   it("keeps a player in the final standings", async () => {
     await playing(h, 2, { rounds: 1 });
     await h.engine.guess(1, answerName(1));
-    await advance(5000);
+    await advance(RULES.nextRoundMs);
     h.engine.disconnect(1);
 
     await advance(30_000);

@@ -1,6 +1,6 @@
-import type { VersusSettings } from "../../types/versus";
+import type { VersusSettings, VersusSettingChange } from "../../types/versus";
 import { VersusError } from "../errors";
-import { announce } from "./chat";
+import { announce, announceSetting } from "./chat";
 import { moveTo } from "./machine";
 import { removePlayer } from "./presence";
 import {
@@ -58,9 +58,15 @@ export function updateSettings(
   if (settings.scoring === "speed" && settings.timeLimitSec === null) {
     throw new VersusError("SPEED_NEEDS_TIME_LIMIT");
   }
-  const changed = JSON.stringify(settings) !== JSON.stringify(room.settings);
+  const previous = room.settings;
   room.settings = settings;
-  if (changed) announce(room, now, "settings_changed");
+  for (const setting of Object.keys(settings) as (keyof VersusSettings)[]) {
+    announceSetting(room, now, {
+      setting,
+      before: previous[setting],
+      after: settings[setting],
+    } as VersusSettingChange);
+  }
 }
 
 export function setReady(room: Room, userId: number, ready: boolean): void {

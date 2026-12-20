@@ -29,7 +29,7 @@ export type VersusSettings = {
   rounds: number;
   modes: VersusMode[];
   // null turns the limit off.
-  timeLimitSec: 60 | 90 | 120 | null;
+  timeLimitSec: 30 | 60 | 90 | 120 | 180 | null;
   scoring: VersusScoring;
 };
 
@@ -75,6 +75,14 @@ export type VersusSystemEvent =
   | "disconnected"
   | "reconnected";
 
+export type VersusSettingChange = {
+  [Setting in keyof VersusSettings]: {
+    setting: Setting;
+    before: VersusSettings[Setting];
+    after: VersusSettings[Setting];
+  };
+}[keyof VersusSettings];
+
 export type VersusChatEntry = { id: number; at: number } & (
   | { kind: "message"; playerId: number; nickname: string; text: string }
   | {
@@ -82,6 +90,8 @@ export type VersusChatEntry = { id: number; at: number } & (
       event: VersusSystemEvent;
       nickname: string | null;
       round: number | null;
+      // Only on settings_changed.
+      change?: VersusSettingChange;
     }
 );
 

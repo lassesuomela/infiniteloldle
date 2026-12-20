@@ -119,6 +119,62 @@ describe("creating and joining", () => {
   });
 });
 
+describe("settings messages", () => {
+  const changes = () =>
+    h
+      .view(1)
+      .chat.flatMap((entry) =>
+        entry.kind === "system" && entry.event === "settings_changed"
+          ? [entry.change]
+          : [],
+      );
+
+  it("say what changed, from what to what", () => {
+    lobby(h, 2);
+    h.engine.updateSettings(1, { rounds: 9 });
+    h.engine.updateSettings(1, { scoring: "speed", timeLimitSec: 30 });
+
+    expect(changes()).toStrictEqual([
+      { setting: "rounds", before: 10, after: 9 },
+      { setting: "timeLimitSec", before: 90, after: 30 },
+      { setting: "scoring", before: "first", after: "speed" },
+    ]);
+  });
+
+  it("merge steps of one setting, and vanish when it is put back", () => {
+    lobby(h, 2);
+    h.engine.updateSettings(1, { rounds: 9 });
+    h.engine.updateSettings(1, { rounds: 8 });
+    expect(changes()).toStrictEqual([
+      { setting: "rounds", before: 10, after: 8 },
+    ]);
+
+    h.engine.updateSettings(1, { rounds: 10 });
+    expect(changes()).toStrictEqual([]);
+  });
+
+  it("start a new line once someone has said something", () => {
+    lobby(h, 2);
+    h.engine.updateSettings(1, { rounds: 9 });
+    h.engine.chat(2, "more please");
+    h.engine.updateSettings(1, { rounds: 10 });
+
+    expect(changes()).toStrictEqual([
+      { setting: "rounds", before: 10, after: 9 },
+      { setting: "rounds", before: 9, after: 10 },
+    ]);
+  });
+
+  it("ignore an update that changes nothing", () => {
+    lobby(h, 2);
+    h.engine.updateSettings(1, {
+      rounds: 10,
+      modes: ["splash", "champion", "ability", "item", "oldItem"],
+    });
+    expect(changes()).toStrictEqual([]);
+  });
+});
+
 describe("lobby actions", () => {
   it("needs a room", () => {
     expect(errorCode(() => h.engine.setReady(9, true))).toBe("NOT_IN_ROOM");

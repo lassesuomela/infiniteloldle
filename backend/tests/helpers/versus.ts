@@ -4,6 +4,7 @@ import {
   createVersusEngine,
   type VersusEngine,
 } from "../../services/versus/engine";
+import { RULES } from "../../services/versus/room";
 import type {
   VersusErrorCode,
   VersusRoomView,
@@ -94,7 +95,7 @@ export async function openRound(h: Harness, players: number): Promise<void> {
   for (let player = 1; player <= players; player++) {
     h.engine.roundReady(player, id);
   }
-  await advance(3000);
+  await advance(RULES.countdownMs);
 }
 
 export function errorCode(action: () => unknown): VersusErrorCode | null {
