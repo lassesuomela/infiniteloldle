@@ -14,7 +14,14 @@ import {
   tries,
 } from "./messages";
 import { answerImage, ModeGuesses, ModePicker, presentations } from "./modes";
-import { formatClock, remainingMs, roundNow, secondsUntil } from "./roundClock";
+import {
+  extraBlur,
+  formatClock,
+  remainingMs,
+  roundNow,
+  secondsUntil,
+  sharpness,
+} from "./roundClock";
 import { ordinal } from "./standings";
 import { Icon, ModeChip, Progress, TopBar } from "./ui";
 import type { VersusPicture } from "./versusReducer";
@@ -145,19 +152,28 @@ function Guessing({
   picture,
   isHidden,
   send,
+  now,
 }: {
   view: VersusRoomView;
   round: VersusRound;
   send: VersusSend;
+  now: number;
 } & PictureProps) {
   const [error, setError] = useState("");
   const presentation = presentations[round.mode];
   const shown = picture?.roundId === round.id ? picture : null;
-  const stages =
+  const maxBlur =
     asset?.roundId === round.id && asset.asset.kind === "sealed"
-      ? asset.asset.stages
+      ? asset.asset.maxBlur
       : 0;
-  const sharp = shown && stages > 1 ? shown.stage / (stages - 1) : 0;
+  const sharp = sharpness(
+    round.startsAt,
+    view.settings.timeLimitSec,
+    roundNow(view.pause, now),
+  );
+  // The server holds back sharper stages; this only smooths the steps between
+  // them, as a share of the picture's width (its container).
+  const blur = shown ? extraBlur(maxBlur * (1 - sharp), shown.blur) : 0;
 
   const guess = (name: string) => {
     void send("guess:submit", { guess: name }).then((reply) => {
@@ -180,15 +196,16 @@ function Guessing({
               </div>
             ) : (
               shown && (
-                // The server blurs each stage; no blur is added here.
-                <GuessImage
-                  id={presentation.image.id}
-                  alt={presentation.image.alt}
-                  src={shown.src}
-                  guessCount={0}
-                  blurEm={0}
-                  isSolved={false}
-                />
+                <div className="vs-image__frame">
+                  <GuessImage
+                    id={presentation.image.id}
+                    alt={presentation.image.alt}
+                    src={shown.src}
+                    guessCount={0}
+                    blurLength={`${(blur * 100).toFixed(3)}cqw`}
+                    isSolved={false}
+                  />
+                </div>
               )
             )}
           </div>
@@ -268,6 +285,7 @@ export default function Round({
       picture={picture}
       isHidden={isHidden}
       send={send}
+      now={now}
     />
   );
 }

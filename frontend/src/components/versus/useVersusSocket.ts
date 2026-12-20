@@ -210,13 +210,14 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     socket.on("round:asset", (payload) => {
       dispatch({ type: "asset", payload });
     });
-    socket.on("round:stage", ({ roundId, assetId, stage, image }) => {
+    socket.on("round:stage", ({ roundId, assetId, stage, blur, image }) => {
       dispatch({
         type: "picture",
         picture: {
           roundId,
           assetId,
           stage,
+          blur,
           src: `data:image/webp;base64,${image}`,
         },
       });
@@ -286,7 +287,13 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
       if (!isCurrent || src === null) return;
       dispatch({
         type: "picture",
-        picture: { roundId: sealedRound, assetId: picture.id, stage: 0, src },
+        picture: {
+          roundId: sealedRound,
+          assetId: picture.id,
+          stage: 0,
+          blur: picture.maxBlur,
+          src,
+        },
       });
     });
     return () => {

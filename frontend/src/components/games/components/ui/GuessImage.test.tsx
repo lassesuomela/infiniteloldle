@@ -63,10 +63,10 @@ describe("GuessImage", () => {
     expect(image().style.filter).toBe("blur(1.000em) grayscale(1)");
     expect(image().style.transform).toBe("rotate(180deg)");
   });
-  it("takes its blur from blurEm when given, keeping the settings", () => {
+  it("takes its blur length when given, keeping the settings", () => {
     const store = createTestStore();
     store.dispatch(toggleMonochrome());
-    renderWithStore(<GuessImage {...props} blurEm={0.25} />, store);
-    expect(image().style.filter).toBe("blur(0.250em) grayscale(1)");
+    renderWithStore(<GuessImage {...props} blurLength="1.250cqw" />, store);
+    expect(image().style.filter).toBe("blur(1.250cqw) grayscale(1)");
   });
 });

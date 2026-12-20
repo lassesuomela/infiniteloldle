@@ -196,6 +196,8 @@ export const versusRoundAsset = z.object({
       kind: z.literal("sealed"),
       id: z.string(),
       stages: z.number(),
+      // Blur of the sealed stage, as a share of the picture's width.
+      maxBlur: z.number(),
       // AES-256-GCM; `data` is the ciphertext followed by the tag, base64.
       iv: z.string(),
       data: z.string(),
@@ -208,6 +210,8 @@ export const versusRoundStage = z.object({
   roundId: z.string(),
   assetId: z.string(),
   stage: z.number(),
+  // Gaussian sigma already in the picture, as a share of its width.
+  blur: z.number(),
   // WebP, base64.
   image: z.string(),
 });

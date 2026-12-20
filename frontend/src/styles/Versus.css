@@ -937,6 +937,19 @@
   max-width: 17em;
 }
 
+/* The picture's own width, so a blur in cqw scales with it. */
+.versus .vs-image__frame {
+  container-type: inline-size;
+  width: 100%;
+}
+
+.versus .vs-image--ability .vs-image__frame,
+.versus .vs-image--item .vs-image__frame,
+.versus .vs-image--oldItem .vs-image__frame {
+  max-width: 17em;
+  margin: 0 auto;
+}
+
 .versus .vs-image__hidden {
   display: flex;
   flex-direction: column;

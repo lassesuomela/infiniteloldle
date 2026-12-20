@@ -76,13 +76,21 @@ const guess = (
 const image = (mode: VersusMode): VersusRoundAsset => ({
   roundId: "round-1",
   mode,
-  asset: { kind: "sealed", id: "asset-1", stages: 8, iv: "iv", data: "data" },
+  asset: {
+    kind: "sealed",
+    id: "asset-1",
+    stages: 24,
+    maxBlur: 0.026,
+    iv: "iv",
+    data: "data",
+  },
 });
 
-const stage = (number: number): VersusPicture => ({
+const stage = (number: number, blur = 0.01): VersusPicture => ({
   roundId: "round-1",
   assetId: "asset-1",
   stage: number,
+  blur,
   src: `data:image/webp;base64,STAGE${number}`,
 });
 
@@ -219,15 +227,28 @@ describe("a round in progress", () => {
     expect(screen.queryByRole("timer")).toBeNull();
   });
 
-  it("shows the sharpest stage the server has sent, unblurred", async () => {
+  it("blurs the sharpest stage it has down smoothly, by the clock", async () => {
+    // 22.5 s is a third of the 67.5 s it takes to sharpen: the picture should
+    // look blurred by 2/3 of 0.026 of its width, and stage 2 has 0.01.
     await setup(playing(), 22_500);
     const splash = screen.getByAltText("Champion splash art.");
     expect(splash).toHaveAttribute("src", "data:image/webp;base64,STAGE2");
-    expect(splash.style.filter).toBe("blur(0.000em)");
+    const target = (0.026 * 2) / 3;
+    const extra = Math.sqrt(target ** 2 - 0.01 ** 2) * 100;
+    expect(splash.style.filter).toBe(`blur(${extra.toFixed(3)}cqw)`);
     const bar = document.querySelector<HTMLElement>(
       ".vs-sharpening .vs-progress > div",
     );
-    expect(parseFloat(bar?.style.width ?? "")).toBeCloseTo((2 / 7) * 100);
+    expect(parseFloat(bar?.style.width ?? "")).toBeCloseTo(100 / 3);
+  });
+
+  it("adds no blur once the stage is as sharp as the clock", async () => {
+    await setup(playing(), 60_000, image("splash"), undefined, {
+      picture: stage(20, 0.01),
+    });
+    expect(screen.getByAltText("Champion splash art.").style.filter).toBe(
+      "blur(0.000cqw)",
+    );
   });
 
   it("shows no picture before the first stage opens", async () => {

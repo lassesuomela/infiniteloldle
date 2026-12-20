@@ -22,7 +22,14 @@ const receive = (
 const sealed = (id: string, roundId = "round-1"): VersusRoundAsset => ({
   roundId,
   mode: "splash",
-  asset: { kind: "sealed", id, stages: 8, iv: "iv", data: "data" },
+  asset: {
+    kind: "sealed",
+    id,
+    stages: 24,
+    maxBlur: 0.026,
+    iv: "iv",
+    data: "data",
+  },
 });
 
 const asset = sealed("asset-1");
@@ -33,7 +40,7 @@ const picture = (
   roundId = "round-1",
 ): VersusAction => ({
   type: "picture",
-  picture: { roundId, assetId, stage, src: `stage${stage}` },
+  picture: { roundId, assetId, stage, blur: 0.01, src: `stage${stage}` },
 });
 
 describe("versusReducer", () => {

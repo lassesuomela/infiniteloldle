@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatClock, remainingMs, roundNow, secondsUntil } from "./roundClock";
+import {
+  extraBlur,
+  formatClock,
+  remainingMs,
+  roundNow,
+  secondsUntil,
+  sharpness,
+} from "./roundClock";
 
 describe("round clock", () => {
   it("freezes at the moment of a pause", () => {
@@ -32,5 +39,35 @@ describe("round clock", () => {
     [600_000, "10:00"],
   ])("formats %i ms as %s", (ms, text) => {
     expect(formatClock(ms)).toBe(text);
+  });
+});
+
+describe("sharpness", () => {
+  it("is full after three quarters of the time limit", () => {
+    expect(sharpness(1000, 60, 1000)).toBe(0);
+    expect(sharpness(1000, 60, 23_500)).toBeCloseTo(0.5);
+    expect(sharpness(1000, 60, 46_000)).toBe(1);
+  });
+
+  it("uses 90 seconds when the limit is off", () => {
+    expect(sharpness(0, null, 33_750)).toBeCloseTo(0.5);
+  });
+
+  it("stays within bounds before the start and long after", () => {
+    expect(sharpness(5000, 60, 0)).toBe(0);
+    expect(sharpness(null, 60, 10_000)).toBe(0);
+    expect(sharpness(0, 60, 1_000_000)).toBe(1);
+  });
+});
+
+describe("extraBlur", () => {
+  it("adds what the picture lacks, as Gaussian blurs add up", () => {
+    expect(extraBlur(0.05, 0.03)).toBeCloseTo(0.04);
+    expect(extraBlur(0.02, 0)).toBeCloseTo(0.02);
+  });
+
+  it("adds nothing to a picture already blurred enough", () => {
+    expect(extraBlur(0.01, 0.02)).toBe(0);
+    expect(extraBlur(0, 0)).toBe(0);
   });
 });

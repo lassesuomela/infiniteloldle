@@ -87,7 +87,8 @@ function sealedAsset(id = "asset-1"): VersusRoundAsset {
     asset: {
       kind: "sealed",
       id,
-      stages: 8,
+      stages: 24,
+      maxBlur: 0.026,
       iv: iv.toString("base64"),
       data: data.toString("base64"),
     },
@@ -532,6 +533,7 @@ describe("the round's picture", () => {
         roundId: "round-1",
         assetId: "asset-1",
         stage: 0,
+        blur: 0.026,
         src: `data:image/webp;base64,${FIRST_STAGE.toString("base64")}`,
       }),
     );
@@ -545,11 +547,13 @@ describe("the round's picture", () => {
       roundId: "round-1",
       assetId: "asset-1",
       stage: 3,
+      blur: 0.02,
       image: "AAAA",
     });
 
     expect(result.current.state.picture).toMatchObject({
       stage: 3,
+      blur: 0.02,
       src: "data:image/webp;base64,AAAA",
     });
   });
@@ -561,6 +565,7 @@ describe("the round's picture", () => {
       roundId: "round-1",
       assetId: "asset-1",
       stage: 7,
+      blur: 0.01,
       image: "AAAA",
     });
 

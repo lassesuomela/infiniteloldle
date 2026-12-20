@@ -70,7 +70,8 @@ describe("round result with speed scoring", () => {
       {
         roundId: "round-1",
         assetId: "asset-1",
-        stage: 7,
+        stage: 23,
+        blur: 0,
         src: "data:image/webp;base64,SHARP",
       },
     );

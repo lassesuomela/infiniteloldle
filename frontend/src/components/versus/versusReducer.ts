@@ -6,6 +6,8 @@ export type VersusPicture = {
   roundId: string;
   assetId: string;
   stage: number;
+  // Gaussian sigma already in the picture, as a share of its width.
+  blur: number;
   src: string;
 };
 
