@@ -46,8 +46,10 @@ Real-time rooms served on `/socket.io` by `sockets/versus.ts`, attached in `serv
 - `sockets/` plays the controller's part: authenticate in `io.use`, rate limit, validate with `schemas/versus.ts`, call the engine, ack `{ ok: true, ... }` or `{ ok: false, error: <code> }`. The event and payload types are in `types/versus.ts`.
 - `services/versus/`: `engine.ts` owns the rooms, timers and publishing. The rules (`lobby`, `game`, `presence`, `chat`, `machine`) are synchronous functions over a plain `Room`. Don't `await` between reading and writing a room.
 - Rooms live in memory, so only one API instance can run. Redis (`VersusKeys`) holds a snapshot for restarts, rewritten on state changes but not on wrong guesses. Bump `FORMAT` in `snapshot.ts` when `Room` changes shape.
-- One address (`x-real-ip`) may have 4 live rooms (`RULES.maxRoomsPerIp`), because connected lobbies never expire. The count is in memory, so rooms restored after a restart don't count.
-- Clients render from `room:state`, built per player by `view.ts`. Anything that can reveal the answer has to be filtered there; `round:asset` carries the round's image.
+- Addresses come from `x-real-ip` and are grouped by `sockets/address.ts` (IPv6 by /56, as the REST limiter does). One address may have 16 connections and 4 live rooms (`RULES.maxRoomsPerIp`); the room count is in memory, so rooms restored after a restart don't count. A room in `lobby` or `game_end` with no player action for 10 min (`RULES.idleMs`) is closed with `room:removed { reason: "closed" }`.
+- The handshake refuses a token that isn't `randomBytes(46)` in base64 before it queries, and every incoming packet goes through a per-user limiter. Only the websocket transport is accepted, and `SOCKET_LIMITS.maxConnections` caps the server. `sockets/rateLimit.ts` keeps at most 10 000 keys, evicting the least recently used.
+- Clients render from `room:state`, built per player by `view.ts`. Anything that can reveal the answer has to be filtered there.
+- Round pictures (`services/versus/assets.ts`, `reveal.ts`): each round re-crops and re-encodes the source, so no two rounds send the same bytes, and makes 8 stages from blurred to sharp. `round:asset` carries only stage 0, AES-GCM sealed; its key is in `room:state` (`round.asset`) from `startsAt`. Later stages go out as `round:stage` when due (75 % of the limit, pauses excluded); a solver, and everyone at `round_end`, gets the sharp one. Never send a stage, key or id before it is due.
 - Versus guesses are not recorded with `gameTracking`: a solo `GameTypes` value would mark the player's solo round as solved.
 
 ## Validation
@@ -77,7 +79,7 @@ Record every guess with `models/v2/gameTracking.recordGuess(...)` using `gameTra
 
 ## Images
 
-Sprites are read from disk and returned as base64 (cropped/processed with `sharp`) from `images/champions/{splash,abilities}` and `old_items/`. `npm run build` copies them into `dist/`. They're not in git; see [../docs/agents/database.md](../docs/agents/database.md#data-population) for how to populate them.
+Sprites are read from disk and returned as base64 (cropped/processed with `sharp`) from `images/champions/{splash,abilities}` and `old_items/`. Versus also reads `items/` (copies of `frontend/public/items/`). `npm run build` copies them into `dist/`. They're not in git; see [../docs/agents/database.md](../docs/agents/database.md#data-population) for how to populate them.
 
 ## Environment
 

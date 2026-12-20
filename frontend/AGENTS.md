@@ -32,6 +32,7 @@ Define a game's config at module level: the hooks refetch when its functions cha
 
 - Only `components/versus/useVersusSocket.ts` opens the socket (websocket transport, at the origin of `Config.url`), and only for a room, a create or a join, so idle visitors hold no connection. Screens get a `send` function, and tests use `fakeSocket.ts` and `testSend.ts`.
 - `versusReducer.ts` ignores a snapshot with a stale version. Don't keep a second copy of room state in a component.
+- The round picture is blurred on the server. The hook opens the sealed first stage (`assetCrypto.ts`, WebCrypto) once `round.asset` holds its key, and `round:stage` replaces it with sharper ones; `state.picture` is the sharpest. Don't blur it again in CSS, and don't render it while the game is paused or the connection is lost.
 - How a mode looks comes from `components/games/modes.tsx`, so a solo and a versus round stay alike.
 - `styles/Versus.css` is scoped under `.versus` and first undoes the global element rules of `Game.css` and `Main.css`. Bootstrap's `.row` margins need resetting where a shared component brings them.
 

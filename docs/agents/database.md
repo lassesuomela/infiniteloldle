@@ -20,3 +20,4 @@ MySQL, with `backend/prisma/schema.prisma` as the source of truth. The Prisma cl
 ## Data population
 
 - `backend/cron/scripts/` is **the** way to import data. `saveNewChampions` / `saveNewSkins` / `saveNewAbilities` fetch from DDragon, write to the DB through Prisma, and download and convert images to webp under `backend/images/`. All the logic is in `cron/scripts/utils/ddragon.js`. Run them from `backend/`, because the image paths are relative. On the server, `cron.sh` runs them with `DATABASE_URL_CRON`. They don't handle items or old items. Put any new import or scraping logic here.
+- Versus item rounds read item sprites on the server from `backend/items/<itemId>.webp`, a copy of `frontend/public/items/`. Copy the folder there whenever items are updated, before the backend image is built; `npm run build` copies it into `dist/`.
