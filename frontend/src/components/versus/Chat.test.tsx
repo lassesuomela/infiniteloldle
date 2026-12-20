@@ -1,7 +1,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Provider } from "react-redux";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { VersusChatEntry, VersusRoomView } from "../../types/versus";
+import type {
+  VersusChatEntry,
+  VersusRoomView,
+  VersusSettingChange,
+} from "../../types/versus";
+import { createTestStore } from "../games/testStore";
 import Chat from "./Chat";
 import { roomView, round } from "./testData";
 import { fakeSend, stubMobile } from "./testSend";
@@ -9,6 +15,7 @@ import { fakeSend, stubMobile } from "./testSend";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 const system = (
@@ -16,13 +23,21 @@ const system = (
   event: Extract<VersusChatEntry, { kind: "system" }>["event"],
   nickname: string | null = null,
   roundNumber: number | null = null,
-): VersusChatEntry => ({
+): Extract<VersusChatEntry, { kind: "system" }> => ({
   id,
   at: 0,
   kind: "system",
   event,
   nickname,
   round: roundNumber,
+});
+
+const settingChange = (
+  id: number,
+  change: VersusSettingChange,
+): VersusChatEntry => ({
+  ...system(id, "settings_changed"),
+  change,
 });
 
 const message = (id: number, text: string): VersusChatEntry => ({
@@ -47,12 +62,21 @@ function setup(
 ) {
   const { send, calls } = fakeSend(reply);
   const view = roomView(overrides);
-  const rendered = render(<Chat view={view} send={send} variant={variant} />);
+  const store = createTestStore();
+  const chat = (change: Partial<VersusRoomView> = {}) => (
+    <Provider store={store}>
+      <Chat view={{ ...view, ...change }} send={send} variant={variant} />
+    </Provider>
+  );
+  let rendered = render(chat());
   const update = (change: Partial<VersusRoomView>) =>
-    rendered.rerender(
-      <Chat view={{ ...view, ...change }} send={send} variant={variant} />,
-    );
-  return { user: userEvent.setup(), calls, update };
+    rendered.rerender(chat(change));
+  // What leaving the lobby for a game and coming back does.
+  const rebuild = () => {
+    rendered.unmount();
+    rendered = render(chat());
+  };
+  return { user: userEvent.setup(), calls, update, rebuild };
 }
 
 const toggle = () => screen.getByRole("button", { name: /^Chat/ });
@@ -81,21 +105,46 @@ describe("Chat", () => {
     }
   });
 
-  it("is folded during a round, counting what was missed", async () => {
-    const { user, update } = setup(inRound, "game");
-    expect(screen.queryByText("so blurry")).not.toBeInTheDocument();
-    expect(toggle()).toHaveTextContent("2");
-
-    await user.click(toggle());
-    expect(screen.getByText("so blurry")).toBeInTheDocument();
-    await user.click(toggle());
-    expect(toggle()).not.toHaveTextContent(/\d/);
-
-    update({ chat: [...(inRound.chat ?? []), message(3, "help")] });
-    expect(toggle()).toHaveTextContent("1");
+  it.each<[VersusSettingChange, string]>([
+    [
+      { setting: "rounds", before: 10, after: 3 },
+      "Host changed rounds from 10 to 3",
+    ],
+    [
+      { setting: "maxPlayers", before: 8, after: 6 },
+      "Host changed max players from 8 to 6",
+    ],
+    [
+      { setting: "timeLimitSec", before: 90, after: null },
+      "Host changed the time limit from 90 s to Off",
+    ],
+    [
+      { setting: "scoring", before: "speed", after: "first" },
+      "Host changed scoring from Speed scoring to First correct wins",
+    ],
+    [
+      { setting: "modes", before: ["splash"], after: ["splash", "oldItem"] },
+      "Host added Legacy item",
+    ],
+    [
+      { setting: "modes", before: ["champion", "splash"], after: ["item"] },
+      "Host added Item and removed Champion and Splash",
+    ],
+  ])("says what a settings change did: %j", (change, line) => {
+    setup({ chat: [settingChange(1, change)] });
+    expect(screen.getByText(line)).toBeInTheDocument();
   });
 
-  it("opens once the round is solved", () => {
+  it.each(["preparing_round", "in_round"] as const)(
+    "is not shown while the phase is %s",
+    (phase) => {
+      setup({ ...inRound, phase }, "game");
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      expect(screen.queryByText("so blurry")).not.toBeInTheDocument();
+    },
+  );
+
+  it("stays hidden for a player who has solved the round", () => {
     setup(
       {
         ...inRound,
@@ -108,26 +157,85 @@ describe("Chat", () => {
       },
       "game",
     );
-    expect(screen.getByText("so blurry")).toBeInTheDocument();
-    expect(screen.getByText("You see all messages")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("is a closed sheet between rounds on a small screen", () => {
+  it("opens beside the result on a wide screen, keeping the draft", async () => {
+    const { user, update } = setup({ ...inRound, phase: "round_end" }, "game");
+    expect(screen.getByText("so blurry")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Message"), "gg");
+
+    update({ phase: "in_round" });
+    update({ phase: "round_end" });
+
+    expect(screen.getByLabelText("Message")).toHaveValue("gg");
+  });
+
+  it("is a closed sheet between rounds on a small screen", async () => {
     stubMobile(true);
-    setup({ ...inRound, phase: "round_end" }, "game");
+    const { user, update } = setup({ ...inRound, phase: "round_end" }, "game");
+    expect(screen.queryByText("so blurry")).not.toBeInTheDocument();
+    expect(toggle()).toHaveTextContent("2");
+
+    await user.click(toggle());
+    expect(screen.getByText("so blurry")).toBeInTheDocument();
+
+    update({ phase: "in_round" });
+    update({ phase: "round_end" });
+
+    expect(screen.queryByText("so blurry")).not.toBeInTheDocument();
+    expect(toggle()).not.toHaveTextContent(/\d/);
+  });
+
+  it("can be hidden in the lobby, counting what arrives meanwhile", async () => {
+    const chat = [message(1, "hi all")];
+    const { user, update } = setup({ chat });
+    expect(screen.getByText("hi all")).toBeInTheDocument();
+
+    await user.click(toggle());
+    expect(screen.queryByText("hi all")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Message")).not.toBeInTheDocument();
+    expect(toggle()).toHaveTextContent("Show");
+
+    update({ chat: [...chat, message(2, "ready?")] });
+    expect(toggle()).toHaveTextContent("1");
+
+    await user.click(toggle());
+    expect(screen.getByText("ready?")).toBeInTheDocument();
+    expect(toggle()).toHaveTextContent("Hide");
+  });
+
+  it("stays hidden when the lobby is shown again", async () => {
+    const { user, rebuild } = setup({ chat: [message(1, "hi all")] });
+    await user.click(toggle());
+
+    rebuild();
+
+    expect(screen.queryByText("hi all")).not.toBeInTheDocument();
+    expect(toggle()).toHaveTextContent("Show");
+    expect(toggle()).not.toHaveTextContent(/\d/);
+    expect(localStorage.getItem("isChatHidden")).toBe("true");
+  });
+
+  it("stays hidden at the end of the next round", async () => {
+    const { user, update } = setup({ ...inRound, phase: "round_end" }, "game");
+    await user.click(toggle());
+
+    update({ phase: "in_round" });
+    update({ phase: "round_end" });
+
     expect(screen.queryByText("so blurry")).not.toBeInTheDocument();
   });
 
-  it.each([
-    [["Mikko"], "Mikko is chatting. Solve to read along."],
-    [["Mikko", "Ville"], "Mikko and Ville are chatting. Solve to read along."],
-    [
-      ["Mikko", "Ville", "Aino"],
-      "Mikko, Ville and Aino are chatting. Solve to read along.",
-    ],
-  ])("notes hidden messages from %j", (hiddenChatters, notice) => {
-    setup({ hiddenChatters });
-    expect(screen.getByText(notice)).toBeInTheDocument();
+  it("stays open again once it has been shown", async () => {
+    const { user, rebuild } = setup({ chat: [message(1, "hi all")] });
+    await user.click(toggle());
+    await user.click(toggle());
+
+    rebuild();
+
+    expect(screen.getByText("hi all")).toBeInTheDocument();
+    expect(localStorage.getItem("isChatHidden")).toBe("false");
   });
 
   it("sends a message and clears the field", async () => {

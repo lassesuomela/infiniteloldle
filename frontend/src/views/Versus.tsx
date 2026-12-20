@@ -50,7 +50,7 @@ export default function Versus({
   const versus = useVersusSocket({ inviteCode: code, enabled: hasProfile });
   const { state, joining, joinError, send } = versus;
   const { room, exit, connection } = state;
-  const now = useServerNow(state.clockOffset);
+  const now = useServerNow(state.clockOffset, state.receivedAt);
   const ownNow = now - state.clockOffset;
   const isInRoom = room !== null;
 
@@ -129,7 +129,7 @@ export default function Versus({
         <Notice title="Joining the room…" text="One moment." />
       ) : (
         <Hub
-          isConnected={connection === "connected"}
+          isBusy={versus.isBusy}
           error={joinError}
           onCreate={versus.create}
           onJoin={versus.join}

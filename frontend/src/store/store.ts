@@ -1,5 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import blurModeReducer from "./blurModeSlice";
+import chatReducer from "./chatSlice";
 import colorBlindReducer from "./colorBlindSlice";
 import hideResourceReducer from "./hideResourceSlice";
 import monochromeReducer from "./monochromeSlice";
@@ -9,6 +10,7 @@ const store = configureStore({
   reducer: {
     colorBlindReducer,
     blurModeReducer,
+    chatReducer,
     hideResourceReducer,
     monochromeReducer,
     randomRotateReducer,

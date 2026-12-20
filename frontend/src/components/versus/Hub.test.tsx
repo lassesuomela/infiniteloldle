@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VersusFailure } from "../../types/versus";
@@ -6,19 +6,21 @@ import Hub from "./Hub";
 
 afterEach(cleanup);
 
-function setup(props: { error?: VersusFailure; isConnected?: boolean } = {}) {
+function setup(props: { error?: VersusFailure; isBusy?: boolean } = {}) {
   const onCreate = vi.fn();
   const onJoin = vi.fn();
-  render(
+  const hub = (isBusy: boolean) => (
     <Hub
-      isConnected={props.isConnected ?? true}
+      isBusy={isBusy}
       error={props.error ?? null}
       onCreate={onCreate}
       onJoin={onJoin}
-    />,
+    />
   );
+  const { rerender } = render(hub(props.isBusy ?? false));
+  const connect = () => rerender(hub(true));
   const input = () => screen.getByLabelText("Room code or invite link");
-  return { user: userEvent.setup(), onCreate, onJoin, input };
+  return { user: userEvent.setup(), onCreate, onJoin, input, connect };
 }
 
 describe("Hub", () => {
@@ -65,9 +67,52 @@ describe("Hub", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(message);
   });
 
-  it("can't create or join before it is connected", () => {
-    setup({ isConnected: false });
+  it("shows what a code looks like", () => {
+    const { input } = setup();
+    expect(input()).toHaveAttribute("placeholder", "e.g. QX7K 2M9P");
+  });
+
+  it("walks through a game in three steps", () => {
+    setup();
+    expect(
+      screen
+        .queryAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Gather your squad", "Race to the answer", "Take the crown"]);
+    expect(screen.queryAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it.each([
+    ["QX7K2M9PZZZ", "QX7K2M9P"],
+    ["qx7k 2m9pzz", "qx7k 2m9p"],
+  ])("keeps the typed code %j to eight characters", async (typed, kept) => {
+    const { user, input } = setup();
+    await user.type(input(), typed);
+    expect(input()).toHaveValue(kept);
+  });
+
+  it("turns a pasted invite link into its code", async () => {
+    const { user, input } = setup();
+    await user.click(input());
+    await user.paste("https://www.infiniteloldle.com/game/versus/QX7K2M9P");
+    expect(input()).toHaveValue("QX7K 2M9P");
+  });
+
+  it("says it's connecting in the card that was used", async () => {
+    const { user, input, connect } = setup();
+    await user.type(input(), "QX7K2M9P");
+    await user.click(screen.getByRole("button", { name: "Join" }));
+    connect();
+
+    const form = input().closest("form") as HTMLElement;
+    expect(within(form).getByText("Connecting…")).toBeInTheDocument();
+    expect(screen.getAllByText("Connecting…")).toHaveLength(1);
+  });
+
+  it("can't be pressed again while it is connecting", () => {
+    setup({ isBusy: true });
     expect(screen.getByRole("button", { name: "Create lobby" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Join" })).toBeDisabled();
+    expect(screen.getByText("Connecting…")).toBeInTheDocument();
   });
 });

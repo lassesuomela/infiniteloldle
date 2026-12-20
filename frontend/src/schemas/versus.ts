@@ -28,9 +28,11 @@ export const versusSettings = z.object({
   rounds: z.number(),
   modes: z.array(versusMode),
   timeLimitSec: z.union([
+    z.literal(30),
     z.literal(60),
     z.literal(90),
     z.literal(120),
+    z.literal(180),
     z.null(),
   ]),
   scoring: versusScoring,
@@ -95,6 +97,19 @@ export const versusSystemEvent = z.enum([
   "reconnected",
 ]);
 
+const change = <Name extends string, Value extends z.ZodType>(
+  setting: Name,
+  value: Value,
+) => z.object({ setting: z.literal(setting), before: value, after: value });
+
+export const versusSettingChange = z.discriminatedUnion("setting", [
+  change("maxPlayers", versusSettings.shape.maxPlayers),
+  change("rounds", versusSettings.shape.rounds),
+  change("modes", versusSettings.shape.modes),
+  change("timeLimitSec", versusSettings.shape.timeLimitSec),
+  change("scoring", versusSettings.shape.scoring),
+]);
+
 export const versusChatEntry = z.discriminatedUnion("kind", [
   z.object({
     id: z.number(),
@@ -111,6 +126,8 @@ export const versusChatEntry = z.discriminatedUnion("kind", [
     event: versusSystemEvent,
     nickname: z.string().nullable(),
     round: z.number().nullable(),
+    // Only on settings_changed.
+    change: versusSettingChange.optional(),
   }),
 ]);
 

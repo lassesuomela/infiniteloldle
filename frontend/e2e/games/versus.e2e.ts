@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, WebSocket } from "@playwright/test";
 import { findUserByToken } from "../support/db";
 import { expect, test } from "../support/fixtures";
 import {
@@ -34,6 +34,17 @@ async function nickname(page: Page): Promise<string> {
   return user.nickname;
 }
 
+function versusSockets(page: Page): WebSocket[] {
+  const sockets: WebSocket[] = [];
+  page.on("websocket", (socket) => {
+    if (socket.url().includes("/socket.io/")) sockets.push(socket);
+  });
+  return sockets;
+}
+
+const openCount = (sockets: WebSocket[]) =>
+  sockets.filter((socket) => !socket.isClosed()).length;
+
 const rows = (page: Page) => page.locator("#champions .champion-container");
 
 test("two players join by invite link and play champion rounds", async ({
@@ -44,9 +55,15 @@ test("two players join by invite link and play champion rounds", async ({
 }) => {
   test.slow();
   const host = player.page;
+  const hostSockets = versusSockets(host);
   await host.getByRole("link", { name: "Versus", exact: true }).click();
+  await expect(
+    host.getByRole("button", { name: "Create lobby" }),
+  ).toBeEnabled();
+  expect(hostSockets).toHaveLength(0);
   await host.getByRole("button", { name: "Create lobby" }).click();
   await expect(host.getByText("Invite players to start")).toBeVisible();
+  await host.getByRole("button", { name: "Show room code" }).click();
   const code = (await host.locator(".vs-code__value").innerText()).replace(
     /\s/g,
     "",
@@ -68,6 +85,7 @@ test("two players join by invite link and play champion rounds", async ({
   const context = await browser.newContext({ baseURL: e2eEnv.webUrl });
   const network = await installNetworkGuard(context);
   const guest = await context.newPage();
+  const guestSockets = versusSockets(guest);
   await guest.goto(link, { waitUntil: "commit" });
   await expect(guest.getByRole("button", { name: "Ready up" })).toBeVisible({
     timeout: 30_000,
@@ -114,8 +132,9 @@ test("two players join by invite link and play champion rounds", async ({
   await expect(guest.getByRole("heading", { name: "Victory!" })).toBeVisible();
 
   for (const page of [host, guest]) {
+    // The last result stays up for 15 s first.
     await expect(page.getByText("Game over · 2 rounds")).toBeVisible({
-      timeout: 15_000,
+      timeout: 30_000,
     });
   }
 
@@ -127,7 +146,32 @@ test("two players join by invite link and play champion rounds", async ({
     guest.getByRole("button", { name: "Create lobby" }),
   ).toBeVisible();
   await expect(host.getByText("Invite players to start")).toBeVisible();
+  // Only the newest: Playwright never reports a reloaded page's socket closed.
+  await expect.poll(() => guestSockets.at(-1)?.isClosed()).toBe(true);
 
   assertNoProductionHits(network);
   await context.close();
+});
+
+test("refuses a burst of new lobbies and drops the connection", async ({
+  player,
+}) => {
+  const { page } = player;
+  const sockets = versusSockets(page);
+  await page.getByRole("link", { name: "Versus", exact: true }).click();
+  const create = page.getByRole("button", { name: "Create lobby" });
+  const leave = page.getByRole("button", { name: "Leave" });
+  const refusal = page.getByRole("alert").filter({ hasText: "Too many" });
+
+  // Each attempt opens a new connection, so the limit has to follow the user.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    await create.click();
+    await expect(leave.or(refusal)).toBeVisible();
+    if (await refusal.isVisible()) break;
+    await leave.click();
+  }
+
+  await expect(refusal).toBeVisible();
+  expect(sockets.length).toBeGreaterThan(1);
+  await expect.poll(() => openCount(sockets)).toBe(0);
 });

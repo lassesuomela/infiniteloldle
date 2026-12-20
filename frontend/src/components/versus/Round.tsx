@@ -11,6 +11,7 @@ import {
   elapsedSeconds,
   guessMessage,
   MODE_DESCRIPTIONS,
+  SCORING_NAMES,
   tries,
 } from "./messages";
 import { answerImage, ModeGuesses, ModePicker, presentations } from "./modes";
@@ -42,7 +43,7 @@ export function RoundBar({ view, now }: { view: VersusRoomView; now: number }) {
       </span>
       <ModeChip mode={round.mode} />
       <span className="vs-muted vs-topbar__scoring">
-        {settings.scoring === "speed" ? "Speed scoring" : "First correct wins"}
+        {SCORING_NAMES[settings.scoring]}
       </span>
       {isRunning && (
         <div className="vs-topbar__end">
@@ -112,8 +113,7 @@ function SolvedCard({
         {`Waiting for ${waiting} ${waiting === 1 ? "player" : "players"}`}
       </p>
       <p className="vs-center vs-muted">
-        The round ends when everyone solves it or the timer runs out. Chat is
-        open to you now.
+        The round ends when everyone solves it or the timer runs out.
       </p>
     </>
   );

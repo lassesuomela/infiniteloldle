@@ -8,7 +8,8 @@ import type {
 import { elapsedSeconds, MODE_NAMES } from "./messages";
 import { formatClock } from "./roundClock";
 import { bestRound, firstSolver, ordinal, roundsWon } from "./standings";
-import { CopyButton, Icon, TopBar } from "./ui";
+import CopyButton from "../CopyButton";
+import { Icon, TopBar } from "./ui";
 import { useIsMobile } from "./useIsMobile";
 
 export type GameOverProps = {
@@ -156,6 +157,7 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
           <CopyButton
             text={resultText(players, history.length)}
             label="Copy result"
+            className="vs-btn"
           />
           <button
             type="button"

@@ -44,6 +44,9 @@ function request<E extends keyof VersusRequests>(
   });
 }
 
+// What the player asked for, sent once there is a connection.
+type Pending = { event: "room:create" } | { event: "room:join"; code: string };
+
 const isTemporary = (failure: VersusFailure): boolean =>
   failure.error === "RATE_LIMITED" || failure.error === "INTERNAL";
 
@@ -55,11 +58,14 @@ export type VersusOptions = {
 
 export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
   const [state, dispatch] = useReducer(versusReducer, initialVersusState);
-  const [joining, setJoining] = useState(
-    () =>
-      enabled &&
-      (inviteCode !== undefined || sessionStorage.getItem(CODE_KEY) !== null),
-  );
+  const isExpected = () =>
+    enabled &&
+    (inviteCode !== undefined || sessionStorage.getItem(CODE_KEY) !== null);
+  const [joining, setJoining] = useState(isExpected);
+  // The server is only connected to for a room, so idle visitors cost nothing.
+  const [isOpen, setOpen] = useState(isExpected);
+  const [isBusy, setBusy] = useState(false);
+  const pending = useRef<Pending | null>(null);
   const [joinError, setJoinError] = useState<VersusFailure | null>(null);
   const [session, setSession] = useState(0);
   const socketRef = useRef<VersusSocket | null>(null);
@@ -71,8 +77,35 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     invite.current = inviteCode;
   }, [inviteCode]);
 
+  const close = useCallback(() => {
+    pending.current = null;
+    setBusy(false);
+    setOpen(false);
+  }, []);
+
+  const ask = useCallback(
+    (socket: VersusSocket, action: Pending) => {
+      pending.current = null;
+      const answer =
+        action.event === "room:create"
+          ? request(socket, "room:create", {})
+          : request(socket, "room:join", { code: action.code });
+      void answer.then((reply) => {
+        if (socketRef.current !== socket) return;
+        setBusy(false);
+        if (reply.ok) {
+          sessionStorage.setItem(CODE_KEY, reply.roomCode);
+          return;
+        }
+        setJoinError(reply);
+        close();
+      });
+    },
+    [close],
+  );
+
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !isOpen) return;
     const socket: VersusSocket = io(
       new URL(Config.url, window.location.href).origin,
       {
@@ -113,11 +146,16 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
           dispatch({ type: "left" });
           setJoinError(reply);
         }
+        close();
       });
     };
 
     socket.on("connect", () => {
       dispatch({ type: "connected" });
+      if (pending.current) {
+        ask(socket, pending.current);
+        return;
+      }
       const link = invite.current;
       const invited = link === undefined ? null : parseRoomCode(link);
       if (link !== undefined && invited === null) {
@@ -126,6 +164,7 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
       const code = invited ?? sessionStorage.getItem(CODE_KEY);
       setJoining(code !== null);
       if (code !== null) rejoin(code, invited !== null);
+      else close();
     });
     socket.on("disconnect", (reason) => {
       if (isReplaced || reason === "io client disconnect") return;
@@ -137,6 +176,7 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
       if (error.message === "UNAUTHORIZED") {
         sessionStorage.removeItem(CODE_KEY);
         dispatch({ type: "exit", reason: "unauthorized" });
+        close();
         return;
       }
       dispatch({ type: "connectFailed" });
@@ -160,10 +200,12 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     socket.on("room:removed", () => {
       sessionStorage.removeItem(CODE_KEY);
       dispatch({ type: "exit", reason: "kicked" });
+      close();
     });
     socket.on("session:replaced", () => {
       isReplaced = true;
       dispatch({ type: "exit", reason: "replaced" });
+      close();
     });
 
     return () => {
@@ -174,7 +216,7 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [enabled, session]);
+  }, [enabled, isOpen, session, ask, close]);
 
   const send = useCallback<VersusSend>((event, body) => {
     const socket = socketRef.current;
@@ -201,11 +243,18 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     void loadImage(assetSrc(asset.asset)).then(ready);
   }, [roundId, asset, send]);
 
-  const enter = (reply: VersusAck<{ roomCode: string }>) => {
-    if (reply.ok) {
-      sessionStorage.setItem(CODE_KEY, reply.roomCode);
-    } else {
-      setJoinError(reply);
+  const start = (action: Pending) => {
+    setJoinError(null);
+    setBusy(true);
+    const socket = socketRef.current;
+    if (socket?.connected) {
+      ask(socket, action);
+      return;
+    }
+    pending.current = action;
+    if (!isOpen) {
+      dispatch({ type: "restart" });
+      setOpen(true);
     }
   };
 
@@ -213,27 +262,27 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     state,
     joining,
     joinError,
+    isBusy,
     send,
-    create: () => {
-      setJoinError(null);
-      void send("room:create", {}).then(enter);
-    },
-    join: (code: string) => {
-      setJoinError(null);
-      void send("room:join", { code }).then(enter);
-    },
+    create: () => start({ event: "room:create" }),
+    join: (code: string) => start({ event: "room:join", code }),
     leave: () => {
       void send("room:leave", {}).then((reply) => {
         if (!reply.ok && reply.error !== "NOT_IN_ROOM") return;
         sessionStorage.removeItem(CODE_KEY);
         dispatch({ type: "left" });
+        close();
       });
     },
-    // Opens a new connection after an exit screen.
+    // Back from an exit screen, or another try at connecting.
     restart: () => {
       dispatch({ type: "restart" });
       setJoinError(null);
-      setJoining(sessionStorage.getItem(CODE_KEY) !== null);
+      const hasRoom =
+        invite.current !== undefined ||
+        sessionStorage.getItem(CODE_KEY) !== null;
+      setJoining(hasRoom);
+      setOpen(hasRoom || pending.current !== null);
       setSession((previous) => previous + 1);
     },
   };

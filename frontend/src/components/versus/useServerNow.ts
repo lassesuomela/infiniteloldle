@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 
 const TICK_MS = 200;
 
-export function useServerNow(clockOffset: number): number {
+// receivedAt keeps the time from trailing a snapshot that landed between ticks,
+// which would show a 5 s countdown as 6.
+export function useServerNow(clockOffset: number, receivedAt: number): number {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -10,5 +12,5 @@ export function useServerNow(clockOffset: number): number {
     return () => clearInterval(timer);
   }, []);
 
-  return now + clockOffset;
+  return Math.max(now, receivedAt) + clockOffset;
 }

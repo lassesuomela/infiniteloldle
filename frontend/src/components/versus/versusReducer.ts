@@ -10,6 +10,8 @@ export type VersusState = {
   asset: VersusRoundAsset | null;
   // Server time minus this client's time.
   clockOffset: number;
+  // When the latest snapshot arrived, by this client's clock.
+  receivedAt: number;
   exit: VersusExit | null;
 };
 
@@ -31,6 +33,7 @@ export const initialVersusState: VersusState = {
   room: null,
   asset: null,
   clockOffset: 0,
+  receivedAt: 0,
   exit: null,
 };
 
@@ -67,6 +70,7 @@ export function versusReducer(
         ...state,
         room: view,
         clockOffset: view.serverNow - action.receivedAt,
+        receivedAt: action.receivedAt,
         exit: null,
       };
     }

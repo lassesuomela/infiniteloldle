@@ -91,6 +91,13 @@ describe("round result with speed scoring", () => {
     expect(screen.getByText("Final results in 4 s")).toBeInTheDocument();
   });
 
+  it("shows the results for 15 seconds", () => {
+    setup({ nextRoundAt: 8500 });
+    expect(screen.getByText("Next round in 8 s")).toBeInTheDocument();
+    const bar = document.querySelector(".vs-progress > div");
+    expect(bar).toHaveStyle({ width: "50%" });
+  });
+
   it("has no countdown while paused", () => {
     setup({ nextRoundAt: null });
     expect(screen.queryByText(/ in \d s/)).toBeNull();

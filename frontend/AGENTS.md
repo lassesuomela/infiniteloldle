@@ -6,11 +6,11 @@ React 19 + Vite + TypeScript, react-bootstrap, Redux Toolkit store. **Existing c
 
 - `src/views/`: route-level pages (routes are in `src/App.tsx`)
 - `src/components/versus/`: the versus screens, their socket hook and room logic (see [Versus](#versus))
-- `src/components/`: grouped by area in `layout/` (header, footer), `pages/` (About and Legal content), `settings/` and `stats/`
+- `src/components/`: grouped by area in `layout/` (header, footer), `pages/` (About and Legal content), `settings/` and `stats/`. `CopyButton.tsx` is the one copy-to-clipboard button
 - `src/components/games/`: one component per game mode, mostly configuration, plus `modes.tsx` (how each mode looks, shared with versus), `history.ts` (per-game guess history in localStorage) and react-select styles in `styles/`
 - `src/components/games/components/`: shared game pieces (see [Guessing games](#guessing-games)). `core/` has hooks and API loaders, `ui/` generic components, `champion/` champion-specific ones
 - `src/styles/`: global CSS. Fonts are in `src/fonts/`
-- `src/store/`: settings state (colorblind, blur, monochrome, rotate, hide resource) and typed hooks in `hooks.ts`
+- `src/store/`: settings state (colorblind, blur, monochrome, rotate, hide resource, hidden chat) and typed hooks in `hooks.ts`
 - `src/utils/`: user creation, stats saving, reroll, the API client and its 429 interceptor, localStorage helpers
 
 Adding or changing a game mode? See [../docs/agents/game-modes.md](../docs/agents/game-modes.md).
@@ -30,7 +30,7 @@ Define a game's config at module level: the hooks refetch when its functions cha
 
 `views/Versus.tsx` serves `/game/versus/:code?` and renders from the server's `room:state` snapshot. The protocol is `src/schemas/versus.ts`, which mirrors the backend's.
 
-- Only `components/versus/useVersusSocket.ts` opens the socket (websocket transport, at the origin of `Config.url`). Screens get a `send` function, and tests use `fakeSocket.ts` and `testSend.ts`.
+- Only `components/versus/useVersusSocket.ts` opens the socket (websocket transport, at the origin of `Config.url`), and only for a room, a create or a join, so idle visitors hold no connection. Screens get a `send` function, and tests use `fakeSocket.ts` and `testSend.ts`.
 - `versusReducer.ts` ignores a snapshot with a stale version. Don't keep a second copy of room state in a component.
 - How a mode looks comes from `components/games/modes.tsx`, so a solo and a versus round stay alike.
 - `styles/Versus.css` is scoped under `.versus` and first undoes the global element rules of `Game.css` and `Main.css`. Bootstrap's `.row` margins need resetting where a shared component brings them.
@@ -55,7 +55,7 @@ nginx serves `public/{champions,items,old_items,splash_arts,abilities}`. Use web
 - Add new settings as an RTK `createSlice` and persist them to localStorage like the existing settings.
 - Tests: Vitest + Testing Library (jsdom). Settings slices and `utils/saveStats` already have tests. Put new ones next to the component as `*.test.tsx`. For the real app against the real API, see E2E below.
 
-The frontend uses `strict: true` with no `any`; the settings store is five `createSlice` slices (`store/*Slice.ts`) with typed `useAppSelector` / `useAppDispatch`. Import `describe/it/expect/vi` from `"vitest"` in tests (no `vitest/globals` types).
+The frontend uses `strict: true` with no `any`; the settings store is six `createSlice` slices (`store/*Slice.ts`) with typed `useAppSelector` / `useAppDispatch`. Import `describe/it/expect/vi` from `"vitest"` in tests (no `vitest/globals` types).
 
 ## E2E tests (Playwright)
 
@@ -74,8 +74,8 @@ The frontend uses `strict: true` with no `any`; the settings store is five `crea
 
 Don't add more of the left column. When you touch it, migrate it.
 
-| Legacy | Use instead |
-| ------ | ----------- |
-| `useEffect(..., []) // eslint-disable-line react-hooks/exhaustive-deps` | Correct dependencies, or move the logic out of the effect |
-| Fetch, history or guess logic inside a game component | `useGuessGame` / `ImageGuessGame` in `components/games/components/` |
-| Changing element styles with `document.getElementById` | Derive the style from state while rendering, as `GuessImage` does |
+| Legacy                                                                  | Use instead                                                         |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `useEffect(..., []) // eslint-disable-line react-hooks/exhaustive-deps` | Correct dependencies, or move the logic out of the effect           |
+| Fetch, history or guess logic inside a game component                   | `useGuessGame` / `ImageGuessGame` in `components/games/components/` |
+| Changing element styles with `document.getElementById`                  | Derive the style from state while rendering, as `GuessImage` does   |

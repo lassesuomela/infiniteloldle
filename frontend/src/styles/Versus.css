@@ -19,15 +19,24 @@
   font-family: Spiegel, system-ui, sans-serif;
 }
 
-.versus span:not(.material-symbols-outlined) {
+/* :where keeps this weaker than any versus class. The dropdown, Guess button and
+   result rows are shared with the solo games, which need the global rules. */
+.versus
+  span:where(
+    :not(
+      .material-symbols-outlined,
+      .vs-picker *,
+      .vs-tiles *,
+      .scroll-container *
+    )
+  ) {
   margin: 0;
   font-family: inherit;
   font-size: inherit;
 }
 
-.versus .championData span:not(.material-symbols-outlined) {
-  margin: auto;
-  font-size: 1.2em;
+.versus :where(.vs-picker, .vs-tiles, .scroll-container) {
+  font-family: "Beaufort for LOL", "Spiegel", sans-serif;
 }
 
 .versus p {
@@ -136,11 +145,6 @@
 .versus .vs-btn--danger {
   border-color: #5a3a3a;
   color: var(--vs-bad);
-}
-
-.versus .vs-btn--small {
-  min-height: 36px;
-  font-size: 0.85em;
 }
 
 .versus .vs-btn--large {
@@ -268,7 +272,8 @@
 .versus .vs-hub {
   max-width: 1000px;
   margin: 0 auto;
-  padding: 0 16px;
+  /* The bottom gap clears the site's fixed footer. */
+  padding: 0 16px 24px;
 }
 
 .versus .vs-hub__cards,
@@ -279,10 +284,67 @@
   margin-top: 2em;
 }
 
+/* Shared rows keep the two cards' buttons level with each other. */
 .versus .vs-hub__cards .vs-panel {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-content: start;
+  align-items: start;
+  row-gap: 12px;
+  padding-bottom: 6px;
+}
+
+/* Reserved, so connecting and errors don't move the page. */
+.versus .vs-hub__status {
+  min-height: 1.6rem;
+  margin-top: 8px;
+}
+
+.versus .vs-hub__status .vs-error {
+  margin: 0;
+}
+
+/* The server often answers within a frame or two, and the waiting look would
+   flash, so it only shows for a wait that lasts. */
+.versus .vs-hub button:disabled {
+  transition: opacity 0s 0.4s;
+}
+
+.versus .vs-hub__connecting {
+  animation: vs-appear 0s 0.4s backwards;
+}
+
+@keyframes vs-appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 991px) {
+  /* Only the join card's errors run to a second line. */
+  .versus .vs-hub form .vs-hub__status {
+    min-height: 3.2rem;
+  }
+}
+
+.versus .vs-hub__cards h2 {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.versus .vs-hub__cards label {
+  align-self: end;
+}
+
+.versus .vs-hub .vs-input {
+  flex-basis: 8em;
+}
+
+.versus .vs-hub .vs-btn--outline {
+  font-family: "Beaufort for LOL", serif;
+  font-size: 1.1rem;
 }
 
 .versus .vs-hub__steps {
@@ -290,9 +352,82 @@
   border-top: 1px solid var(--vs-line-soft);
 }
 
-.versus .vs-hub__steps h3 {
+.versus .vs-step {
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+  border: 1px solid var(--vs-line);
+  border-radius: 12px;
+  background: linear-gradient(160deg, var(--vs-gold-bg), var(--vs-panel) 65%);
+  transition:
+    transform 0.2s,
+    border-color 0.2s;
+  animation: vs-step-in 0.4s ease-out backwards;
+}
+
+.versus .vs-step:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.versus .vs-step:nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+.versus .vs-step:hover {
+  border-color: var(--vs-gold);
+  transform: translateY(-4px);
+}
+
+.versus .vs-step__number {
+  position: absolute;
+  top: 0;
+  right: 16px;
   color: var(--vs-gold);
-  font-size: 1rem;
+  font-family: "Beaufort for LOL", serif;
+  font-size: 5rem;
+  line-height: 1.1;
+  opacity: 0.18;
+}
+
+.versus .vs-step__icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--vs-gold);
+  color: #16181a;
+  transition: transform 0.2s;
+}
+
+.versus .vs-step:hover .vs-step__icon {
+  transform: rotate(-8deg) scale(1.1);
+}
+
+.versus .vs-step h3 {
+  margin-bottom: 6px;
+  color: var(--vs-gold);
+}
+
+@keyframes vs-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .versus .vs-step,
+  .versus .vs-step__icon {
+    animation: none;
+    transition: none;
+  }
+
+  .versus .vs-step:hover,
+  .versus .vs-step:hover .vs-step__icon {
+    transform: none;
+  }
 }
 
 .versus .vs-notice {
@@ -316,6 +451,12 @@
   gap: 16px 24px;
 }
 
+.versus .vs-code__room {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
 .versus .vs-code__value {
   color: var(--vs-cream);
   font-size: 1.6rem;
@@ -328,6 +469,7 @@
 
 .versus .vs-code__count strong {
   color: var(--vs-cream);
+  font-family: "Beaufort for LOL", serif;
   font-size: 1.25em;
 }
 
@@ -501,8 +643,10 @@
 }
 
 .versus .vs-segmented button {
-  flex: 1;
+  flex: 1 1 auto;
+  padding: 0 4px;
   border-right: 1px solid var(--vs-line);
+  white-space: nowrap;
 }
 
 .versus .vs-segmented button[aria-pressed="true"] {
@@ -571,7 +715,6 @@
   background: var(--vs-panel);
 }
 
-.versus .vs-chat__title,
 .versus .vs-chat__toggle {
   display: flex;
   align-items: center;
@@ -579,9 +722,6 @@
   width: 100%;
   padding: 12px 18px;
   font-size: 1.1rem;
-}
-
-.versus .vs-chat__toggle {
   border: none;
   background: none;
   color: var(--vs-cream);
@@ -597,12 +737,6 @@
   background: var(--vs-gold);
   color: #16181a;
   font-size: 0.8em;
-}
-
-.versus .vs-chat__open {
-  padding: 0 18px;
-  color: var(--vs-good);
-  font-size: 0.85em;
 }
 
 .versus .vs-chat__log {
@@ -621,15 +755,6 @@
   color: var(--vs-muted);
   font-style: italic;
   font-size: 0.9em;
-}
-
-.versus .vs-chat__hidden {
-  margin: 0 18px 8px;
-  padding: 8px 12px;
-  border: 1px dashed var(--vs-line);
-  border-radius: 8px;
-  color: var(--vs-muted);
-  font-size: 0.85em;
 }
 
 .versus .vs-chat__form {
@@ -728,26 +853,17 @@
 }
 
 .versus .vs-game {
+  margin-top: 20px;
+}
+
+.versus .vs-game--chat {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
   align-items: start;
   gap: 24px;
-  margin-top: 20px;
-}
-
-.versus .vs-game--wide {
-  display: flex;
-  flex-direction: column;
-}
-
-.versus .vs-game--wide > .vs-game__chat {
-  order: -1;
-  align-self: flex-end;
-  width: 320px;
 }
 
 .versus .vs-game__main {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -766,6 +882,10 @@
 .versus .vs-banner .vs-icon {
   margin-right: 0.5em;
   color: var(--vs-good);
+}
+
+.versus .vs-game__main > h3 {
+  font-size: 1.5rem;
 }
 
 .versus .vs-image {
@@ -914,23 +1034,20 @@
 }
 
 .versus .vs-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 40;
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 24px;
+  overflow-y: auto;
+  padding: 16px;
   background: rgb(24 26 28 / 85%);
 }
 
-.versus .vs-overlay--page {
-  position: fixed;
-  z-index: 40;
-  align-items: center;
-  padding: 16px;
+.versus .vs-overlay--reconnect {
+  z-index: 41;
 }
 
+/* auto margins centre the card and still let a tall one scroll. */
 .versus .vs-overlay__card {
   display: flex;
   flex-direction: column;
@@ -938,6 +1055,7 @@
   gap: 16px;
   width: 100%;
   max-width: 27em;
+  margin: auto;
   padding: 36px;
   border: 1px solid #a8662c;
   border-radius: 12px;
@@ -950,7 +1068,7 @@
 }
 
 /* While this client is offline, the room's own pause card is stale. */
-.versus:has(.vs-overlay--page) .vs-overlay:not(.vs-overlay--page) {
+.versus:has(.vs-overlay--reconnect) .vs-overlay--pause {
   display: none;
 }
 
@@ -1013,9 +1131,9 @@
 }
 
 .versus .vs-change {
-  margin-left: 6px !important;
+  margin-left: 6px;
   color: var(--vs-muted);
-  font-size: 0.8em !important;
+  font-size: 0.8em;
 }
 
 .versus .vs-change--up {
@@ -1136,7 +1254,7 @@
 }
 
 .versus .vs-winners__who {
-  margin-left: auto !important;
+  margin-left: auto;
   color: var(--vs-gold);
   text-align: right;
 }
@@ -1184,6 +1302,12 @@
 
   .versus .vs-code__count {
     display: none;
+  }
+
+  .versus .vs-code__room {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
   }
 
   .versus .vs-code__leave {
@@ -1270,21 +1394,18 @@
     display: none;
   }
 
-  .versus .vs-game {
+  .versus .vs-game--chat {
     display: flex;
     flex-direction: column;
     padding-bottom: 60px;
   }
 
-  .versus .vs-game__chat,
-  .versus .vs-game--wide > .vs-game__chat {
+  .versus .vs-game__chat {
     position: fixed;
     right: 0;
     bottom: 0;
     left: 0;
     z-index: 20;
-    order: 0;
-    width: auto;
   }
 
   .versus .vs-chat--game {

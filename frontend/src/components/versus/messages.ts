@@ -3,6 +3,8 @@ import type {
   VersusErrorCode,
   VersusFailure,
   VersusMode,
+  VersusSettingChange,
+  VersusScoring,
 } from "../../types/versus";
 
 export const MODE_NAMES: Record<VersusMode, string> = {
@@ -76,6 +78,53 @@ const ACTION_ERRORS: Partial<Record<VersusErrorCode, string>> = {
 export const actionMessage = (code: VersusErrorCode): string =>
   ACTION_ERRORS[code] ?? UNEXPECTED;
 
+export const SCORING_NAMES: Record<VersusScoring, string> = {
+  first: "First correct wins",
+  speed: "Speed scoring",
+};
+
+export const limitLabel = (limit: number | null): string =>
+  limit === null ? "Off" : `${limit} s`;
+
+function settingLine(change: VersusSettingChange): string {
+  const changed = (
+    what: string,
+    before: string | number,
+    after: string | number,
+  ) => `Host changed ${what} from ${before} to ${after}`;
+  switch (change.setting) {
+    case "maxPlayers":
+      return changed("max players", change.before, change.after);
+    case "rounds":
+      return changed("rounds", change.before, change.after);
+    case "timeLimitSec":
+      return changed(
+        "the time limit",
+        limitLabel(change.before),
+        limitLabel(change.after),
+      );
+    case "scoring":
+      return changed(
+        "scoring",
+        SCORING_NAMES[change.before],
+        SCORING_NAMES[change.after],
+      );
+    case "modes": {
+      // A list reads badly before and after, so say what came and went.
+      const { before, after } = change;
+      const names = (modes: VersusMode[]) =>
+        joinNames(modes.map((mode) => MODE_NAMES[mode]));
+      const added = after.filter((mode) => !before.includes(mode));
+      const removed = before.filter((mode) => !after.includes(mode));
+      const parts = [
+        added.length > 0 && `added ${names(added)}`,
+        removed.length > 0 && `removed ${names(removed)}`,
+      ];
+      return `Host ${parts.filter(Boolean).join(" and ")}`;
+    }
+  }
+}
+
 export function systemLine(
   entry: Extract<VersusChatEntry, { kind: "system" }>,
 ): string {
@@ -90,7 +139,9 @@ export function systemLine(
     case "host_changed":
       return `${who} is now the host`;
     case "settings_changed":
-      return "Host changed the settings";
+      return entry.change
+        ? settingLine(entry.change)
+        : "Host changed the settings";
     case "round_started":
       return `Round ${round} started`;
     case "solved":

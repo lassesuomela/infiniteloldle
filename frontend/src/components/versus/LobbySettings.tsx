@@ -1,6 +1,5 @@
 import type { VersusMode, VersusSettings } from "../../types/versus";
-import { MODE_NAMES } from "./messages";
-import { Icon } from "./ui";
+import { limitLabel, MODE_NAMES, SCORING_NAMES } from "./messages";
 
 const MODES: VersusMode[] = [
   "champion",
@@ -9,22 +8,19 @@ const MODES: VersusMode[] = [
   "item",
   "oldItem",
 ];
-const TIME_LIMITS = [null, 60, 90, 120] as const;
+const TIME_LIMITS = [null, 30, 60, 90, 120, 180] as const;
 const SCORINGS = [
   {
     value: "first",
-    label: "First correct wins",
+    label: SCORING_NAMES.first,
     text: "1 point to the first solver. The round ends on that guess.",
   },
   {
     value: "speed",
-    label: "Speed scoring",
+    label: SCORING_NAMES.speed,
     text: "Everyone who solves within the time limit scores. Faster solves earn more.",
   },
 ] as const;
-
-const limitLabel = (limit: number | null) =>
-  limit === null ? "Off" : `${limit} s`;
 
 export function SettingsSummary({ settings }: { settings: VersusSettings }) {
   return (
@@ -37,9 +33,7 @@ export function SettingsSummary({ settings }: { settings: VersusSettings }) {
           .map((mode) => MODE_NAMES[mode])
           .join(", ")}
       </p>
-      <p>
-        {settings.scoring === "speed" ? "Speed scoring" : "First correct wins"}
-      </p>
+      <p>{SCORING_NAMES[settings.scoring]}</p>
     </div>
   );
 }
@@ -135,7 +129,7 @@ export function SettingsForm({
                 disabled={isOn && settings.modes.length === 1}
                 onClick={() => toggle(mode)}
               >
-                {isOn && <Icon name="check" />} {MODE_NAMES[mode]}
+                {MODE_NAMES[mode]}
               </button>
             );
           })}

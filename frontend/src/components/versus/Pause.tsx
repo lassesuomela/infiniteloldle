@@ -18,7 +18,7 @@ export function PauseOverlay({
   const names = pause.waitingFor.map((waiting) => waiting.nickname);
 
   return (
-    <div className="vs-overlay">
+    <div className="vs-overlay vs-overlay--pause">
       <div className="vs-overlay__card">
         <h2>Game paused</h2>
         <p>
@@ -62,7 +62,7 @@ export function ReconnectOverlay({
   const held = secondsUntil(disconnectedAt + HOLD_MS, now);
 
   return (
-    <div className="vs-overlay vs-overlay--page">
+    <div className="vs-overlay vs-overlay--reconnect">
       <div className="vs-overlay__card">
         <h2>Reconnecting…</h2>
         <p className="vs-muted">

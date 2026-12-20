@@ -8,7 +8,8 @@ import type {
 import { SettingsForm, SettingsSummary } from "./LobbySettings";
 import { actionMessage, joinNames } from "./messages";
 import { formatRoomCode, inviteLink } from "./roomCode";
-import { CopyButton, Icon, TopBar } from "./ui";
+import CopyButton from "../CopyButton";
+import { Icon, TopBar } from "./ui";
 import { useIsMobile } from "./useIsMobile";
 
 export type LobbyProps = {
@@ -61,7 +62,8 @@ function PlayerCard({
 }
 
 export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
-  const [isHidden, setIsHidden] = useState(false);
+  // Hidden to begin with, so a shared screen doesn't give the room away.
+  const [isHidden, setIsHidden] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState("");
   const isMobile = useIsMobile();
@@ -105,8 +107,8 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
       </TopBar>
       <div className="vs-page">
         <div className="vs-panel vs-code">
-          <div>
-            <small className="vs-muted">Room code</small>
+          <div className="vs-code__room">
+            <span className="vs-muted">Room code</span>
             <div className="vs-code__value vs-mono">{shownCode}</div>
           </div>
           <button
@@ -118,7 +120,7 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
             <Icon name={isHidden ? "visibility_off" : "visibility"} />
           </button>
           <div className="vs-inline vs-code__copy">
-            <CopyButton text={code} label="Copy code" />
+            <CopyButton text={code} label="Copy code" className="vs-btn" />
             <CopyButton
               text={link}
               label="Copy invite link"
@@ -143,10 +145,7 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
             {players.length === 1 && (
               <section className="vs-panel vs-invite">
                 <h2>Invite players to start</h2>
-                <p className="vs-muted">
-                  Versus needs at least 2 players. Send the link, or read the
-                  code out loud.
-                </p>
+                <p className="vs-muted">Versus needs at least 2 players.</p>
                 <div className="vs-inline">
                   <input
                     className="vs-input vs-mono"
@@ -187,13 +186,6 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
                   return slot < lockedFrom ? (
                     <li key={slot} className="vs-slot vs-slot--open">
                       <span>Open slot</span>
-                      {index === 0 && (
-                        <CopyButton
-                          text={link}
-                          label="Copy invite"
-                          className="vs-btn vs-btn--small"
-                        />
-                      )}
                     </li>
                   ) : (
                     <li key={slot} className="vs-slot vs-slot--locked">

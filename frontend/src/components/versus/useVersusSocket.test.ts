@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { io } from "socket.io-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { VersusRoundAsset } from "../../types/versus";
+import type { VersusErrorCode, VersusRoundAsset } from "../../types/versus";
 import { FakeSocket } from "./fakeSocket";
 import { roomView, round } from "./testData";
 import { useVersusSocket, type VersusOptions } from "./useVersusSocket";
@@ -62,6 +62,21 @@ function setup(options: Partial<VersusOptions> = {}) {
   return { ...hook, socket, fire, reply };
 }
 
+// A socket only exists for a room, a create or a join.
+function creating() {
+  const hook = setup();
+  act(() => hook.result.current.create());
+  return hook;
+}
+
+// As after reloading the page in a room.
+function inRoom() {
+  sessionStorage.setItem(CODE_KEY, "QX7K2M9P");
+  const hook = setup();
+  hook.fire("connect");
+  return hook;
+}
+
 const preparing = (version: number, mode: "splash" | "champion" = "splash") =>
   roomView({
     version,
@@ -77,12 +92,28 @@ const imageAsset: VersusRoundAsset = {
 
 describe("connecting", () => {
   it("does not connect without a player profile", () => {
+    sessionStorage.setItem(CODE_KEY, "QX7K2M9P");
     setup({ enabled: false });
     expect(io).not.toHaveBeenCalled();
   });
 
+  it("does not connect until the player asks for a room", () => {
+    const { result } = setup();
+    expect(io).not.toHaveBeenCalled();
+    expect(result.current.isBusy).toBe(false);
+  });
+
+  it.each([
+    ["an invite link", "QX7K2M9P", null],
+    ["a room from before a reload", undefined, "QX7K2M9P"],
+  ])("connects by itself for %s", (_name, inviteCode, stored) => {
+    if (stored) sessionStorage.setItem(CODE_KEY, stored);
+    setup({ inviteCode });
+    expect(io).toHaveBeenCalledOnce();
+  });
+
   it("uses a websocket to the API origin, with the token", () => {
-    const { fire, result } = setup();
+    const { fire, result } = creating();
 
     const [url, options] = vi.mocked(io).mock.calls[0] ?? [];
     expect(url).not.toContain("/api");
@@ -96,15 +127,44 @@ describe("connecting", () => {
     expect(result.current.joining).toBe(false);
   });
 
+  it("creates the room once, after connecting", async () => {
+    const { socket, fire, reply, result } = creating();
+    act(() => result.current.create());
+    expect(io).toHaveBeenCalledOnce();
+    expect(socket().of("room:create")).toHaveLength(0);
+    expect(result.current.isBusy).toBe(true);
+
+    fire("connect");
+    expect(socket().of("room:create")).toHaveLength(1);
+    await reply("room:create", { ok: true, roomCode: "NEWROOM1" });
+
+    expect(sessionStorage.getItem(CODE_KEY)).toBe("NEWROOM1");
+    expect(result.current.isBusy).toBe(false);
+    expect(socket().disconnects).toBe(0);
+  });
+
+  it("joins the typed code after connecting", () => {
+    const { socket, fire, result } = setup();
+    act(() => result.current.join("QX7K2M9P"));
+
+    fire("connect");
+
+    expect(
+      socket()
+        .of("room:join")
+        .map((m) => m.body),
+    ).toEqual([{ code: "QX7K2M9P" }]);
+  });
+
   it("disconnects when the page is left", () => {
-    const { socket, unmount } = setup();
+    const { socket, unmount } = creating();
     unmount();
     expect(socket().disconnects).toBe(1);
   });
 
   it("tries again after a rate limited handshake", async () => {
     vi.useFakeTimers();
-    const { socket, fire, result } = setup();
+    const { socket, fire, result } = creating();
     socket().active = false;
 
     fire("connect_error", new Error("RATE_LIMITED"));
@@ -113,11 +173,14 @@ describe("connecting", () => {
 
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(socket().connects).toBe(1);
+
+    fire("connect");
+    expect(socket().of("room:create")).toHaveLength(1);
   });
 
   it("stops on an authentication failure", async () => {
     vi.useFakeTimers();
-    const { socket, fire, result } = setup();
+    const { socket, fire, result } = creating();
     socket().active = false;
 
     fire("connect_error", new Error("UNAUTHORIZED"));
@@ -125,6 +188,46 @@ describe("connecting", () => {
 
     expect(result.current.state.exit).toBe("unauthorized");
     expect(socket().connects).toBe(0);
+    expect(socket().disconnects).toBe(1);
+  });
+});
+
+describe("closing the connection", () => {
+  it.each<["room:create" | "room:join", VersusErrorCode]>([
+    ["room:create", "RATE_LIMITED"],
+    ["room:join", "ROOM_NOT_FOUND"],
+  ])("closes after a refused %s and opens again", async (event, error) => {
+    const { socket, fire, reply, result } = setup();
+    const ask = () =>
+      act(() =>
+        event === "room:create"
+          ? result.current.create()
+          : result.current.join("QX7K2M9P"),
+      );
+    ask();
+    fire("connect");
+    const first = socket();
+
+    await reply(event, { ok: false, error });
+
+    expect(first.disconnects).toBe(1);
+    expect(result.current.joinError).toMatchObject({ error });
+    expect(result.current.isBusy).toBe(false);
+
+    ask();
+    expect(sockets).toHaveLength(2);
+    expect(result.current.joinError).toBeNull();
+    fire("connect");
+    expect(socket().of(event)).toHaveLength(1);
+  });
+
+  it("closes after a failed invite", async () => {
+    const { socket, fire, reply } = setup({ inviteCode: "QX7K2M9P" });
+    fire("connect");
+
+    await reply("room:join", { ok: false, error: "ROOM_NOT_FOUND" });
+
+    expect(socket().disconnects).toBe(1);
   });
 });
 
@@ -181,7 +284,7 @@ describe("joining", () => {
 
   it("shows that the room is gone when a rejoin finds nothing", async () => {
     sessionStorage.setItem(CODE_KEY, "QX7K2M9P");
-    const { fire, reply, result } = setup();
+    const { socket, fire, reply, result } = setup();
 
     fire("connect");
     fire("room:state", roomView());
@@ -192,6 +295,7 @@ describe("joining", () => {
       room: null,
     });
     expect(sessionStorage.getItem(CODE_KEY)).toBeNull();
+    expect(socket().disconnects).toBe(1);
   });
 
   it("retries a rate limited rejoin", async () => {
@@ -207,22 +311,11 @@ describe("joining", () => {
     expect(result.current.state.exit).toBeNull();
     expect(sessionStorage.getItem(CODE_KEY)).toBe("QX7K2M9P");
   });
-
-  it("stores the code of a created room", async () => {
-    const { fire, reply, result } = setup();
-    fire("connect");
-
-    act(() => result.current.create());
-    await reply("room:create", { ok: true, roomCode: "NEWROOM1" });
-
-    expect(sessionStorage.getItem(CODE_KEY)).toBe("NEWROOM1");
-  });
 });
 
 describe("leaving a room", () => {
-  it("forgets it on leave", async () => {
-    const { fire, reply, result } = setup();
-    fire("connect");
+  it("forgets it and disconnects on leave", async () => {
+    const { socket, fire, reply, result } = inRoom();
     fire("room:state", roomView());
     expect(sessionStorage.getItem(CODE_KEY)).toBe("QX7K2M9P");
 
@@ -231,22 +324,40 @@ describe("leaving a room", () => {
 
     expect(result.current.state.room).toBeNull();
     expect(sessionStorage.getItem(CODE_KEY)).toBeNull();
+    expect(socket().disconnects).toBe(1);
+    expect(sockets).toHaveLength(1);
   });
 
-  it("forgets it when kicked", () => {
-    const { fire, result } = setup();
-    fire("connect");
+  it("disconnects when kicked, and only reconnects when asked", () => {
+    const { socket, fire, result } = inRoom();
     fire("room:state", roomView());
 
     fire("room:removed", { reason: "kicked" });
 
     expect(result.current.state.exit).toBe("kicked");
     expect(sessionStorage.getItem(CODE_KEY)).toBeNull();
+    expect(socket().disconnects).toBe(1);
+
+    act(() => result.current.restart());
+    expect(result.current.state.exit).toBeNull();
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("can create a new lobby straight from being kicked", () => {
+    const { socket, fire, result } = inRoom();
+    fire("room:state", roomView());
+    fire("room:removed", { reason: "kicked" });
+
+    act(() => result.current.create());
+    fire("connect");
+
+    expect(result.current.state.exit).toBeNull();
+    expect(sockets).toHaveLength(2);
+    expect(socket().of("room:create")).toHaveLength(1);
   });
 
   it("keeps it when another tab takes over, and rejoins on restart", () => {
-    const { socket, fire, result } = setup();
-    fire("connect");
+    const { socket, fire, result } = inRoom();
     fire("room:state", roomView());
 
     fire("session:replaced");
@@ -264,8 +375,7 @@ describe("leaving a room", () => {
 
 describe("round:ready", () => {
   it("is sent once, after the image has loaded", () => {
-    const { socket, fire } = setup();
-    fire("connect");
+    const { socket, fire } = inRoom();
 
     fire("round:asset", imageAsset);
     fire("room:state", preparing(1));
@@ -284,8 +394,7 @@ describe("round:ready", () => {
   });
 
   it("is sent at once for a champion round", async () => {
-    const { socket, fire } = setup();
-    fire("connect");
+    const { socket, fire } = inRoom();
 
     fire("room:state", preparing(1, "champion"));
     await act(async () => {
@@ -302,8 +411,7 @@ describe("round:ready", () => {
 
   it("is retried when rate limited", async () => {
     vi.useFakeTimers();
-    const { socket, fire, reply } = setup();
-    fire("connect");
+    const { socket, fire, reply } = inRoom();
     fire("room:state", preparing(1));
     fire("round:asset", imageAsset);
     await act(async () => images[0]?.onload?.());
@@ -317,8 +425,7 @@ describe("round:ready", () => {
 
 describe("send", () => {
   it("resolves with the reply, and with INTERNAL on a timeout", async () => {
-    const { socket, fire, result } = setup();
-    fire("connect");
+    const { socket, result } = inRoom();
 
     const guess = result.current.send("guess:submit", { guess: "Ahri" });
     socket().reply("guess:submit", { ok: false, error: "PAUSED" });

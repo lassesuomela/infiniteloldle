@@ -11,7 +11,8 @@ import { formatClock, secondsUntil } from "./roundClock";
 import { firstSolver, ordinal, roundRows } from "./standings";
 import { Icon, Progress, TopBar } from "./ui";
 
-const NEXT_ROUND_MS = 5000;
+// Mirrors RULES.nextRoundMs on the server.
+const NEXT_ROUND_MS = 15_000;
 
 export function ResultBar({
   view,

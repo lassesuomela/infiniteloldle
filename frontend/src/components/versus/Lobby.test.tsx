@@ -36,25 +36,31 @@ const guestView = {
 };
 
 describe("room code", () => {
-  it("can be hidden, and offers both copies", async () => {
+  it("is hidden until asked for, and offers both copies", async () => {
     const { user } = setup();
-    expect(screen.getByText("QX7K 2M9P")).toBeInTheDocument();
+    expect(screen.queryByText("QX7K 2M9P")).not.toBeInTheDocument();
+    expect(screen.queryByText(/QX7K2M9P/)).not.toBeInTheDocument();
     expect(button("Copy code")).toBeInTheDocument();
     expect(button("Copy invite link")).toBeInTheDocument();
 
-    await user.click(button("Hide room code"));
+    await user.click(button("Show room code"));
+    expect(screen.getByText("QX7K 2M9P")).toBeInTheDocument();
 
+    await user.click(button("Hide room code"));
     expect(screen.queryByText("QX7K 2M9P")).not.toBeInTheDocument();
-    expect(screen.queryByText(/QX7K2M9P/)).not.toBeInTheDocument();
-    expect(button("Show room code")).toBeInTheDocument();
   });
 
-  it("shows the invite link while the host is alone", () => {
-    setup({ players: [host] });
+  it("shows the invite link, masked like the code, while the host is alone", async () => {
+    const { user } = setup({ players: [host] });
     expect(screen.getByText("Invite players to start")).toBeInTheDocument();
-    expect(screen.getByLabelText("Invite link")).toHaveValue(
-      `${window.location.origin}/game/versus/QX7K2M9P`,
-    );
+    expect(
+      screen.getByText("Versus needs at least 2 players."),
+    ).toBeInTheDocument();
+    const link = screen.getByLabelText("Invite link");
+    expect(link).toHaveValue(`${window.location.origin}/game/versus/••••••••`);
+
+    await user.click(button("Show room code"));
+    expect(link).toHaveValue(`${window.location.origin}/game/versus/QX7K2M9P`);
   });
 });
 
@@ -64,6 +70,7 @@ describe("players", () => {
     const list = screen.getByRole("list", { name: "Players" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(8);
     expect(within(list).getAllByText("Open slot")).toHaveLength(4);
+    expect(within(list).queryByRole("button", { name: /Copy/ })).toBeNull();
     expect(within(list).getByText("Slot 7 locked")).toBeInTheDocument();
     expect(within(list).getByText("Slot 8 locked")).toBeInTheDocument();
     expect(screen.getByText("2/6")).toBeInTheDocument();
@@ -165,7 +172,9 @@ describe("settings", () => {
       { modes: ["champion", "splash", "ability", "item", "oldItem"] },
     ],
     ["Splash", { modes: ["champion", "ability", "item"] }],
+    ["30 s", { timeLimitSec: 30 }],
     ["60 s", { timeLimitSec: 60 }],
+    ["180 s", { timeLimitSec: 180 }],
   ])("lets the host change them with %s", async (name, change) => {
     const { user, calls } = setup({
       settings: {
@@ -175,6 +184,12 @@ describe("settings", () => {
     });
     await user.click(button(name));
     expect(calls).toContainEqual(["room:settings", { settings: change }]);
+  });
+
+  it("marks a chosen mode by its style, without a checkmark", () => {
+    setup();
+    expect(button("Champion")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Champion").textContent?.trim()).toBe("Champion");
   });
 
   it("changes the scoring", async () => {

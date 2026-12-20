@@ -29,9 +29,6 @@ export default function GameScreen({
   const isHost = view.players.some(
     (player) => player.id === view.me.id && player.isHost,
   );
-  // The champion comparisons need the full width.
-  const isWide = !isResult && view.round?.mode === "champion";
-
   return (
     <>
       {isResult ? (
@@ -41,7 +38,8 @@ export default function GameScreen({
       )}
       <div className="vs-page">
         {!isResult && <Scoreboard view={view} />}
-        <div className={`vs-game${isWide ? " vs-game--wide" : ""}`}>
+        {/* The chat only shows beside a result. */}
+        <div className={`vs-game${isResult ? " vs-game--chat" : ""}`}>
           <div className="vs-game__main">
             {isResult ? (
               <RoundResult view={view} asset={asset} />

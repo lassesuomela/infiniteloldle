@@ -6,7 +6,7 @@ import { io } from "socket.io-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithStore } from "../components/games/testStore";
 import { FakeSocket } from "../components/versus/fakeSocket";
-import { roomView } from "../components/versus/testData";
+import { roomView, round } from "../components/versus/testData";
 import Versus from "./Versus";
 
 vi.mock("socket.io-client", () => ({ io: vi.fn() }));
@@ -24,6 +24,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.mocked(io).mockReset();
 });
@@ -54,6 +55,16 @@ function setup(path = "/game/versus") {
 
 const path = () => screen.getByRole("status", { name: "path" });
 
+// As after reloading the page in a room.
+function inRoom() {
+  sessionStorage.setItem("versusRoomCode", "QX7K2M9P");
+  const page = setup();
+  page.fire("connect");
+  return page;
+}
+
+const createButton = () => screen.getByRole("button", { name: "Create lobby" });
+
 describe("without a player profile", () => {
   it("says one is needed and doesn't connect", () => {
     localStorage.removeItem("token");
@@ -76,15 +87,46 @@ describe("without a player profile", () => {
 });
 
 describe("rooms", () => {
-  it("shows the hub, then the lobby, and reports being in a room", () => {
-    const { fire, onRoomChange } = setup();
-    fire("connect");
-    expect(screen.getByRole("button", { name: "Create lobby" })).toBeEnabled();
+  it("starts a countdown at its full length", () => {
+    vi.useFakeTimers({ now: 100_000 });
+    const { fire } = inRoom();
+    // The clock ticks every 200 ms, so it is behind when a snapshot lands.
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
+
+    fire(
+      "room:state",
+      roomView({
+        phase: "in_round",
+        serverNow: 500_000,
+        round: round({ startsAt: 505_000, endsAt: 595_000 }),
+      }),
+    );
+
+    expect(screen.getByRole("timer", { name: "Starts in" })).toHaveTextContent(
+      "5",
+    );
+  });
+
+  it("shows the hub without opening a connection", () => {
+    setup();
+    expect(createButton()).toBeEnabled();
+    expect(io).not.toHaveBeenCalled();
+  });
+
+  it("connects on Create lobby, then shows the lobby and reports the room", async () => {
+    const { fire, onRoomChange, user } = setup();
     expect(onRoomChange).toHaveBeenLastCalledWith(false);
+
+    await user.click(createButton());
+    expect(createButton()).toBeDisabled();
+    fire("connect");
+    expect(socket.of("room:create")).toHaveLength(1);
 
     fire("room:state", roomView());
 
-    expect(screen.getByText("QX7K 2M9P")).toBeInTheDocument();
+    expect(screen.getByText("•••• ••••")).toBeInTheDocument();
     expect(onRoomChange).toHaveBeenLastCalledWith(true);
   });
 
@@ -130,8 +172,7 @@ describe("rooms", () => {
       "Your player profile wasn't accepted",
     ],
   ])("has a screen for being %s", (_name, happen, heading) => {
-    const { fire, onRoomChange } = setup();
-    fire("connect");
+    const { fire, onRoomChange } = inRoom();
     fire("room:state", roomView());
 
     act(happen);
@@ -152,15 +193,14 @@ describe("rooms", () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Back to versus" }));
-    fire("connect");
 
-    expect(
-      screen.getByRole("button", { name: "Create lobby" }),
-    ).toBeInTheDocument();
+    expect(createButton()).toBeEnabled();
+    expect(io).toHaveBeenCalledOnce();
   });
 
-  it("says when it can't connect", () => {
-    const { fire } = setup();
+  it("says when it can't connect", async () => {
+    const { fire, user } = setup();
+    await user.click(createButton());
     fire("connect_error", new Error("INTERNAL"));
     expect(
       screen.getByRole("heading", { name: "Can't connect" }),
@@ -168,13 +208,12 @@ describe("rooms", () => {
   });
 
   it("covers the room while the connection is lost", () => {
-    const { fire } = setup();
-    fire("connect");
+    const { fire } = inRoom();
     fire("room:state", roomView());
 
     fire("disconnect", "transport close");
 
     expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
-    expect(screen.getByText("QX7K 2M9P")).toBeInTheDocument();
+    expect(screen.getByText("•••• ••••")).toBeInTheDocument();
   });
 });
