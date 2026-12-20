@@ -39,6 +39,16 @@ describe("versus payload schemas", () => {
     ).toBe(true);
   });
 
+  it.each([
+    { monochrome: true },
+    { flipped: false },
+    { simpleResource: true },
+    { blur: "blocky" },
+    { blur: "smooth", monochrome: false },
+  ])("accepts the modifier change %p", (settings) => {
+    expect(ok(settingsBody)({ settings })).toBe(true);
+  });
+
   it.each([30, 60, 90, 120, 180])("accepts a %i s time limit", (seconds) => {
     expect(ok(settingsBody)({ settings: { timeLimitSec: seconds } })).toBe(
       true,
@@ -57,6 +67,11 @@ describe("versus payload schemas", () => {
     { modes: ["item", "item"] },
     { timeLimitSec: 45 },
     { scoring: "fast" },
+    { monochrome: "yes" },
+    { flipped: 1 },
+    { simpleResource: null },
+    { blur: "pixelated" },
+    { blur: true },
   ])("rejects the settings %p", (settings) => {
     expect(ok(settingsBody)({ settings })).toBe(false);
   });

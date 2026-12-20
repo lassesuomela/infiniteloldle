@@ -61,6 +61,60 @@ describe("champion target", () => {
     await expect(target?.evaluate("Nobody")).resolves.toBeNull();
   });
 
+  describe("with a simplified resource", () => {
+    const energy = championFixture({
+      id: 3,
+      name: "Zed",
+      championKey: "Zed",
+      resource: "Energy",
+    });
+    const fury = championFixture({
+      id: 4,
+      name: "Shyvana",
+      championKey: "Shyvana",
+      resource: "Fury",
+    });
+
+    const describeResource = async (
+      guess: string,
+      rules?: { simpleResource: boolean },
+    ) => {
+      const target = await championMode.loadTarget(4);
+      const result = await target?.evaluate(guess, rules);
+      const [shown, compared] = result?.feedback().properties ?? [];
+      return { resource: shown?.resource, same: compared?.sameResource };
+    };
+
+    beforeEach(() => {
+      champs.findById.mockResolvedValue(fury);
+      champs.findByName.mockImplementation(async (name) =>
+        name === "Ahri" ? ahri : name === "Zed" ? energy : fury,
+      );
+    });
+
+    it("says Mana or Manaless and still compares the real resources", async () => {
+      await expect(
+        describeResource("Ahri", { simpleResource: true }),
+      ).resolves.toEqual({ resource: "Mana", same: false });
+      await expect(
+        describeResource("Zed", { simpleResource: true }),
+      ).resolves.toEqual({ resource: "Manaless", same: false });
+      await expect(
+        describeResource("Shyvana", { simpleResource: true }),
+      ).resolves.toEqual({ resource: "Manaless", same: true });
+    });
+
+    it("shows the real resource without it", async () => {
+      await expect(describeResource("Zed")).resolves.toEqual({
+        resource: "Energy",
+        same: false,
+      });
+      await expect(
+        describeResource("Zed", { simpleResource: false }),
+      ).resolves.toEqual({ resource: "Energy", same: false });
+    });
+  });
+
   it("is null for a missing target", async () => {
     champs.findById.mockResolvedValue(null);
 

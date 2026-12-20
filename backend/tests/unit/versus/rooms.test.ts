@@ -42,6 +42,10 @@ describe("creating and joining", () => {
         modes: ["champion", "splash", "ability", "item", "oldItem"],
         timeLimitSec: 90,
         scoring: "first",
+        monochrome: false,
+        flipped: false,
+        simpleResource: false,
+        blur: "smooth",
       },
       players: [
         { id: 1, nickname: "Player1", isHost: true, status: "connected" },
@@ -167,6 +171,51 @@ describe("settings messages", () => {
       { setting: "rounds", before: 10, after: 9 },
       { setting: "rounds", before: 9, after: 10 },
     ]);
+  });
+
+  it("name each modifier and the blur style", () => {
+    lobby(h, 2);
+    h.engine.updateSettings(1, {
+      monochrome: true,
+      flipped: true,
+      simpleResource: true,
+      blur: "blocky",
+    });
+
+    expect(changes()).toStrictEqual([
+      { setting: "monochrome", before: false, after: true },
+      { setting: "flipped", before: false, after: true },
+      { setting: "simpleResource", before: false, after: true },
+      { setting: "blur", before: "smooth", after: "blocky" },
+    ]);
+    expect(h.view(2).settings).toMatchObject({
+      monochrome: true,
+      flipped: true,
+      simpleResource: true,
+      blur: "blocky",
+    });
+  });
+
+  it("vanish when a modifier is switched back", () => {
+    lobby(h, 2);
+    h.engine.updateSettings(1, { monochrome: true });
+    h.engine.updateSettings(1, { monochrome: false });
+
+    expect(changes()).toStrictEqual([]);
+  });
+
+  it("only let the host change a modifier, and only in the lobby", async () => {
+    lobby(h, 2);
+    expect(errorCode(() => h.engine.updateSettings(2, { flipped: true }))).toBe(
+      "NOT_HOST",
+    );
+    expect(h.view(1).settings.flipped).toBe(false);
+
+    h.engine.start(1, true);
+    await advance(0);
+    expect(errorCode(() => h.engine.updateSettings(1, { flipped: true }))).toBe(
+      "INVALID_STATE",
+    );
   });
 
   it("ignore an update that changes nothing", () => {

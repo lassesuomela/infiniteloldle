@@ -31,11 +31,17 @@ export type TargetAnswer = {
   title: string | null;
 };
 
+// Changes to how a guess is described that a versus room can switch on.
+export type GuessRules = { simpleResource?: boolean };
+
 export type LoadedTarget<Feedback> = {
   answer: TargetAnswer;
   asset: () => Promise<RoundAsset>;
   // Resolves to null for an unknown name.
-  evaluate: (guess: string) => Promise<Evaluation<Feedback> | null>;
+  evaluate: (
+    guess: string,
+    rules?: GuessRules,
+  ) => Promise<Evaluation<Feedback> | null>;
 };
 
 export type Evaluation<Feedback> = {

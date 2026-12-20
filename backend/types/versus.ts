@@ -17,6 +17,7 @@ export const VERSUS_MODES = [
 
 export type VersusMode = (typeof VERSUS_MODES)[number];
 export type VersusScoring = "first" | "speed";
+export type VersusBlur = "smooth" | "blocky";
 
 export type VersusPhase =
   "lobby" | "preparing_round" | "in_round" | "round_end" | "game_end";
@@ -31,6 +32,12 @@ export type VersusSettings = {
   // null turns the limit off.
   timeLimitSec: 30 | 60 | 90 | 120 | 180 | null;
   scoring: VersusScoring;
+  // Picture modes: the picture loses its colour / is turned upside down.
+  monochrome: boolean;
+  flipped: boolean;
+  // Champion mode: the resource column only says Mana or Manaless.
+  simpleResource: boolean;
+  blur: VersusBlur;
 };
 
 export type VersusFeedback =

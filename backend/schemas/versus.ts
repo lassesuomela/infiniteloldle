@@ -32,6 +32,10 @@ export const settingsBody = z.object({
         z.null(),
       ]),
       scoring: z.enum(["first", "speed"]),
+      monochrome: z.boolean(),
+      flipped: z.boolean(),
+      simpleResource: z.boolean(),
+      blur: z.enum(["smooth", "blocky"]),
     })
     .partial(),
 });

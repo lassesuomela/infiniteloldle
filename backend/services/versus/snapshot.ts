@@ -4,7 +4,7 @@ import { VersusKeys } from "../../helpers/redisKeys";
 import type { Room } from "./room";
 
 // Bump when `Room` changes shape, so a deploy drops rooms it can't read.
-const FORMAT = 1;
+const FORMAT = 2;
 const TTL_SECONDS = 1800;
 
 const stored = z.looseObject({

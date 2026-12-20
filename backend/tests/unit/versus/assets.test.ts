@@ -93,3 +93,197 @@ describe("prepareAsset", () => {
     expect(first.stages.some((stage) => stage.equals(source))).toBe(false);
   });
 });
+
+// A raw RGB read of a stage, for checking what the pixels look like.
+async function pixels(stage: Buffer) {
+  const { data, info } = await sharp(stage)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height };
+}
+
+// Red in the top left, blue everywhere else.
+async function markedSource(): Promise<Buffer> {
+  const width = 400;
+  const height = 240;
+  const raw = Buffer.alloc(width * height * 3);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const red = x < 100 && y < 60;
+      raw.set(red ? [255, 0, 0] : [0, 0, 255], (y * width + x) * 3);
+    }
+  }
+  return sharp(raw, { raw: { width, height, channels: 3 } })
+    .webp({ lossless: true })
+    .toBuffer();
+}
+
+const colourSpread = (data: Buffer): number => {
+  let spread = 0;
+  for (let i = 0; i < data.length; i += 3) {
+    const r = data[i] ?? 0;
+    const g = data[i + 1] ?? 0;
+    const b = data[i + 2] ?? 0;
+    spread = Math.max(spread, Math.abs(r - g), Math.abs(g - b));
+  }
+  return spread;
+};
+
+const plain = { monochrome: false, flipped: false, blur: "smooth" } as const;
+
+describe("monochrome", () => {
+  it("takes the colour out of every stage", async () => {
+    const prepared = await prepareAsset(
+      { kind: "image", source },
+      { ...plain, monochrome: true },
+    );
+    if (!prepared) throw new Error("Nothing prepared");
+
+    for (const stage of prepared.stages) {
+      // eslint-disable-next-line no-await-in-loop
+      expect(colourSpread((await pixels(stage)).data)).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("leaves a coloured picture coloured otherwise", async () => {
+    const prepared = await prepareAsset({ kind: "image", source }, plain);
+    if (!prepared) throw new Error("Nothing prepared");
+
+    const last = prepared.stages[STAGES - 1] ?? source;
+    expect(colourSpread((await pixels(last)).data)).toBeGreaterThan(40);
+  });
+});
+
+describe("flipped", () => {
+  const redAt = async (stage: Buffer, fromRight: boolean) => {
+    const { data, width, height } = await pixels(stage);
+    const x = fromRight ? width - 12 : 12;
+    const y = fromRight ? height - 12 : 12;
+    const at = (y * width + x) * 3;
+    return (data[at] ?? 0) > 200 && (data[at + 2] ?? 255) < 60;
+  };
+
+  it("turns the sharp picture upside down", async () => {
+    const marked = await markedSource();
+    const flipped = await prepareAsset(
+      { kind: "image", source: marked },
+      { ...plain, flipped: true },
+    );
+    const upright = await prepareAsset(
+      { kind: "image", source: marked },
+      plain,
+    );
+    if (!flipped || !upright) throw new Error("Nothing prepared");
+
+    const [first, last] = [
+      flipped.stages[STAGES - 1],
+      upright.stages[STAGES - 1],
+    ];
+    if (!first || !last) throw new Error("No sharp stage");
+    await expect(redAt(last, false)).resolves.toBe(true);
+    await expect(redAt(last, true)).resolves.toBe(false);
+    await expect(redAt(first, true)).resolves.toBe(true);
+    await expect(redAt(first, false)).resolves.toBe(false);
+  });
+});
+
+describe("blocky blur", () => {
+  // Columns where some row changes colour are the edges between blocks.
+  const edges = async (stage: Buffer) => {
+    const { data, width, height } = await pixels(stage);
+    const columns = new Set<number>();
+    for (let y = 0; y < height; y++) {
+      for (let x = 1; x < width; x++) {
+        const at = (y * width + x) * 3;
+        if (
+          data[at] !== data[at - 3] ||
+          data[at + 1] !== data[at - 2] ||
+          data[at + 2] !== data[at - 1]
+        ) {
+          columns.add(x);
+        }
+      }
+    }
+    return { columns: [...columns].sort((a, b) => a - b), width };
+  };
+
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+  it("makes square blocks that get finer at every stage", async () => {
+    const prepared = await prepareAsset(
+      { kind: "image", source },
+      { ...plain, blur: "blocky" },
+    );
+    if (!prepared) throw new Error("Nothing prepared");
+
+    const counts: number[] = [];
+    for (const [index, stage] of prepared.stages.entries()) {
+      if (index === STAGES - 1) break;
+      // eslint-disable-next-line no-await-in-loop
+      const { columns, width } = await edges(stage);
+      const cell = columns.reduce(gcd, width);
+      // Late stages are fine enough to be a single pixel per cell.
+      if (index < 10) expect(cell).toBeGreaterThan(1);
+      expect(width % cell).toBe(0);
+      counts.push(width / cell);
+    }
+    expect(counts[0]).toBeLessThanOrEqual(12);
+    expect(counts).toEqual([...counts].sort((a, b) => a - b));
+    expect(counts.at(-1)).toBeGreaterThan(counts[0] ?? 0);
+  });
+
+  it("ends on the sharp picture", async () => {
+    const smooth = await prepareAsset({ kind: "image", source }, plain);
+    const blocky = await prepareAsset(
+      { kind: "image", source },
+      { ...plain, blur: "blocky" },
+    );
+    if (!smooth || !blocky) throw new Error("Nothing prepared");
+
+    const [a, b] = [smooth.stages[STAGES - 1], blocky.stages[STAGES - 1]];
+    if (!a || !b) throw new Error("No sharp stage");
+    const [sharpA, sharpB] = await Promise.all([
+      sharp(a).metadata(),
+      sharp(b).metadata(),
+    ]);
+    expect(sharpB.width).toBeGreaterThanOrEqual(400 * 0.94 - 1);
+    expect(sharpB.width).toBeLessThanOrEqual(400 * 0.98);
+    expect(sharpA.format).toBe(sharpB.format);
+    expect((await edges(b)).columns.length).toBeGreaterThan(100);
+  });
+
+  it("combines with monochrome and flipping", async () => {
+    const prepared = await prepareAsset(
+      { kind: "image", source },
+      { monochrome: true, flipped: true, blur: "blocky" },
+    );
+    if (!prepared) throw new Error("Nothing prepared");
+
+    expect(prepared.stages).toHaveLength(STAGES);
+    expect(
+      colourSpread((await pixels(prepared.stages[0] ?? source)).data),
+    ).toBe(0);
+  });
+
+  it("copes with a picture smaller than its cells", async () => {
+    const tiny = await sharp({
+      create: { width: 6, height: 4, channels: 3, background: "#c33" },
+    })
+      .webp({ lossless: true })
+      .toBuffer();
+
+    const prepared = await prepareAsset(
+      { kind: "image", source: tiny },
+      { ...plain, blur: "blocky" },
+    );
+
+    expect(prepared?.stages).toHaveLength(STAGES);
+  });
+
+  it("still has nothing to prepare without a picture", async () => {
+    await expect(
+      prepareAsset({ kind: "none" }, { ...plain, blur: "blocky" }),
+    ).resolves.toBeNull();
+  });
+});

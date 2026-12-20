@@ -7,6 +7,7 @@ import {
   createHarness,
   errorCode,
   fakeContent,
+  fakePrepare,
   fakeTarget,
   lobby,
   playing,
@@ -77,6 +78,56 @@ describe("saving rooms", () => {
 
     await expect(cache.redis.exists(key(code))).resolves.toBe(0);
     await expect(cache.redis.smembers("versus:rooms")).resolves.toEqual([]);
+  });
+});
+
+describe("room modifiers", () => {
+  const modifiers = {
+    monochrome: true,
+    flipped: true,
+    simpleResource: true,
+    blur: "blocky",
+  } as const;
+  const picture = { monochrome: true, flipped: true, blur: "blocky" };
+
+  it("go into the pictures of a round", async () => {
+    const prepare = jest.fn(fakePrepare);
+    h.engine.close();
+    h = createHarness(prepare);
+
+    await playing(h, 2, modifiers);
+
+    expect(prepare).toHaveBeenCalledWith(expect.anything(), picture);
+  });
+
+  it("go into a picture made again after a restart", async () => {
+    const code = await playing(h, 2, modifiers);
+    await restart();
+    const prepare = jest.fn(fakePrepare);
+    restarted.engine.close();
+    restarted = createHarness(prepare);
+    await restarted.engine.restore();
+    await written();
+
+    restarted.engine.join(user(1), code);
+    restarted.engine.join(user(2), code);
+    await advance(0);
+
+    expect(prepare).toHaveBeenCalledWith(expect.anything(), picture);
+    expect(restarted.view(1).settings).toMatchObject(modifiers);
+  });
+
+  it("go into the feedback of each guess", async () => {
+    const evaluate = jest.fn(async () => null);
+    jest.mocked(loadContent).mockImplementation(async () => {
+      const content = fakeContent(1);
+      return { ...content, target: { ...content.target, evaluate } };
+    });
+    await playing(h, 2, modifiers);
+
+    await h.engine.guess(1, "Ahri").catch(() => undefined);
+
+    expect(evaluate).toHaveBeenCalledWith("Ahri", { simpleResource: true });
   });
 });
 
@@ -172,6 +223,21 @@ describe("after a restart", () => {
     expect(errorCode(() => restarted.engine.join(user(1), "OLD00000"))).toBe(
       "ROOM_NOT_FOUND",
     );
+  });
+
+  it("drops a room saved before the modifiers existed", async () => {
+    const code = lobby(h, 2);
+    await written();
+    const stored = JSON.parse((await cache.redis.get(key(code))) ?? "{}");
+    await cache.redis.set(key(code), JSON.stringify({ ...stored, format: 1 }));
+
+    await restarted.engine.restore();
+    await written();
+
+    expect(errorCode(() => restarted.engine.join(user(1), code))).toBe(
+      "ROOM_NOT_FOUND",
+    );
+    await expect(cache.redis.exists(key(code))).resolves.toBe(0);
   });
 
   it("starts empty when Redis fails", async () => {

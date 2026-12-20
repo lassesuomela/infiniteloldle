@@ -13,6 +13,7 @@ import {
   MAX_BLUR,
   prepareAsset,
   stageBlur,
+  type PictureModifiers,
   type PrepareAsset,
   type PreparedAsset,
 } from "./assets";
@@ -79,6 +80,12 @@ const randomCode = (): string =>
   Array.from({ length: 8 }, () =>
     CODE_CHARS.charAt(randomInt(CODE_CHARS.length)),
   ).join("");
+
+const pictureOf = ({
+  monochrome,
+  flipped,
+  blur,
+}: VersusSettings): PictureModifiers => ({ monochrome, flipped, blur });
 
 const roundKey = (room: Room): string =>
   `${room.gameNumber}:${room.roundNumber}`;
@@ -320,7 +327,7 @@ export function createVersusEngine(
       if (!isWanted()) return;
       const id = randomUUID();
       const { target, mode, pickedId, targetRef } = content;
-      const asset = await prepare(content.asset);
+      const asset = await prepare(content.asset, pictureOf(room.settings));
       if (!isWanted()) return;
       attachRound(
         room,
@@ -345,7 +352,10 @@ export function createVersusEngine(
     if (runtime.current?.roundId === round.id) return runtime.current;
     const target = await loadTarget(round.mode, round.targetRef);
     if (!target) throw new Error("Round target no longer exists");
-    const asset = await prepare(await target.asset());
+    const asset = await prepare(
+      await target.asset(),
+      pictureOf(runtime.room.settings),
+    );
     if (runtime.current?.roundId === round.id) return runtime.current;
     runtime.current = { roundId: round.id, target, asset, sent: new Map() };
     return runtime.current;
@@ -479,7 +489,9 @@ export function createVersusEngine(
       return enqueue(runtime, async () => {
         const round = checkGuess(room, userId, guess, receivedAt);
         const { target } = await currentTarget(runtime, round);
-        const result = await target.evaluate(guess);
+        const result = await target.evaluate(guess, {
+          simpleResource: room.settings.simpleResource,
+        });
         if (!result) throw new VersusError("UNKNOWN_GUESS");
         if (room.round?.id !== round.id) throw new VersusError("ROUND_OVER");
         const correct = result.isCorrect;

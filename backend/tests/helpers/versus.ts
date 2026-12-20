@@ -1,5 +1,9 @@
 import { VersusError } from "../../services/errors";
-import { sealStages, STAGES } from "../../services/versus/assets";
+import {
+  sealStages,
+  STAGES,
+  type PrepareAsset,
+} from "../../services/versus/assets";
 import type { Content } from "../../services/versus/content";
 import {
   createVersusEngine,
@@ -26,7 +30,7 @@ export const TEST_WEBP = Buffer.from(
 
 // Real sealing without sharp: sharp finishes on its own threads, which fake
 // timers can't wait for.
-export const fakePrepare = async (asset: { kind: string; source?: Buffer }) =>
+export const fakePrepare: PrepareAsset = async (asset) =>
   asset.kind === "none"
     ? null
     : sealStages(
@@ -60,7 +64,7 @@ export const fakeContent = (n: number): Content => ({
   asset: { kind: "image", source: TEST_WEBP },
 });
 
-export function createHarness() {
+export function createHarness(prepare: PrepareAsset = fakePrepare) {
   const views = new Map<number, VersusRoomView>();
   const sent: { userId: number; view: VersusRoomView }[] = [];
   const assets: { userId: number; payload: VersusRoundAsset }[] = [];
@@ -76,7 +80,7 @@ export function createHarness() {
       stage: (userId, payload) => stages.push({ userId, payload }),
       removed: (userId, reason) => removed.push({ userId, reason }),
     },
-    { prepare: fakePrepare },
+    { prepare },
   );
   const view = (userId: number): VersusRoomView => {
     const latest = views.get(userId);

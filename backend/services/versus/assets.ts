@@ -1,5 +1,6 @@
 import { createCipheriv, randomBytes, randomInt, randomUUID } from "crypto";
-import sharp from "sharp";
+import sharp, { type CreateRaw } from "sharp";
+import type { VersusSettings } from "../../types/versus";
 import type { RoundAsset } from "../modes/types";
 
 // Stage 0 is the most blurred and the last one is sharp. The server sends a
@@ -18,6 +19,25 @@ export const stageBlur = (stage: number): number =>
 
 // Enough pixels per sigma that scaling a small stage up doesn't show.
 const PIXELS_PER_SIGMA = 6;
+
+// How the host wants the pictures altered. It is applied here, so the client
+// only ever receives the finished picture.
+export type PictureModifiers = Pick<
+  VersusSettings,
+  "monochrome" | "flipped" | "blur"
+>;
+
+const NO_MODIFIERS: PictureModifiers = {
+  monochrome: false,
+  flipped: false,
+  blur: "smooth",
+};
+
+// A block of this many sigmas across looks about as coarse as that blur.
+const BLOCK_PER_SIGMA = 3.5;
+// Blocky stages are this wide, give or take the whole number of pixels per
+// block, so a small picture still shows crisp blocks when it is scaled up.
+const BLOCKY_WIDTH = 480;
 
 export type PreparedAsset = {
   id: string;
@@ -46,34 +66,89 @@ function seal(image: Buffer, key: Buffer): PreparedAsset["sealed"] {
   return { iv: iv.toString("base64"), data: data.toString("base64") };
 }
 
-async function makeStages(source: Buffer): Promise<Buffer[]> {
+type Pixels = { data: Buffer; raw: CreateRaw };
+
+// The cropped picture with the modifiers applied, as pixels every stage reads.
+async function basePicture(
+  source: Buffer,
+  { monochrome, flipped }: PictureModifiers,
+): Promise<Pixels> {
   const { width, height } = await sharp(source).metadata();
   if (!width || !height) throw new Error("Round picture has no size");
   const left = Math.floor(width * cropShare());
   const top = Math.floor(height * cropShare());
-  const crop = {
+  let picture = sharp(source).extract({
     left,
     top,
     width: width - left - Math.floor(width * cropShare()),
     height: height - top - Math.floor(height * cropShare()),
+  });
+  if (monochrome) picture = picture.greyscale();
+  if (flipped) picture = picture.rotate(180);
+  const { data, info } = await picture
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return {
+    data,
+    raw: { width: info.width, height: info.height, channels: info.channels },
   };
+}
+
+const smoothStage = ({ data, raw }: Pixels, blur: number): Promise<Buffer> => {
+  const picture = sharp(data, { raw });
+  if (blur === 0) return picture.webp({ quality: quality() }).toBuffer();
+  // A blurred stage carries little detail, so it is sent only as wide as
+  // its blur needs, and the browser scales it up.
+  const width = Math.min(
+    raw.width,
+    Math.max(8, Math.ceil(PIXELS_PER_SIGMA / blur)),
+  );
+  return picture
+    .resize({ width })
+    .blur(Math.max(blur * width, 0.3))
+    .webp({ quality: quality() })
+    .toBuffer();
+};
+
+async function blockyStage(
+  { data, raw }: Pixels,
+  blur: number,
+): Promise<Buffer> {
+  if (blur === 0) {
+    return sharp(data, { raw }).webp({ quality: quality() }).toBuffer();
+  }
+  const across = Math.min(
+    Math.ceil(1 / (BLOCK_PER_SIGMA * blur)),
+    raw.width,
+    BLOCKY_WIDTH,
+  );
+  const down = Math.max(1, Math.round((across * raw.height) / raw.width));
+  const scale = Math.floor(BLOCKY_WIDTH / across);
+  const cells = await sharp(data, { raw })
+    .resize(across, down, { fit: "fill" })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  // Lossless, so the edges between blocks stay exact.
+  return sharp(cells.data, {
+    raw: {
+      width: cells.info.width,
+      height: cells.info.height,
+      channels: cells.info.channels,
+    },
+  })
+    .resize(across * scale, down * scale, { kernel: "nearest", fit: "fill" })
+    .webp({ lossless: true })
+    .toBuffer();
+}
+
+async function makeStages(
+  source: Buffer,
+  modifiers: PictureModifiers,
+): Promise<Buffer[]> {
+  const base = await basePicture(source, modifiers);
+  const stage = modifiers.blur === "blocky" ? blockyStage : smoothStage;
   return Promise.all(
-    Array.from({ length: STAGES }, (_, stage) => {
-      const picture = sharp(source).extract(crop);
-      const blur = stageBlur(stage);
-      if (blur === 0) return picture.webp({ quality: quality() }).toBuffer();
-      // A blurred stage carries little detail, so it is sent only as wide as
-      // its blur needs, and the browser scales it up.
-      const stageWidth = Math.min(
-        crop.width,
-        Math.max(8, Math.ceil(PIXELS_PER_SIGMA / blur)),
-      );
-      return picture
-        .resize({ width: stageWidth })
-        .blur(Math.max(blur * stageWidth, 0.3))
-        .webp({ quality: quality() })
-        .toBuffer();
-    }),
+    Array.from({ length: STAGES }, (_, index) => stage(base, stageBlur(index))),
   );
 }
 
@@ -86,9 +161,10 @@ export function sealStages(stages: Buffer[]): PreparedAsset {
 
 export async function prepareAsset(
   asset: RoundAsset,
+  modifiers: PictureModifiers = NO_MODIFIERS,
 ): Promise<PreparedAsset | null> {
   if (asset.kind === "none") return null;
-  return sealStages(await makeStages(asset.source));
+  return sealStages(await makeStages(asset.source, modifiers));
 }
 
 export type PrepareAsset = typeof prepareAsset;

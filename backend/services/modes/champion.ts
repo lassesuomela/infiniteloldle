@@ -24,7 +24,7 @@ const loadTarget = async (
       title: target.title,
     },
     asset: async () => ({ kind: "none" }),
-    evaluate: async (guess) => {
+    evaluate: async (guess, rules) => {
       const guessed = await championV2.findByName(guess);
       if (!guessed) return null;
       const isCorrect = guess === target.name;
@@ -36,7 +36,7 @@ const loadTarget = async (
         log: { target: target.name },
         feedback: () => ({
           properties: [
-            describeChampion(guessed),
+            describeChampion(guessed, rules),
             compareChampions(guessed, target),
           ],
           ...(isCorrect ? { title: target.title } : {}),
