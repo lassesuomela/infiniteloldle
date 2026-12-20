@@ -123,6 +123,7 @@ export type VersusRoomView = {
     guesses: VersusGuess[];
     // Set once this player has solved the current round.
     answer: TargetAnswer | null;
+    points: number | null;
   };
   nextRoundAt: number | null;
   // Filled between rounds and after the game.

@@ -53,6 +53,8 @@ type Runtime = {
   } | null;
   loading: string | null;
   saved: string;
+  // Who opened the room. Not stored, so restored rooms don't count against anyone.
+  creatorIp: string | null;
 };
 
 const CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -85,8 +87,12 @@ export function createVersusEngine(notifier: VersusNotifier) {
   const rooms = new Map<string, Runtime>();
   const roomOf = new Map<number, string>();
 
-  const runtimeFor = (room: Room): Runtime => ({
+  const runtimeFor = (
+    room: Room,
+    creatorIp: string | null = null,
+  ): Runtime => ({
     room,
+    creatorIp,
     queue: Promise.resolve(),
     timer: null,
     current: null,
@@ -273,6 +279,9 @@ export function createVersusEngine(notifier: VersusNotifier) {
     commit(runtime);
   }
 
+  const roomsFrom = (ip: string): number =>
+    [...rooms.values()].filter((runtime) => runtime.creatorIp === ip).length;
+
   const act = (userId: number, change: (room: Room, now: number) => void) => {
     const runtime = requireRoom(userId);
     change(runtime.room, Date.now());
@@ -280,12 +289,16 @@ export function createVersusEngine(notifier: VersusNotifier) {
   };
 
   return {
-    create(user: VersusUser) {
+    create(user: VersusUser, ip: string | null = null) {
       if (rooms.size >= RULES.maxRooms) throw new VersusError("SERVER_FULL");
+      // Connected lobbies never expire, so a few addresses could fill the server.
+      if (ip !== null && roomsFrom(ip) >= RULES.maxRoomsPerIp) {
+        throw new VersusError("RATE_LIMITED");
+      }
       leaveCurrent(user.id);
       let code = randomCode();
       while (rooms.has(code)) code = randomCode();
-      const runtime = runtimeFor(newRoom(code, user, Date.now()));
+      const runtime = runtimeFor(newRoom(code, user, Date.now()), ip);
       rooms.set(code, runtime);
       roomOf.set(user.id, code);
       commit(runtime);

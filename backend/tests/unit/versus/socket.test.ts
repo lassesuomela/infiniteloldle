@@ -247,6 +247,34 @@ describe("sessions", () => {
   });
 });
 
+describe("rooms per address", () => {
+  it("refuses a fifth room and frees the slot when one closes", async () => {
+    const first = await player(1);
+    const others = [await player(2), await player(3), await player(4)];
+    for (const host of [first, ...others]) {
+      await expect(ask(host, "room:create", {})).resolves.toMatchObject({
+        ok: true,
+      });
+    }
+    const fifth = await player(5);
+
+    await expect(ask(fifth, "room:create", {})).resolves.toEqual({
+      ok: false,
+      error: "RATE_LIMITED",
+    });
+    const elsewhere = await player(6, "10.0.0.2");
+    await expect(ask(elsewhere, "room:create", {})).resolves.toMatchObject({
+      ok: true,
+    });
+
+    await ask(first, "room:leave", {});
+
+    await expect(ask(fifth, "room:create", {})).resolves.toMatchObject({
+      ok: true,
+    });
+  });
+});
+
 describe("a round over sockets", () => {
   it("delivers the asset, takes guesses and hides the answer", async () => {
     const info = jest.spyOn(logger, "info");

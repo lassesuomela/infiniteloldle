@@ -46,6 +46,7 @@ Real-time rooms served on `/socket.io` by `sockets/versus.ts`, attached in `serv
 - `sockets/` plays the controller's part: authenticate in `io.use`, rate limit, validate with `schemas/versus.ts`, call the engine, ack `{ ok: true, ... }` or `{ ok: false, error: <code> }`. The event and payload types are in `types/versus.ts`.
 - `services/versus/`: `engine.ts` owns the rooms, timers and publishing. The rules (`lobby`, `game`, `presence`, `chat`, `machine`) are synchronous functions over a plain `Room`. Don't `await` between reading and writing a room.
 - Rooms live in memory, so only one API instance can run. Redis (`VersusKeys`) holds a snapshot for restarts, rewritten on state changes but not on wrong guesses. Bump `FORMAT` in `snapshot.ts` when `Room` changes shape.
+- One address (`x-real-ip`) may have 4 live rooms (`RULES.maxRoomsPerIp`), because connected lobbies never expire. The count is in memory, so rooms restored after a restart don't count.
 - Clients render from `room:state`, built per player by `view.ts`. Anything that can reveal the answer has to be filtered there; `round:asset` carries the round's image.
 - Versus guesses are not recorded with `gameTracking`: a solo `GameTypes` value would mark the player's solo round as solved.
 

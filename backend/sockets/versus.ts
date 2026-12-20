@@ -150,7 +150,9 @@ export function attachVersus(
       return {};
     };
 
-    on("room:create", "create", schemas.noBody, () => engine.create(user));
+    on("room:create", "create", schemas.noBody, () =>
+      engine.create(user, socket.data.ip),
+    );
     on("room:join", "join", schemas.roomCodeBody, ({ code }) =>
       engine.join(user, code),
     );

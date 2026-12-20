@@ -234,6 +234,19 @@ describe("speed scoring", () => {
   });
 });
 
+describe("points for the current round", () => {
+  it("are only in the view of the player who scored them", async () => {
+    await playing(h, 3, { scoring: "speed", timeLimitSec: 60 });
+    expect(h.view(1).me.points).toBeNull();
+
+    await advance(5000);
+    await h.engine.guess(1, answerName(1));
+
+    expect(h.view(1).me.points).toBe(93);
+    expect(h.view(2).me.points).toBeNull();
+  });
+});
+
 describe("time limit", () => {
   it("ends an unsolved round with no winner", async () => {
     await playing(h, 2, { timeLimitSec: 60 });

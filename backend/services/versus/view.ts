@@ -58,6 +58,7 @@ export function viewFor(
       id: userId,
       guesses: round?.guesses[userId] ?? [],
       answer: round?.solves[userId] ? round.answer : null,
+      points: round?.solves[userId]?.points ?? null,
     },
     nextRoundAt:
       room.phase === "round_end" && room.pausedAt === null

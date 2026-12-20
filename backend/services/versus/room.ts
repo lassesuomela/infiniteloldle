@@ -12,6 +12,7 @@ import { VersusError } from "../errors";
 
 export const RULES = {
   maxRooms: 500,
+  maxRoomsPerIp: 4,
   minPlayers: 2,
   readyTimeoutMs: 3000,
   countdownMs: 3000,
