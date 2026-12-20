@@ -21,7 +21,26 @@ export type Progress = {
   prepareTarget: (id: number) => Promise<NextTarget>;
 };
 
-type Evaluation<Feedback> = {
+export type RoundAsset =
+  | { kind: "none" }
+  | { kind: "image"; base64: string }
+  | { kind: "item"; itemId: number };
+
+export type TargetAnswer = {
+  name: string;
+  // Names the answer's sprite on the client.
+  key: string;
+  title: string | null;
+};
+
+export type LoadedTarget<Feedback> = {
+  answer: TargetAnswer;
+  asset: () => Promise<RoundAsset>;
+  // Resolves to null for an unknown name.
+  evaluate: (guess: string) => Promise<Evaluation<Feedback> | null>;
+};
+
+export type Evaluation<Feedback> = {
   isCorrect: boolean;
   targetId: number;
   targetVariantId?: number;
@@ -35,6 +54,8 @@ type Evaluation<Feedback> = {
 export type GameMode<Feedback> = {
   progress: Progress;
   unknownGuessMessage: string;
+  // `ref` is a `Progress.prepareTarget` variant id, or target id without variants.
+  loadTarget: (ref: number) => Promise<LoadedTarget<Feedback> | null>;
   // Resolves to null when the user's target no longer exists. The returned
   // function resolves to null for an unknown name.
   loadRound: (
