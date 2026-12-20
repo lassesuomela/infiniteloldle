@@ -71,6 +71,8 @@ export function attachVersus(
     state: (userId, view) => sessions.get(userId)?.emit("room:state", view),
     asset: (userId, payload) =>
       sessions.get(userId)?.emit("round:asset", payload),
+    stage: (userId, payload) =>
+      sessions.get(userId)?.emit("round:stage", payload),
     removed: (userId, reason) =>
       sessions.get(userId)?.emit("room:removed", { reason }),
   });

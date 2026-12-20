@@ -127,14 +127,15 @@ cmd_placeholders() {
     UNION ALL SELECT 'frontend/public/old_items', old_item_key FROM old_items
     UNION ALL SELECT 'frontend/public/champions', championKey FROM champions
     UNION ALL SELECT 'frontend/public/40_40/champions', championKey FROM champions
-    UNION ALL SELECT 'frontend/public/items', CAST(itemId AS CHAR) FROM items"
+    UNION ALL SELECT 'frontend/public/items', CAST(itemId AS CHAR) FROM items
+    UNION ALL SELECT 'backend/items', CAST(itemId AS CHAR) FROM items"
   local rows
   rows="$(docker exec loldle-agent-mysql mysql -uroot "-p${PASSWORD}" -N -B loldle -e "$sql" 2> >(grep -v "Using a password" >&2))"
 
   local dir name
   while IFS=$'\t' read -r dir name; do
     [[ -z "$dir" ]] && continue
-    if [[ "$dir" == "frontend/public/items" ]]; then
+    if [[ "$dir" == "frontend/public/items" || "$dir" == "backend/items" ]]; then
       [[ "$name" =~ ^[0-9]+$ ]] || { echo "agent-stack placeholders: invalid item id: $name" >&2; exit 1; }
     else
       [[ "$name" =~ ^[A-Za-z0-9_()-]+$ && "$name" != "NULL" ]] || { echo "agent-stack placeholders: invalid key: $name" >&2; exit 1; }

@@ -1,3 +1,4 @@
+import type Sharp from "sharp";
 import { prisma } from "../models/v2/prismaClient";
 import * as championRepo from "../models/v2/champion";
 import * as itemRepo from "../models/v2/item";
@@ -15,15 +16,22 @@ import { defined } from "./helpers/defined";
 
 // CI has no game images, and only the rows behind a round matter here.
 jest.mock("../services/images", () => ({
-  readBase64: jest.fn(async () => "image"),
+  readImage: jest.fn(async () => {
+    const sharp = jest.requireActual<typeof Sharp>("sharp");
+    return sharp({
+      create: { width: 32, height: 24, channels: 3, background: "#888" },
+    })
+      .webp()
+      .toBuffer();
+  }),
 }));
 
 const ASSET_KINDS = {
   champion: "none",
-  splash: "image",
-  ability: "image",
-  item: "item",
-  oldItem: "image",
+  splash: "sealed",
+  ability: "sealed",
+  item: "sealed",
+  oldItem: "sealed",
 } satisfies Record<VersusMode, string>;
 
 const names = async (mode: VersusMode): Promise<string[]> => {
@@ -53,6 +61,7 @@ describe.each(VERSUS_MODES)("a versus round in %s mode", (mode) => {
     const engine = createVersusEngine({
       state: (userId, view) => views.set(userId, view),
       asset: (_userId, payload) => assets.push(payload),
+      stage: () => undefined,
       removed: () => undefined,
     });
     const view = () => defined(views.get(1));
@@ -85,6 +94,7 @@ describe.each(VERSUS_MODES)("a versus round in %s mode", (mode) => {
       history: [{ mode, answer: { name: answer } }],
     });
     expect(defined(assets[0]).asset.kind).toBe(ASSET_KINDS[mode]);
+    expect(JSON.stringify(assets)).not.toMatch(/itemId|base64/);
     engine.close();
     load.mockRestore();
   });

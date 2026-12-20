@@ -1,6 +1,6 @@
 import * as ability from "../../models/v2/ability";
 import * as championV2 from "../../models/v2/champion";
-import { readBase64 } from "../images";
+import { readImage } from "../images";
 import { abilityProgress } from "./progress";
 import type { GameMode, LoadedTarget } from "./types";
 
@@ -23,7 +23,7 @@ const loadTarget = async (
     },
     asset: async () => ({
       kind: "image",
-      base64: await readBase64(
+      source: await readImage(
         "abilities",
         `${target.champion.championKey}_${target.key}.webp`,
       ),

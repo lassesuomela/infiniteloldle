@@ -45,9 +45,9 @@ describe("preparing a round", () => {
     await advance(0);
 
     expect(h.assets.map((a) => a.userId)).toEqual([1, 2]);
-    expect(h.assets[0]?.payload.asset).toEqual({
-      kind: "image",
-      base64: "image1",
+    expect(h.assets[0]?.payload.asset).toMatchObject({
+      kind: "sealed",
+      stages: 8,
     });
     expect(h.view(1)).toMatchObject({
       phase: "preparing_round",

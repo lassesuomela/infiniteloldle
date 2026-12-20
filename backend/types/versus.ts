@@ -3,7 +3,7 @@ import type { ChampionFeedback } from "../services/modes/champion";
 import type { ItemFeedback } from "../services/modes/item";
 import type { OldItemFeedback } from "../services/modes/oldItem";
 import type { SplashFeedback } from "../services/modes/splash";
-import type { RoundAsset, TargetAnswer } from "../services/modes/types";
+import type { TargetAnswer } from "../services/modes/types";
 import type { z } from "zod";
 import type * as payloads from "../schemas/versus";
 
@@ -122,6 +122,8 @@ export type VersusRoomView = {
     startsAt: number | null;
     // null when there is no time limit.
     endsAt: number | null;
+    // Opens the sealed first stage of the round's picture, from startsAt on.
+    asset: { id: string; key: string } | null;
   } | null;
   pause: {
     since: number;
@@ -144,10 +146,30 @@ export type VersusRoomView = {
   hiddenChatters: string[];
 };
 
+// Sent before the round starts, so the picture can't be seen until the key
+// arrives in room:state.
 export type VersusRoundAsset = {
   roundId: string;
   mode: VersusMode;
-  asset: RoundAsset;
+  asset:
+    | { kind: "none" }
+    | {
+        kind: "sealed";
+        id: string;
+        stages: number;
+        // AES-256-GCM; `data` is the ciphertext followed by the tag, base64.
+        iv: string;
+        data: string;
+      };
+};
+
+// A sharper stage of the picture, sent only once it is due.
+export type VersusRoundStage = {
+  roundId: string;
+  assetId: string;
+  stage: number;
+  // WebP, base64.
+  image: string;
 };
 
 export type VersusErrorCode =
@@ -186,6 +208,7 @@ export type VersusAck<Data = object> =
 export type ServerToClientEvents = {
   "room:state": (view: VersusRoomView) => void;
   "round:asset": (payload: VersusRoundAsset) => void;
+  "round:stage": (payload: VersusRoundStage) => void;
   "room:removed": (payload: { reason: "kicked" | "closed" }) => void;
   "session:replaced": () => void;
 };

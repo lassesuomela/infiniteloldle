@@ -1,6 +1,6 @@
 import * as championV2 from "../../models/v2/champion";
 import * as skin from "../../models/v2/skin";
-import { readBase64 } from "../images";
+import { readImage } from "../images";
 import { splashProgress } from "./progress";
 import type { GameMode, LoadedTarget } from "./types";
 
@@ -23,7 +23,7 @@ const loadTarget = async (
     },
     asset: async () => ({
       kind: "image",
-      base64: await readBase64(
+      source: await readImage(
         "splash",
         `${target.champion.championKey}_${target.key}.webp`,
       ),

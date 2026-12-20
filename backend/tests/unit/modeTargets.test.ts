@@ -3,7 +3,7 @@ import * as championV2 from "../../models/v2/champion";
 import * as itemV2 from "../../models/v2/item";
 import * as oldItemV2 from "../../models/v2/oldItem";
 import * as skin from "../../models/v2/skin";
-import { readBase64 } from "../../services/images";
+import { readImage } from "../../services/images";
 import { abilityMode } from "../../services/modes/ability";
 import { championMode } from "../../services/modes/champion";
 import { itemMode } from "../../services/modes/item";
@@ -20,14 +20,16 @@ jest.mock("../../services/images");
 jest.mock("../../cache/cache");
 
 const champs = jest.mocked(championV2);
-const images = jest.mocked(readBase64);
+const images = jest.mocked(readImage);
 
 const ahri = championFixture();
 const garen = championFixture({ id: 2, name: "Garen", championKey: "Garen" });
 
 beforeEach(() => {
   jest.resetAllMocks();
-  images.mockImplementation(async (kind, file) => `${kind}/${file}`);
+  images.mockImplementation(async (kind, file) =>
+    Buffer.from(`${kind}/${file}`),
+  );
   champs.findById.mockResolvedValue(ahri);
   champs.findByName.mockImplementation(async (name) =>
     name === "Ahri" ? ahri : name === "Garen" ? garen : null,
@@ -81,7 +83,7 @@ describe("splash target", () => {
     expect(target?.answer.key).toBe("Ahri");
     await expect(target?.asset()).resolves.toEqual({
       kind: "image",
-      base64: "splash/Ahri_1.webp",
+      source: Buffer.from("splash/Ahri_1.webp"),
     });
   });
 
@@ -107,13 +109,13 @@ describe("ability target", () => {
     expect(target?.answer.name).toBe("Ahri");
     await expect(target?.asset()).resolves.toEqual({
       kind: "image",
-      base64: "abilities/Ahri_Q.webp",
+      source: Buffer.from("abilities/Ahri_Q.webp"),
     });
   });
 });
 
 describe("item target", () => {
-  it("shows the item by id, as the solo game does", async () => {
+  it("loads the item's own image, so its id never reaches the client", async () => {
     jest.mocked(itemV2.findByItemId).mockResolvedValue({
       id: 1,
       itemId: 3089,
@@ -128,10 +130,9 @@ describe("item target", () => {
       title: null,
     });
     await expect(target?.asset()).resolves.toEqual({
-      kind: "item",
-      itemId: 3089,
+      kind: "image",
+      source: Buffer.from("items/3089.webp"),
     });
-    expect(images).not.toHaveBeenCalled();
   });
 });
 
@@ -152,7 +153,7 @@ describe("legacy item target", () => {
     });
     await expect(target?.asset()).resolves.toEqual({
       kind: "image",
-      base64: "oldItems/wriggle.webp",
+      source: Buffer.from("oldItems/wriggle.webp"),
     });
   });
 });

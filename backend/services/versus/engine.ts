@@ -2,12 +2,14 @@ import { randomInt, randomUUID } from "crypto";
 import { logger } from "../../configs/logger";
 import type {
   VersusRoundAsset,
+  VersusRoundStage,
   VersusRoomView,
   VersusSettings,
 } from "../../types/versus";
 import { VersusError } from "../errors";
-import type { LoadedTarget, RoundAsset } from "../modes/types";
+import type { LoadedTarget } from "../modes/types";
 import type { VersusFeedback } from "../../types/versus";
+import { prepareAsset, type PrepareAsset, type PreparedAsset } from "./assets";
 import { addMessage } from "./chat";
 import { loadContent, loadTarget } from "./content";
 import {
@@ -30,6 +32,7 @@ import {
   type Round,
   type VersusUser,
 } from "./room";
+import { isRevealed, nextStageAt, stageFor } from "./reveal";
 import { deleteRoom, loadRooms, saveRoom, touchRoom } from "./snapshot";
 import { viewFor } from "./view";
 
@@ -38,6 +41,7 @@ export type { VersusUser } from "./room";
 export type VersusNotifier = {
   state: (userId: number, view: VersusRoomView) => void;
   asset: (userId: number, payload: VersusRoundAsset) => void;
+  stage: (userId: number, payload: VersusRoundStage) => void;
   removed: (userId: number, reason: "kicked" | "closed") => void;
 };
 
@@ -49,7 +53,9 @@ type Runtime = {
   current: {
     roundId: string;
     target: LoadedTarget<VersusFeedback>;
-    asset: RoundAsset;
+    asset: PreparedAsset | null;
+    // The sharpest stage each player has been sent; the sealed one is 0.
+    sent: Map<number, number>;
   } | null;
   loading: string | null;
   saved: string;
@@ -87,7 +93,10 @@ const isAbandoned = (room: Room): boolean =>
   (!isPlaying(room) &&
     room.players.every((p) => !p.connected && p.heldUntil === null));
 
-export function createVersusEngine(notifier: VersusNotifier) {
+export function createVersusEngine(
+  notifier: VersusNotifier,
+  { prepare = prepareAsset }: { prepare?: PrepareAsset } = {},
+) {
   const rooms = new Map<string, Runtime>();
   const roomOf = new Map<number, string>();
 
@@ -150,13 +159,48 @@ export function createVersusEngine(notifier: VersusNotifier) {
     store(saveRoom(room, now), room.code);
   }
 
-  function publish({ room }: Runtime, now: number): void {
+  // The prepared picture of the round in play, if it is loaded.
+  const assetOf = ({ current, room }: Runtime): PreparedAsset | null =>
+    current && current.roundId === room.round?.id ? current.asset : null;
+
+  function publish(runtime: Runtime, now: number): void {
+    const { room } = runtime;
     // Time based, so a restart from an older snapshot never goes backwards.
     room.version = Math.max(room.version + 1, now);
+    const asset = assetOf(runtime);
+    const key =
+      asset && isRevealed(room, now)
+        ? { id: asset.id, key: asset.key.toString("base64") }
+        : null;
     for (const player of room.players) {
       if (player.connected) {
-        notifier.state(player.id, viewFor(room, player.id, now));
+        notifier.state(player.id, viewFor(room, player.id, now, key));
       }
+    }
+  }
+
+  function pushStages(runtime: Runtime, now: number): void {
+    const { room, current } = runtime;
+    const asset = assetOf(runtime);
+    if (!asset || !current || !room.round) return;
+    for (const player of room.players) {
+      if (!player.connected) continue;
+      const stage = stageFor(room, player.id, now);
+      const image = stage === null ? undefined : asset.stages[stage];
+      if (
+        stage === null ||
+        !image ||
+        stage <= (current.sent.get(player.id) ?? 0)
+      ) {
+        continue;
+      }
+      current.sent.set(player.id, stage);
+      notifier.stage(player.id, {
+        roundId: room.round.id,
+        assetId: asset.id,
+        stage,
+        image: image.toString("base64"),
+      });
     }
   }
 
@@ -166,6 +210,8 @@ export function createVersusEngine(notifier: VersusNotifier) {
     runtime.timer = null;
     const due = room.players.flatMap((p) => p.heldUntil ?? []);
     if (room.pausedAt === null && room.clockAt !== null) due.push(room.clockAt);
+    const stageAt = nextStageAt(room, now);
+    if (stageAt !== null) due.push(stageAt);
     if (!isPlaying(room)) due.push(runtime.activeAt + RULES.idleMs);
     if (due.length === 0) return;
     runtime.timer = setTimeout(
@@ -210,6 +256,7 @@ export function createVersusEngine(notifier: VersusNotifier) {
       return;
     }
     publish(runtime, now);
+    pushStages(runtime, now);
     persist(runtime, now);
     schedule(runtime, now);
     if (
@@ -226,12 +273,24 @@ export function createVersusEngine(notifier: VersusNotifier) {
   function sendAsset(runtime: Runtime, userIds: number[]): void {
     const { current, room } = runtime;
     if (!current || !room.round || current.roundId !== room.round.id) return;
-    const payload = {
+    const { asset } = current;
+    const payload: VersusRoundAsset = {
       roundId: current.roundId,
       mode: room.round.mode,
-      asset: current.asset,
+      asset: asset
+        ? {
+            kind: "sealed",
+            id: asset.id,
+            stages: asset.stages.length,
+            ...asset.sealed,
+          }
+        : { kind: "none" },
     };
-    for (const userId of userIds) notifier.asset(userId, payload);
+    for (const userId of userIds) {
+      current.sent.delete(userId);
+      notifier.asset(userId, payload);
+    }
+    pushStages(runtime, Date.now());
   }
 
   async function load(runtime: Runtime): Promise<void> {
@@ -251,13 +310,15 @@ export function createVersusEngine(notifier: VersusNotifier) {
       });
       if (!isWanted()) return;
       const id = randomUUID();
-      const { target, asset, mode, pickedId, targetRef } = content;
+      const { target, mode, pickedId, targetRef } = content;
+      const asset = await prepare(content.asset);
+      if (!isWanted()) return;
       attachRound(
         room,
         { id, mode, pickedId, targetRef, answer: target.answer },
         Date.now(),
       );
-      runtime.current = { roundId: id, target, asset };
+      runtime.current = { roundId: id, target, asset, sent: new Map() };
       sendAsset(
         runtime,
         room.players.filter((p) => p.connected).map((p) => p.id),
@@ -275,11 +336,9 @@ export function createVersusEngine(notifier: VersusNotifier) {
     if (runtime.current?.roundId === round.id) return runtime.current;
     const target = await loadTarget(round.mode, round.targetRef);
     if (!target) throw new Error("Round target no longer exists");
-    runtime.current = {
-      roundId: round.id,
-      target,
-      asset: await target.asset(),
-    };
+    const asset = await prepare(await target.asset());
+    if (runtime.current?.roundId === round.id) return runtime.current;
+    runtime.current = { roundId: round.id, target, asset, sent: new Map() };
     return runtime.current;
   }
 
@@ -291,7 +350,12 @@ export function createVersusEngine(notifier: VersusNotifier) {
       return;
     }
     currentTarget(runtime, round)
-      .then(() => sendAsset(runtime, [userId]))
+      .then(() => {
+        if (rooms.get(runtime.room.code) !== runtime) return;
+        sendAsset(runtime, [userId]);
+        // The key of a picture prepared again after a restart is new.
+        publish(runtime, Date.now());
+      })
       .catch((err: unknown) => {
         logger.error({ err, userId }, "Failed to resend a versus round");
       });

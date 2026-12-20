@@ -21,10 +21,8 @@ export type Progress = {
   prepareTarget: (id: number) => Promise<NextTarget>;
 };
 
-export type RoundAsset =
-  | { kind: "none" }
-  | { kind: "image"; base64: string }
-  | { kind: "item"; itemId: number };
+// The source picture of a versus round, before versus/assets.ts prepares it.
+export type RoundAsset = { kind: "none" } | { kind: "image"; source: Buffer };
 
 export type TargetAnswer = {
   name: string;

@@ -2,7 +2,7 @@ import { logger } from "../../../configs/logger";
 import * as championV2 from "../../../models/v2/champion";
 import * as oldItemV2 from "../../../models/v2/oldItem";
 import * as skin from "../../../models/v2/skin";
-import { readBase64 } from "../../../services/images";
+import { readImage } from "../../../services/images";
 import { pickRandom } from "../../../services/random";
 import { loadContent, loadTarget } from "../../../services/versus/content";
 import { championFixture } from "../../helpers/fixtures";
@@ -15,7 +15,7 @@ jest.mock("../../../services/images");
 jest.mock("../../../services/random");
 
 const champs = jest.mocked(championV2);
-const images = jest.mocked(readBase64);
+const images = jest.mocked(readImage);
 const pick = jest.mocked(pickRandom);
 
 const ahri = championFixture();
@@ -54,12 +54,12 @@ describe("picking a round", () => {
       name: "Dynasty Ahri",
       champion: ahri,
     });
-    images.mockResolvedValue("art");
+    images.mockResolvedValue(Buffer.from("art"));
 
     await expect(loadContent(["splash"], unused)).resolves.toMatchObject({
       pickedId: 1,
       targetRef: 40,
-      asset: { kind: "image", base64: "art" },
+      asset: { kind: "image", source: Buffer.from("art") },
     });
   });
 
@@ -106,10 +106,12 @@ describe("picking a round", () => {
     jest
       .mocked(oldItemV2.findById)
       .mockResolvedValue({ id: 12, name: "Wriggle", old_item_key: "w" });
-    images.mockRejectedValueOnce(new Error("ENOENT")).mockResolvedValue("png");
+    images
+      .mockRejectedValueOnce(new Error("ENOENT"))
+      .mockResolvedValue(Buffer.from("png"));
 
     await expect(loadContent(["oldItem"], unused)).resolves.toMatchObject({
-      asset: { base64: "png" },
+      asset: { source: Buffer.from("png") },
     });
     expect(logger.warn).toHaveBeenCalledTimes(2);
   });

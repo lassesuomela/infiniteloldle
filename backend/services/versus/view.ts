@@ -24,6 +24,8 @@ export function viewFor(
   room: Room,
   userId: number,
   now: number,
+  // Only set once the round has started.
+  assetKey: { id: string; key: string } | null = null,
 ): VersusRoomView {
   const { round } = room;
   const players =
@@ -52,6 +54,7 @@ export function viewFor(
       mode: round.mode,
       startsAt: round.startsAt,
       endsAt: room.settings.timeLimitSec === null ? null : round.endsAt,
+      asset: assetKey,
     },
     pause: pauseView(room),
     me: {
