@@ -69,6 +69,7 @@ REDIS_HOST=localhost
 REDIS_PORT=6379
 NODE_ENV=dev   # dev disables the WAF; use production in prod
 SENTRY_DSN=   # optional; Sentry is disabled when empty
+SOCKET_CORS_ORIGIN=   # optional, local development only: frontend origin allowed to open the versus socket
 LOG_LEVEL=   # optional: trace|debug|info|warn|error|fatal|silent; default debug in dev, silent in test, info otherwise
 ```
 
@@ -154,7 +155,9 @@ API config is in `frontend/src/configs/config.ts`.
 
 Generated in `backend/helpers/redisKeys.ts`:
 
-`userId:${userId}:{champion|splash|item|oldItem|ability}:guessCount`
+- `userId:${userId}:{champion|splash|item|oldItem|ability}:guessCount`
+- `versus:room:${code}`: snapshot of a versus room, 30 minute TTL
+- `versus:rooms`: codes of the stored versus rooms
 
 ---
 
