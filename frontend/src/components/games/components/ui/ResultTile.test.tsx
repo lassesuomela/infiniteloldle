@@ -38,4 +38,8 @@ describe("ResultTile", () => {
       expect(screen.getByAltText("Ahri").parentElement).toHaveClass(expected);
     },
   );
+  it("shows the caption under the image", () => {
+    render(<ResultTile {...props} caption="Nine-Tailed Fox" />);
+    expect(screen.getByText("Nine-Tailed Fox")).toBeInTheDocument();
+  });
 });

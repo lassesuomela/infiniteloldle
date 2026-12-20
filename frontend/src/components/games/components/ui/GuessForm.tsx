@@ -13,10 +13,11 @@ export type GuessFormProps<Option extends GuessOption> = {
   options: Option[];
   selectProps: GuessSelectProps<Option>;
   isSolved: boolean;
-  canReroll: boolean;
+  canReroll?: boolean;
   onGuess: (guess: string) => void;
-  onNext: () => void;
-  onReroll: () => void;
+  // The Next and Reroll buttons only exist when their handler does.
+  onNext?: () => void;
+  onReroll?: () => void;
   className?: string;
 };
 
@@ -41,7 +42,7 @@ export default function GuessForm<Option extends GuessOption>({
 
   const next = () => {
     setSelected(null);
-    onNext();
+    onNext?.();
   };
 
   return (
@@ -63,14 +64,16 @@ export default function GuessForm<Option extends GuessOption>({
       <div className="d-flex justify-content-evenly">
         {/* Keys stop React reusing the Next button as the submit button mid-click. */}
         {isSolved ? (
-          <button
-            key="next"
-            type="button"
-            className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
-            onClick={next}
-          >
-            Next
-          </button>
+          onNext && (
+            <button
+              key="next"
+              type="button"
+              className="btn btn-outline-dark mb-3 mt-1 min-vw-25"
+              onClick={next}
+            >
+              Next
+            </button>
+          )
         ) : (
           <button
             key="guess"
@@ -80,7 +83,7 @@ export default function GuessForm<Option extends GuessOption>({
             Guess
           </button>
         )}
-        {!isSolved && canReroll && (
+        {!isSolved && canReroll && onReroll && (
           <button
             type="button"
             className="btn btn-outline-dark mb-3 mt-1 min-vw-25"

@@ -6,6 +6,8 @@ export type GuessImageProps = {
   alt: string;
   guessCount: number;
   isSolved: boolean;
+  // Replaces the blur derived from the guess count.
+  blurEm?: number;
 };
 
 export default function GuessImage({
@@ -14,6 +16,7 @@ export default function GuessImage({
   alt,
   guessCount,
   isSolved,
+  blurEm,
 }: GuessImageProps) {
   const isMonochrome = useAppSelector(
     (state) => state.monochromeReducer.isMonochrome,
@@ -22,7 +25,7 @@ export default function GuessImage({
     (state) => state.randomRotateReducer.randomRotate,
   );
 
-  const blur = `blur(${(0.6 ** guessCount).toFixed(3)}em)`;
+  const blur = `blur(${(blurEm ?? 0.6 ** guessCount).toFixed(3)}em)`;
   const filter = isMonochrome ? `${blur} grayscale(1)` : blur;
 
   return (
