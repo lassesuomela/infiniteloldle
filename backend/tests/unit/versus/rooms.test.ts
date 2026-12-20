@@ -1,8 +1,12 @@
+import { loadContent } from "../../../services/versus/content";
+import { RULES } from "../../../services/versus/room";
 import {
   advance,
   createHarness,
   errorCode,
+  fakeContent,
   lobby,
+  playing,
   user,
   type Harness,
 } from "../../helpers/versus";
@@ -291,5 +295,77 @@ describe("starting", () => {
 
     expect(errorCode(() => h.engine.start(1, true))).toBe("INVALID_STATE");
     await advance(0);
+  });
+});
+
+describe("idle rooms", () => {
+  const closed = () => h.removed.filter((r) => r.reason === "closed");
+
+  it("closes a lobby nobody has touched for the idle time", async () => {
+    const code = lobby(h, 2);
+
+    await advance(RULES.idleMs - 1);
+    expect(closed()).toEqual([]);
+    await advance(1);
+
+    expect(closed()).toEqual([
+      { userId: 1, reason: "closed" },
+      { userId: 2, reason: "closed" },
+    ]);
+    expect(errorCode(() => h.engine.join(user(3), code))).toBe(
+      "ROOM_NOT_FOUND",
+    );
+  });
+
+  it("frees the creator's room slot", async () => {
+    for (let id = 1; id <= RULES.maxRoomsPerIp; id++) {
+      h.engine.create(user(id), "10.0.0.1");
+    }
+    expect(errorCode(() => h.engine.create(user(9), "10.0.0.1"))).toBe(
+      "RATE_LIMITED",
+    );
+
+    await advance(RULES.idleMs);
+
+    expect(errorCode(() => h.engine.create(user(9), "10.0.0.1"))).toBeNull();
+  });
+
+  it("counts from the last player action", async () => {
+    lobby(h, 2);
+    await advance(RULES.idleMs - 1000);
+    h.engine.setReady(2, true);
+
+    await advance(RULES.idleMs - 1000);
+    expect(closed()).toEqual([]);
+    await advance(1000);
+
+    expect(closed()).toHaveLength(2);
+  });
+
+  it("does not count a disconnect as an action", async () => {
+    lobby(h, 3);
+    await advance(RULES.idleMs - 1000);
+    h.engine.disconnect(3);
+
+    await advance(1000);
+
+    expect(closed().map((r) => r.userId)).toEqual([1, 2]);
+  });
+
+  it("never closes a running game, and counts a finished one from its end", async () => {
+    let n = 0;
+    jest.mocked(loadContent).mockImplementation(async () => fakeContent(++n));
+    await playing(h, 2, { rounds: 10, timeLimitSec: 120 });
+
+    await advance(RULES.idleMs + 60_000);
+    expect(h.view(1).phase).not.toBe("game_end");
+    expect(closed()).toEqual([]);
+
+    while (h.view(1).phase !== "game_end") await advance(10_000);
+    await advance(RULES.idleMs - 20_000);
+    expect(closed()).toEqual([]);
+    await advance(20_000);
+
+    expect(closed()).toHaveLength(2);
   });
 });

@@ -186,7 +186,7 @@ export type VersusAck<Data = object> =
 export type ServerToClientEvents = {
   "room:state": (view: VersusRoomView) => void;
   "round:asset": (payload: VersusRoundAsset) => void;
-  "room:removed": (payload: { reason: "kicked" }) => void;
+  "room:removed": (payload: { reason: "kicked" | "closed" }) => void;
   "session:replaced": () => void;
 };
 

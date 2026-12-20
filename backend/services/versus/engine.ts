@@ -38,7 +38,7 @@ export type { VersusUser } from "./room";
 export type VersusNotifier = {
   state: (userId: number, view: VersusRoomView) => void;
   asset: (userId: number, payload: VersusRoundAsset) => void;
-  removed: (userId: number, reason: "kicked") => void;
+  removed: (userId: number, reason: "kicked" | "closed") => void;
 };
 
 type Runtime = {
@@ -55,6 +55,10 @@ type Runtime = {
   saved: string;
   // Who opened the room. Not stored, so restored rooms don't count against anyone.
   creatorIp: string | null;
+  // Last player action, or now while a game runs. A connected lobby would
+  // otherwise hold its slot forever.
+  activeAt: number;
+  activePhase: Room["phase"];
 };
 
 const CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -98,6 +102,8 @@ export function createVersusEngine(notifier: VersusNotifier) {
     current: null,
     loading: null,
     saved: "",
+    activeAt: Date.now(),
+    activePhase: room.phase,
   });
 
   const lookup = (userId: number): Runtime | null => {
@@ -160,11 +166,16 @@ export function createVersusEngine(notifier: VersusNotifier) {
     runtime.timer = null;
     const due = room.players.flatMap((p) => p.heldUntil ?? []);
     if (room.pausedAt === null && room.clockAt !== null) due.push(room.clockAt);
+    if (!isPlaying(room)) due.push(runtime.activeAt + RULES.idleMs);
     if (due.length === 0) return;
     runtime.timer = setTimeout(
       () => {
         enqueue(runtime, async () => {
           if (rooms.get(room.code) !== runtime) return;
+          if (isIdle(runtime, Date.now())) {
+            close(runtime);
+            return;
+          }
           advanceClock(room, Date.now());
           commit(runtime);
         }).catch((err: unknown) => {
@@ -175,10 +186,25 @@ export function createVersusEngine(notifier: VersusNotifier) {
     );
   }
 
+  const isIdle = ({ room, activeAt }: Runtime, now: number): boolean =>
+    !isPlaying(room) && now >= activeAt + RULES.idleMs;
+
+  function close(runtime: Runtime): void {
+    for (const player of runtime.room.players) {
+      if (player.connected) notifier.removed(player.id, "closed");
+    }
+    destroy(runtime);
+  }
+
   function commit(runtime: Runtime): void {
     const { room } = runtime;
     const now = Date.now();
     settle(room, now);
+    // A game that just ended is counted from its end, not from the last guess.
+    if (isPlaying(room) || room.phase !== runtime.activePhase) {
+      runtime.activeAt = now;
+      runtime.activePhase = room.phase;
+    }
     if (isAbandoned(room)) {
       destroy(runtime);
       return;
@@ -282,9 +308,15 @@ export function createVersusEngine(notifier: VersusNotifier) {
   const roomsFrom = (ip: string): number =>
     [...rooms.values()].filter((runtime) => runtime.creatorIp === ip).length;
 
-  const act = (userId: number, change: (room: Room, now: number) => void) => {
+  const act = (
+    userId: number,
+    change: (room: Room, now: number) => void,
+    isAction = true,
+  ) => {
     const runtime = requireRoom(userId);
-    change(runtime.room, Date.now());
+    const now = Date.now();
+    change(runtime.room, now);
+    if (isAction) runtime.activeAt = now;
     commit(runtime);
   };
 
@@ -310,6 +342,7 @@ export function createVersusEngine(notifier: VersusNotifier) {
       const runtime = rooms.get(code);
       if (!runtime) throw new VersusError("ROOM_NOT_FOUND");
       const { room } = runtime;
+      runtime.activeAt = Date.now();
       if (findPlayer(room, user.id)) {
         presence.reconnect(room, user.id, Date.now());
         roomOf.set(user.id, code);
@@ -393,7 +426,7 @@ export function createVersusEngine(notifier: VersusNotifier) {
 
     disconnect(userId: number) {
       if (!lookup(userId)) return;
-      act(userId, (room, now) => presence.disconnect(room, userId, now));
+      act(userId, (room, now) => presence.disconnect(room, userId, now), false);
     },
 
     async restore() {
