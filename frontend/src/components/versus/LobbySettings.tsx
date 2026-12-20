@@ -1,5 +1,5 @@
 import type { VersusMode, VersusSettings } from "../../types/versus";
-import { limitLabel, MODE_NAMES, SCORING_NAMES } from "./messages";
+import { BLUR_NAMES, limitLabel, MODE_NAMES, SCORING_NAMES } from "./messages";
 
 const MODES: VersusMode[] = [
   "champion",
@@ -9,6 +9,27 @@ const MODES: VersusMode[] = [
   "oldItem",
 ];
 const TIME_LIMITS = [null, 30, 60, 90, 120, 180] as const;
+const BLURS = ["smooth", "blocky"] as const;
+const MODIFIERS = [
+  {
+    key: "monochrome",
+    label: "Monochrome",
+    summary: "Monochrome",
+    text: "Pictures lose their colour.",
+  },
+  {
+    key: "flipped",
+    label: "Flipped",
+    summary: "Flipped",
+    text: "Pictures are upside down.",
+  },
+  {
+    key: "simpleResource",
+    label: "Simplify resource",
+    summary: "Simplified resource",
+    text: "Champion guesses only say Mana or Manaless.",
+  },
+] as const;
 const SCORINGS = [
   {
     value: "first",
@@ -22,6 +43,14 @@ const SCORINGS = [
   },
 ] as const;
 
+const modifierLine = (settings: VersusSettings): string =>
+  [
+    ...MODIFIERS.filter(({ key }) => settings[key]).map(
+      ({ summary }) => summary,
+    ),
+    ...(settings.blur === "blocky" ? ["Blocky blur"] : []),
+  ].join(" · ");
+
 export function SettingsSummary({ settings }: { settings: VersusSettings }) {
   return (
     <div className="vs-muted">
@@ -34,6 +63,7 @@ export function SettingsSummary({ settings }: { settings: VersusSettings }) {
           .join(", ")}
       </p>
       <p>{SCORING_NAMES[settings.scoring]}</p>
+      {modifierLine(settings) && <p>{modifierLine(settings)}</p>}
     </div>
   );
 }
@@ -153,6 +183,45 @@ export function SettingsForm({
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="vs-setting">
+        <span>Modifiers</span>
+        <div className="vs-chips">
+          {MODIFIERS.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              className="vs-toggle"
+              aria-pressed={settings[key]}
+              onClick={() => onChange({ [key]: !settings[key] })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <small>
+          {MODIFIERS.map(({ text }) => text).join(" ")} They apply to everyone.
+        </small>
+      </div>
+
+      <div className="vs-setting">
+        <span>Blur style</span>
+        <div className="vs-segmented">
+          {BLURS.map((blur) => (
+            <button
+              key={blur}
+              type="button"
+              aria-pressed={settings.blur === blur}
+              onClick={() => onChange({ blur })}
+            >
+              {BLUR_NAMES[blur]}
+            </button>
+          ))}
+        </div>
+        <small>
+          Blocky turns the picture into pixels that sharpen over time.
+        </small>
       </div>
 
       <fieldset className="vs-setting">

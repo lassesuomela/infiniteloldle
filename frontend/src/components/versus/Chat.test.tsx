@@ -124,6 +124,22 @@ describe("Chat", () => {
       "Host changed scoring from Speed scoring to First correct wins",
     ],
     [
+      { setting: "monochrome", before: false, after: true },
+      "Host turned monochrome on",
+    ],
+    [
+      { setting: "flipped", before: true, after: false },
+      "Host turned flipped off",
+    ],
+    [
+      { setting: "simpleResource", before: false, after: true },
+      "Host turned simplified resource on",
+    ],
+    [
+      { setting: "blur", before: "smooth", after: "blocky" },
+      "Host changed the blur style from Smooth to Blocky",
+    ],
+    [
       { setting: "modes", before: ["splash"], after: ["splash", "oldItem"] },
       "Host added Legacy item",
     ],

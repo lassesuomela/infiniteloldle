@@ -186,9 +186,11 @@ function Guessing({
     view.settings.timeLimitSec,
     roundNow(view.pause, now),
   );
+  const isBlocky = view.settings.blur === "blocky";
   // The server holds back sharper stages; this only smooths the steps between
-  // them, as a share of the picture's width (its container).
-  const blur = shown ? extraBlur(maxBlur * (1 - sharp), shown.blur) : 0;
+  // them, as a share of the picture's width (its container). Blocks stay steps.
+  const blur =
+    shown && !isBlocky ? extraBlur(maxBlur * (1 - sharp), shown.blur) : 0;
 
   const guess = (name: string) => {
     void send("guess:submit", { guess: name }).then((reply) => {
@@ -211,7 +213,13 @@ function Guessing({
               </div>
             ) : (
               shown && (
-                <div className="vs-image__frame">
+                <div
+                  className={
+                    isBlocky
+                      ? "vs-image__frame vs-image__frame--blocky"
+                      : "vs-image__frame"
+                  }
+                >
                   <GuessImage
                     id={presentation.image.id}
                     alt={presentation.image.alt}
@@ -219,6 +227,7 @@ function Guessing({
                     guessCount={0}
                     blurLength={`${(blur * 100).toFixed(3)}cqw`}
                     isSolved={false}
+                    ignoreOwnSettings
                   />
                 </div>
               )

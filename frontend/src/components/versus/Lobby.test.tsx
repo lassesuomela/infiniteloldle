@@ -202,6 +202,60 @@ describe("settings", () => {
     expect(calls).toContainEqual(["room:settings", { settings: change }]);
   });
 
+  it.each<[string, object]>([
+    ["Monochrome", { monochrome: true }],
+    ["Flipped", { flipped: true }],
+    ["Simplify resource", { simpleResource: true }],
+    ["Blocky", { blur: "blocky" }],
+  ])("lets the host change the modifier %s", async (name, change) => {
+    const { user, calls } = setup();
+    await user.click(button(name));
+    expect(calls).toContainEqual(["room:settings", { settings: change }]);
+  });
+
+  it("marks the modifiers and the blur style that are on", () => {
+    setup({
+      settings: {
+        ...roomView().settings,
+        flipped: true,
+        blur: "blocky",
+      },
+    });
+    expect(button("Flipped")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Monochrome")).toHaveAttribute("aria-pressed", "false");
+    expect(button("Blocky")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Smooth")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("turns a modifier off again", async () => {
+    const { user, calls } = setup({
+      settings: { ...roomView().settings, monochrome: true },
+    });
+    await user.click(button("Monochrome"));
+    expect(calls).toContainEqual([
+      "room:settings",
+      { settings: { monochrome: false } },
+    ]);
+  });
+
+  it("shows a guest which modifiers are on", () => {
+    setup({
+      ...guestView,
+      settings: {
+        ...roomView().settings,
+        monochrome: true,
+        simpleResource: true,
+        blur: "blocky",
+      },
+    });
+    expect(
+      screen.getByText("Monochrome · Simplified resource · Blocky blur"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Monochrome" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("marks a chosen mode by its style, without a checkmark", () => {
     setup();
     expect(button("Champion")).toHaveAttribute("aria-pressed", "true");

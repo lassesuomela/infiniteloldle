@@ -8,7 +8,9 @@ import type {
   VersusRoundAsset,
 } from "../../types/versus";
 import api from "../../utils/api";
-import { renderWithStore } from "../games/testStore";
+import { toggleMonochrome } from "../../store/monochromeSlice";
+import { toggleRandomRotate } from "../../store/randomRotateSlice";
+import { createTestStore, renderWithStore } from "../games/testStore";
 import GameScreen from "./GameScreen";
 import type { VersusPicture } from "./versusReducer";
 import { player, roomView, round } from "./testData";
@@ -118,7 +120,12 @@ async function setup(
   {
     picture = asset?.asset.kind === "sealed" ? stage(2) : null,
     isReconnecting = false,
-  }: { picture?: VersusPicture | null; isReconnecting?: boolean } = {},
+    store = createTestStore(),
+  }: {
+    picture?: VersusPicture | null;
+    isReconnecting?: boolean;
+    store?: ReturnType<typeof createTestStore>;
+  } = {},
 ) {
   const { send, calls } = fakeSend(reply);
   const rendered = renderWithStore(
@@ -132,6 +139,7 @@ async function setup(
       onLeave={() => {}}
       chat={null}
     />,
+    store,
   );
   // Lets the guess options load.
   await act(async () => {});
@@ -250,6 +258,36 @@ describe("a round in progress", () => {
     expect(screen.getByAltText("Champion splash art.").style.filter).toBe(
       "blur(0.000cqw)",
     );
+  });
+
+  it("adds no smoothing blur to blocky pictures, and keeps their edges", async () => {
+    const view = playing();
+    await setup(
+      { ...view, settings: { ...view.settings, blur: "blocky" } },
+      22_500,
+    );
+    const splash = screen.getByAltText("Champion splash art.");
+    expect(splash.style.filter).toBe("blur(0.000cqw)");
+    expect(splash.closest(".vs-image__frame")).toHaveClass(
+      "vs-image__frame--blocky",
+    );
+  });
+
+  it("only smooths pictures that have a smooth blur", async () => {
+    await setup(playing(), 22_500);
+    expect(
+      screen.getByAltText("Champion splash art.").closest(".vs-image__frame"),
+    ).not.toHaveClass("vs-image__frame--blocky");
+  });
+
+  it("leaves the picture as the server made it, whatever the player's own settings", async () => {
+    const store = createTestStore();
+    store.dispatch(toggleMonochrome());
+    store.dispatch(toggleRandomRotate());
+    await setup(playing(), 22_500, image("splash"), undefined, { store });
+    const splash = screen.getByAltText("Champion splash art.");
+    expect(splash.style.transform).toBe("");
+    expect(splash.style.filter).not.toContain("grayscale");
   });
 
   it("shows no picture before the first stage opens", async () => {

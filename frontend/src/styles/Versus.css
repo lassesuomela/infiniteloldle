@@ -952,6 +952,11 @@
   width: 100%;
 }
 
+/* The blocks are real pixels from the server; keep their edges sharp. */
+.versus .vs-image__frame--blocky img {
+  image-rendering: pixelated;
+}
+
 .versus .vs-image--ability .vs-image__frame,
 .versus .vs-image--item .vs-image__frame,
 .versus .vs-image--oldItem .vs-image__frame {

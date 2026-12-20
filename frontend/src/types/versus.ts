@@ -3,6 +3,7 @@ import type * as versus from "../schemas/versus";
 
 export type VersusMode = z.infer<typeof versus.versusMode>;
 export type VersusScoring = z.infer<typeof versus.versusScoring>;
+export type VersusBlur = z.infer<typeof versus.versusBlur>;
 export type VersusPhase = z.infer<typeof versus.versusPhase>;
 export type VersusEndReason = z.infer<typeof versus.versusEndReason>;
 export type VersusSettings = z.infer<typeof versus.versusSettings>;

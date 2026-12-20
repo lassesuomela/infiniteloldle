@@ -69,4 +69,16 @@ describe("GuessImage", () => {
     renderWithStore(<GuessImage {...props} blurLength="1.250cqw" />, store);
     expect(image().style.filter).toBe("blur(1.250cqw) grayscale(1)");
   });
+
+  it("can ignore the player's own settings, as versus does", () => {
+    const store = createTestStore();
+    store.dispatch(toggleMonochrome());
+    store.dispatch(toggleRandomRotate());
+    renderWithStore(
+      <GuessImage {...props} blurLength="1.250cqw" ignoreOwnSettings />,
+      store,
+    );
+    expect(image().style.filter).toBe("blur(1.250cqw)");
+    expect(image().style.transform).toBe("");
+  });
 });

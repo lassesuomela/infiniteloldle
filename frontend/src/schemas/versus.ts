@@ -10,6 +10,7 @@ export const versusMode = z.enum([
   "oldItem",
 ]);
 export const versusScoring = z.enum(["first", "speed"]);
+export const versusBlur = z.enum(["smooth", "blocky"]);
 export const versusPhase = z.enum([
   "lobby",
   "preparing_round",
@@ -36,6 +37,10 @@ export const versusSettings = z.object({
     z.null(),
   ]),
   scoring: versusScoring,
+  monochrome: z.boolean(),
+  flipped: z.boolean(),
+  simpleResource: z.boolean(),
+  blur: versusBlur,
 });
 
 export const versusFeedback = z.union([
@@ -108,6 +113,10 @@ export const versusSettingChange = z.discriminatedUnion("setting", [
   change("modes", versusSettings.shape.modes),
   change("timeLimitSec", versusSettings.shape.timeLimitSec),
   change("scoring", versusSettings.shape.scoring),
+  change("monochrome", versusSettings.shape.monochrome),
+  change("flipped", versusSettings.shape.flipped),
+  change("simpleResource", versusSettings.shape.simpleResource),
+  change("blur", versusSettings.shape.blur),
 ]);
 
 export const versusChatEntry = z.discriminatedUnion("kind", [

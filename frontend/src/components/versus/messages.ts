@@ -4,6 +4,7 @@ import type {
   VersusFailure,
   VersusMode,
   VersusSettingChange,
+  VersusBlur,
   VersusScoring,
 } from "../../types/versus";
 import { formatClock, GAME_HOLD_MS, LOBBY_HOLD_MS } from "./roundClock";
@@ -84,6 +85,17 @@ export const SCORING_NAMES: Record<VersusScoring, string> = {
   speed: "Speed scoring",
 };
 
+export const BLUR_NAMES: Record<VersusBlur, string> = {
+  smooth: "Smooth",
+  blocky: "Blocky",
+};
+
+export const MODIFIER_NAMES = {
+  monochrome: "monochrome",
+  flipped: "flipped",
+  simpleResource: "simplified resource",
+} as const;
+
 export const limitLabel = (limit: number | null): string =>
   limit === null ? "Off" : `${limit} s`;
 
@@ -109,6 +121,16 @@ function settingLine(change: VersusSettingChange): string {
         "scoring",
         SCORING_NAMES[change.before],
         SCORING_NAMES[change.after],
+      );
+    case "monochrome":
+    case "flipped":
+    case "simpleResource":
+      return `Host turned ${MODIFIER_NAMES[change.setting]} ${change.after ? "on" : "off"}`;
+    case "blur":
+      return changed(
+        "the blur style",
+        BLUR_NAMES[change.before],
+        BLUR_NAMES[change.after],
       );
     case "modes": {
       // A list reads badly before and after, so say what came and went.
