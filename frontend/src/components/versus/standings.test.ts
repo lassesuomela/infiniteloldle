@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   bestRound,
   firstSolver,
+  leaders,
   ordinal,
+  placings,
   roundRows,
   roundsWon,
 } from "./standings";
-import { result, summary } from "./testData";
+import { player, result, summary } from "./testData";
 
 const solved = (elapsedMs: number, total: number, points = 1) => ({
   solved: true,
@@ -108,5 +110,51 @@ describe("ordinal", () => {
     [8, "8th"],
   ])("%i is %s", (n, text) => {
     expect(ordinal(n)).toBe(text);
+  });
+});
+
+const scored = (...scores: number[]) =>
+  scores.map((score, index) => player(index + 1, `P${index + 1}`, { score }));
+
+describe("placings", () => {
+  it.each([
+    [
+      [300, 200, 100],
+      [1, 2, 3],
+    ],
+    [
+      [300, 300, 100],
+      [1, 1, 3],
+    ],
+    [
+      [300, 200, 200, 100],
+      [1, 2, 2, 4],
+    ],
+    [
+      [0, 0, 0],
+      [1, 1, 1],
+    ],
+    [[250], [1]],
+    [[], []],
+  ])("ranks the scores %j as %j", (scores, expected) => {
+    expect(placings(scored(...scores))).toEqual(expected);
+  });
+});
+
+describe("leaders", () => {
+  it("is the one player on top", () => {
+    expect(leaders(scored(300, 200)).map((p) => p.id)).toEqual([1]);
+  });
+
+  it("is every player sharing the top score", () => {
+    expect(leaders(scored(300, 300, 100)).map((p) => p.id)).toEqual([1, 2]);
+  });
+
+  it("is nobody when no points were scored", () => {
+    expect(leaders(scored(0, 0))).toEqual([]);
+  });
+
+  it("is nobody without players", () => {
+    expect(leaders([])).toEqual([]);
   });
 });

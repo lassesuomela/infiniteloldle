@@ -1,4 +1,8 @@
-import type { VersusRoundResult, VersusRoundSummary } from "../../types/versus";
+import type {
+  VersusPlayer,
+  VersusRoundResult,
+  VersusRoundSummary,
+} from "../../types/versus";
 
 export type RoundRow = VersusRoundResult & {
   rank: number;
@@ -44,6 +48,20 @@ export function firstSolver(
     }
   }
   return first;
+}
+
+// Players with the same score share a place, and the next one skips ahead
+// (1, 1, 3). The server's order only breaks ties for listing.
+export function placings(players: VersusPlayer[]): number[] {
+  return players.map(
+    (player) =>
+      1 + players.filter((other) => other.score > player.score).length,
+  );
+}
+
+export function leaders(players: VersusPlayer[]): VersusPlayer[] {
+  const top = Math.max(0, ...players.map((player) => player.score));
+  return top > 0 ? players.filter((player) => player.score === top) : [];
 }
 
 export function roundsWon(history: VersusRoundSummary[]): Map<number, number> {
