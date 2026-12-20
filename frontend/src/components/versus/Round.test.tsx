@@ -1,0 +1,357 @@
+import { act, cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type {
+  VersusGuess,
+  VersusMode,
+  VersusRoomView,
+  VersusRoundAsset,
+} from "../../types/versus";
+import api from "../../utils/api";
+import { renderWithStore } from "../games/testStore";
+import GameScreen from "./GameScreen";
+import { player, roomView, round } from "./testData";
+import { fakeSend } from "./testSend";
+
+vi.mock("../../utils/api");
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.mocked(api.get).mockImplementation(async (url) => ({
+    data:
+      url === "/champions"
+        ? {
+            status: "success",
+            champions: ["Ahri", "Jinx", "Evelynn"].map((name) => ({
+              value: name,
+              image: name,
+            })),
+          }
+        : {
+            status: "success",
+            items: [{ value: "Void Staff" }, { value: "Zeal" }],
+          },
+  }));
+});
+
+afterEach(cleanup);
+
+const championFeedback = (name: string) => ({
+  properties: [
+    {
+      guessedChampion: name,
+      championKey: name,
+      resource: "Mana",
+      gender: 2,
+      position: "Bottom",
+      rangeType: "Ranged",
+      region: "Ionia",
+      releaseYear: "2011",
+      genre: "Marksman",
+      damageType: "Physical",
+    },
+    {
+      sameResource: true,
+      sameGender: true,
+      sameReleaseYear: "<" as const,
+      samePosition: false,
+      sameRangeType: true,
+      sameRegion: false,
+      sameGenre: true,
+      sameDamageType: false,
+    },
+  ] as const,
+});
+
+const guess = (
+  name: string,
+  feedback: unknown = { championKey: name, name },
+): VersusGuess => ({
+  guess: name,
+  correct: false,
+  feedback: feedback as VersusGuess["feedback"],
+});
+
+const image = (mode: VersusMode): VersusRoundAsset => ({
+  roundId: "round-1",
+  mode,
+  asset: { kind: "image", base64: "AAAA" },
+});
+
+const playing = (
+  overrides: Partial<VersusRoomView> = {},
+  mode: VersusMode = "splash",
+): VersusRoomView =>
+  roomView({
+    phase: "in_round",
+    round: round({ mode, number: 3, startsAt: 0, endsAt: 90_000 }),
+    players: [
+      player(1, "Lasse", { isHost: true, score: 240, tries: 2 }),
+      player(2, "Mikko", { score: 310, solvedInMs: 18_000 }),
+      player(3, "Jere", { score: 90, tries: 1 }),
+      player(4, "Aino", { status: "disconnected" }),
+    ],
+    ...overrides,
+  });
+
+async function setup(
+  view: VersusRoomView,
+  now = 38_000,
+  asset: VersusRoundAsset | null = image(view.round?.mode ?? "splash"),
+  reply?: Parameters<typeof fakeSend>[0],
+) {
+  const { send, calls } = fakeSend(reply);
+  const rendered = renderWithStore(
+    <GameScreen view={view} asset={asset} send={send} now={now} chat={null} />,
+  );
+  // Lets the guess options load.
+  await act(async () => {});
+  return { user: userEvent.setup(), calls, ...rendered };
+}
+
+const choose = async (
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+) => {
+  await user.type(screen.getByRole("combobox"), name);
+  await user.click(screen.getByRole("option", { name: new RegExp(name) }));
+  await user.click(screen.getByRole("button", { name: "Guess" }));
+};
+
+describe("before a round", () => {
+  it("says it is loading until there is a round", async () => {
+    await setup(roomView({ phase: "preparing_round" }), 0, null);
+    expect(screen.getByText("Loading the round…")).toBeInTheDocument();
+  });
+
+  it("waits for the others to load", async () => {
+    await setup(
+      roomView({
+        phase: "preparing_round",
+        round: round({ mode: "splash", startsAt: null, endsAt: null }),
+      }),
+      0,
+    );
+    expect(screen.getByText("Waiting for everyone…")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /splash/ })).toBeNull();
+  });
+
+  it("counts down without showing the image", async () => {
+    await setup(
+      playing({
+        round: round({ mode: "splash", number: 3, startsAt: 40_000 }),
+      }),
+      38_000,
+    );
+    expect(screen.getByRole("timer", { name: "Starts in" })).toHaveTextContent(
+      "2",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Round 3 of 10" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByAltText("Champion splash art.")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+});
+
+describe("a round in progress", () => {
+  it("shows the round, the time left and everyone's state", async () => {
+    await setup(playing());
+
+    expect(screen.getByText("Round 3")).toBeInTheDocument();
+    expect(screen.getByText("Speed scoring")).toBeInTheDocument();
+    expect(screen.getByRole("timer", { name: "Time left" })).toHaveTextContent(
+      "0:52",
+    );
+    const scores = screen.getByRole("list", { name: "Scoreboard" });
+    const card = (name: string) =>
+      within(within(scores).getByText(name).closest("li") as HTMLElement);
+    expect(card("Lasse").getByText("Guessing · 2 tries")).toBeInTheDocument();
+    expect(card("Mikko").getByText("Solved · 18 s")).toBeInTheDocument();
+    expect(card("Jere").getByText("Guessing · 1 try")).toBeInTheDocument();
+    expect(card("Aino").getByText("Disconnected")).toBeInTheDocument();
+    expect(card("Mikko").getByText("310")).toBeInTheDocument();
+    expect(
+      screen.getByText("Mikko solved it in 18 s · 1 of 3 done"),
+    ).toBeInTheDocument();
+  });
+
+  it("freezes the timer while paused", async () => {
+    await setup(
+      playing({
+        pause: { since: 30_000, resumesAt: 60_000, waitingFor: [] },
+      }),
+      55_000,
+    );
+    expect(screen.getByRole("timer", { name: "Time left" })).toHaveTextContent(
+      "1:00",
+    );
+    expect(screen.getByText("Timer paused at")).toBeInTheDocument();
+  });
+
+  it("has no clock without a time limit", async () => {
+    await setup(
+      playing({
+        round: round({ mode: "splash", startsAt: 0, endsAt: null }),
+      }),
+    );
+    expect(screen.getByText("No time limit")).toBeInTheDocument();
+    expect(screen.queryByRole("timer")).toBeNull();
+  });
+
+  it("sharpens the image over time", async () => {
+    // 22.5 s is a third of the 67.5 s it takes to sharpen.
+    await setup(playing(), 22_500);
+    const splash = screen.getByAltText("Champion splash art.");
+    expect(splash).toHaveAttribute("src", "data:image/webp;base64,AAAA");
+    expect(splash.style.filter).toBe("blur(0.667em)");
+  });
+
+  it("shows own guesses newest first and offers the rest", async () => {
+    const { user } = await setup(
+      playing({
+        me: {
+          id: 1,
+          guesses: [guess("Ahri"), guess("Evelynn")],
+          answer: null,
+          points: null,
+        },
+      }),
+    );
+    expect(
+      screen
+        .getAllByRole("img", { name: /^(Ahri|Evelynn)$/ })
+        .map((img) => img.getAttribute("alt")),
+    ).toEqual(["Evelynn", "Ahri"]);
+
+    await user.click(screen.getByRole("combobox"));
+
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(screen.getByRole("option")).toHaveTextContent("Jinx");
+  });
+
+  it("sends a guess", async () => {
+    const { user, calls } = await setup(playing());
+    await choose(user, "Jinx");
+    expect(calls).toContainEqual(["guess:submit", { guess: "Jinx" }]);
+    // Rows only come from the server.
+    expect(screen.queryByRole("img", { name: "Jinx" })).toBeNull();
+  });
+
+  it.each([
+    ["ALREADY_GUESSED", "You already guessed that."],
+    ["UNKNOWN_GUESS", "Nothing found with that name."],
+    ["ROUND_OVER", "The round is over."],
+    ["PAUSED", "The game is paused."],
+    ["RATE_LIMITED", "Slow down a little."],
+  ] as const)("explains %s", async (error, text) => {
+    const { user } = await setup(playing(), 38_000, image("splash"), {
+      ok: false,
+      error,
+    });
+    await choose(user, "Jinx");
+    expect(screen.getByRole("alert")).toHaveTextContent(text);
+  });
+
+  it.each<[VersusMode, string, VersusGuess, string, VersusRoundAsset]>([
+    [
+      "splash",
+      "Whose splash art is this?",
+      guess("Ahri"),
+      "/champions/Ahri.webp",
+      image("splash"),
+    ],
+    [
+      "ability",
+      "Whose ability is this?",
+      guess("Ahri"),
+      "/champions/Ahri.webp",
+      image("ability"),
+    ],
+    [
+      "item",
+      "Which item is this?",
+      guess("Zeal", { itemId: 3086, name: "Zeal" }),
+      "/items/3086.webp",
+      {
+        roundId: "round-1",
+        mode: "item",
+        asset: { kind: "item", itemId: 1001 },
+      },
+    ],
+    [
+      "oldItem",
+      "Which legacy item is this?",
+      guess("Zeal", { itemId: "zeal", name: "Zeal" }),
+      "/old_items/zeal.webp",
+      image("oldItem"),
+    ],
+  ])("plays a %s round", async (mode, heading, made, src, asset) => {
+    await setup(
+      playing(
+        { me: { id: 1, guesses: [made], answer: null, points: null } },
+        mode,
+      ),
+      38_000,
+      asset,
+    );
+    expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: made.guess })).toHaveAttribute(
+      "src",
+      src,
+    );
+    expect(screen.getByRole("combobox")).toBeEnabled();
+  });
+
+  it("compares champions", async () => {
+    await setup(
+      playing(
+        {
+          me: {
+            id: 1,
+            guesses: [guess("Ahri", championFeedback("Ahri"))],
+            answer: null,
+            points: null,
+          },
+        },
+        "champion",
+      ),
+      38_000,
+      { roundId: "round-1", mode: "champion", asset: { kind: "none" } },
+    );
+    expect(
+      screen.getByRole("heading", { name: "Start guessing your champion" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Only you see your comparisons"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Ionia")).toBeInTheDocument();
+    expect(screen.getByText("Gender")).toBeInTheDocument();
+  });
+
+  it("shows the solved card instead of the form", async () => {
+    await setup(
+      playing({
+        players: [
+          player(1, "Lasse", { solvedInMs: 14_000, tries: 4 }),
+          player(2, "Mikko"),
+          player(3, "Aino"),
+        ],
+        me: {
+          id: 1,
+          guesses: [],
+          answer: { name: "Jinx", key: "Jinx", title: "the Loose Cannon" },
+          points: 93,
+        },
+      }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Solved!" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("the Loose Cannon")).toBeInTheDocument();
+    expect(screen.getByText("Solved in 14 s · 4 tries")).toBeInTheDocument();
+    expect(screen.getByText("+93 points · 1st to solve")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for 2 players")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+});
