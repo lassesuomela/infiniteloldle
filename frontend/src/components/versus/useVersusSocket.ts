@@ -16,6 +16,12 @@ import { initialVersusState, versusReducer } from "./versusReducer";
 const CODE_KEY = "versusRoomCode";
 const ACK_TIMEOUT_MS = 10_000;
 const RETRY_MS = 3000;
+// The server holds a dropped player's seat for 30 s, so waits stay well below it.
+const MAX_RETRY_MS = 15_000;
+
+// Random, so clients the server turned away together don't all come back at once.
+const backoffMs = (failures: number): number =>
+  Math.min(RETRY_MS * 2 ** failures, MAX_RETRY_MS) * (0.5 + Math.random() / 2);
 
 type VersusSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -117,9 +123,13 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     socketRef.current = socket;
     let isDisposed = false;
     let isReplaced = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
+    // One retry at a time, waiting longer until the room answers again.
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
     const later = (run: () => void) => {
-      timers.push(setTimeout(run, RETRY_MS));
+      clearTimeout(retry);
+      retry = setTimeout(run, backoffMs(failures));
+      failures += 1;
     };
 
     const rejoin = (code: string, isInvite: boolean) => {
@@ -151,6 +161,8 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     };
 
     socket.on("connect", () => {
+      // Connecting does whatever the pending retry was going to.
+      clearTimeout(retry);
       dispatch({ type: "connected" });
       if (pending.current) {
         ask(socket, pending.current);
@@ -189,6 +201,7 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     socket.io.on("reconnect_attempt", onAttempt);
 
     socket.on("room:state", (view) => {
+      failures = 0;
       sessionStorage.setItem(CODE_KEY, view.code);
       setJoining(false);
       setJoinError(null);
@@ -210,7 +223,7 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
 
     return () => {
       isDisposed = true;
-      for (const timer of timers) clearTimeout(timer);
+      clearTimeout(retry);
       socket.io.off("reconnect_attempt", onAttempt);
       socket.removeAllListeners();
       socket.disconnect();

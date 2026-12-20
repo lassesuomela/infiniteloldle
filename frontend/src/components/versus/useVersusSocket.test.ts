@@ -42,6 +42,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.mocked(io).mockReset();
 });
@@ -189,6 +190,81 @@ describe("connecting", () => {
     expect(result.current.state.exit).toBe("unauthorized");
     expect(socket().connects).toBe(0);
     expect(socket().disconnects).toBe(1);
+  });
+});
+
+describe("retrying", () => {
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  // The longest wait Math.random() allows, unless a test says otherwise.
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(1);
+  });
+
+  function refused() {
+    const hook = creating();
+    hook.socket().active = false;
+    const refuse = () => hook.fire("connect_error", new Error("INTERNAL"));
+    return { ...hook, refuse };
+  }
+
+  async function expectRetryAfter(
+    socket: FakeSocket,
+    ms: number,
+  ): Promise<void> {
+    const before = socket.connects;
+    await wait(ms - 1);
+    expect(socket.connects).toBe(before);
+    await wait(1);
+    expect(socket.connects).toBe(before + 1);
+  }
+
+  // One refusal after another, each expecting the next wait.
+  async function expectWaits(
+    hook: ReturnType<typeof refused>,
+    [ms, ...rest]: number[],
+  ): Promise<void> {
+    if (ms === undefined) return;
+    hook.refuse();
+    await expectRetryAfter(hook.socket(), ms);
+    await expectWaits(hook, rest);
+  }
+
+  it("waits longer after each refusal, up to 15 seconds", async () => {
+    await expectWaits(refused(), [3000, 6000, 12_000, 15_000, 15_000]);
+  });
+
+  it("picks each wait at random, from half of it", async () => {
+    vi.mocked(Math.random).mockReturnValue(0);
+    await expectWaits(refused(), [1500, 3000, 6000, 7500]);
+  });
+
+  it("starts over once the room has answered", async () => {
+    const { socket, fire, refuse } = refused();
+    refuse();
+    await expectRetryAfter(socket(), 3000);
+    refuse();
+    await expectRetryAfter(socket(), 6000);
+
+    fire("connect");
+    fire("room:state", roomView());
+    fire("disconnect", "io server disconnect");
+
+    await expectRetryAfter(socket(), 3000);
+  });
+
+  it("drops a pending rejoin when the reconnect rejoins anyway", async () => {
+    sessionStorage.setItem(CODE_KEY, "QX7K2M9P");
+    const { socket, fire, reply } = setup();
+    fire("connect");
+    await reply("room:join", { ok: false, error: "INTERNAL" });
+
+    fire("disconnect", "transport close");
+    fire("connect");
+    await wait(60_000);
+
+    expect(socket().of("room:join")).toHaveLength(2);
   });
 });
 
