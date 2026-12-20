@@ -183,6 +183,36 @@ describe("disconnecting mid-round", () => {
   });
 });
 
+describe("rejoining between rounds and after the game", () => {
+  it("returns the round result", async () => {
+    const code = await playing(h, 2);
+    await h.engine.guess(1, answerName(1));
+    h.engine.disconnect(2);
+
+    h.engine.join(user(2), code);
+
+    expect(h.view(2)).toMatchObject({
+      phase: "round_end",
+      pause: null,
+      history: [{ number: 1 }],
+    });
+  });
+
+  it("returns the final standings", async () => {
+    const code = await playing(h, 2, { rounds: 1 });
+    await h.engine.guess(1, answerName(1));
+    await advance(5000);
+    h.engine.disconnect(2);
+
+    h.engine.join(user(2), code);
+
+    expect(h.view(2)).toMatchObject({
+      phase: "game_end",
+      players: [{ id: 1 }, { id: 2, status: "connected" }],
+    });
+  });
+});
+
 describe("disconnecting outside a game", () => {
   it("keeps a lobby spot for 30 seconds", async () => {
     const code = lobby(h, 3);

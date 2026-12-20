@@ -39,6 +39,16 @@ New code follows these layers.
 - Guess comparison (match/partial/no match) is in `helpers/compare.ts`. Clue configuration is in `configs/clues.ts`.
 - Adding or changing a game mode? See [../docs/agents/game-modes.md](../docs/agents/game-modes.md).
 
+## Versus (socket.io)
+
+Real-time rooms served on `/socket.io` by `sockets/versus.ts`, attached in `server.ts`. nginx doesn't proxy that path yet, so production clients can't reach it.
+
+- `sockets/` plays the controller's part: authenticate in `io.use`, rate limit, validate with `schemas/versus.ts`, call the engine, ack `{ ok: true, ... }` or `{ ok: false, error: <code> }`. The event and payload types are in `types/versus.ts`.
+- `services/versus/`: `engine.ts` owns the rooms, timers and publishing. The rules (`lobby`, `game`, `presence`, `chat`, `machine`) are synchronous functions over a plain `Room`. Don't `await` between reading and writing a room.
+- Rooms live in memory, so only one API instance can run. Redis (`VersusKeys`) holds a snapshot for restarts, rewritten on state changes but not on wrong guesses. Bump `FORMAT` in `snapshot.ts` when `Room` changes shape.
+- Clients render from `room:state`, built per player by `view.ts`. Anything that can reveal the answer has to be filtered there; `round:asset` carries the round's image.
+- Versus guesses are not recorded with `gameTracking`: a solo `GameTypes` value would mark the player's solo round as solved.
+
 ## Validation
 
 Request bodies are validated with **zod** before the controller runs.

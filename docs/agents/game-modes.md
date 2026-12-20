@@ -13,6 +13,7 @@ Current modes: `champion`, `splash`, `ability`, `item`, `oldItem`. Each one is w
 | Reroll endpoint (`PUT /api/user/<mode>`) | `routes/userRoutes.ts` → `controllers/rerollController.ts` |
 | Initial target when a user is created | `services/players/createPlayer.ts` |
 | Guess, prestige and clue logic | A `GameMode` in `services/modes/` and its `Progress` in `services/modes/progress.ts`; clues in `services/clues/` |
+| Versus mode | `loadTarget` on the `GameMode` (answer, round image, evaluation); add the mode to `VERSUS_MODES` (`types/versus.ts`), `services/versus/content.ts` and the default settings in `services/versus/room.ts` |
 | Guess-count Redis key | `helpers/redisKeys.ts` |
 | Game type for round and guess tracking | `GameTypes` in `models/v2/gameTracking.ts` |
 | Images on disk | `images/…` or `old_items/` (see the Images section in `backend/AGENTS.md`) |

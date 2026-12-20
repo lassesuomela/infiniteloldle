@@ -1,5 +1,6 @@
 import { logger } from "../../../configs/logger";
 import { loadContent } from "../../../services/versus/content";
+import { RULES } from "../../../services/versus/room";
 import {
   advance,
   answerName,
@@ -124,6 +125,15 @@ describe("guessing", () => {
     expect(await rejection(h.engine.guess(1, "Ahri"))).toBe("ALREADY_GUESSED");
     expect(await rejection(h.engine.guess(1, "Nobody"))).toBe("UNKNOWN_GUESS");
     expect(player(2, 1)?.tries).toBe(1);
+  });
+
+  it("caps the guesses in a round", async () => {
+    jest.replaceProperty(RULES, "maxGuesses", 2);
+    await playing(h, 2);
+    await h.engine.guess(1, "Ahri");
+    await h.engine.guess(1, "Lux");
+
+    expect(await rejection(h.engine.guess(1, "Garen"))).toBe("RATE_LIMITED");
   });
 
   it("never sends the answer to a player who hasn't solved", async () => {
