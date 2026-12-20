@@ -114,6 +114,8 @@ describe("creating and joining", () => {
     for (let id = 1; id <= 500; id++) h.engine.create(user(id));
 
     expect(errorCode(() => h.engine.create(user(501)))).toBe("SERVER_FULL");
+    expect(errorCode(() => h.engine.create(user(1)))).toBe("SERVER_FULL");
+    expect(errorCode(() => h.engine.setReady(1, true))).toBeNull();
   });
 });
 
@@ -211,6 +213,19 @@ describe("starting", () => {
     h.engine.setReady(3, true);
     h.engine.start(1, false);
     expect(h.view(1).phase).toBe("preparing_round");
+  });
+
+  it("says who it leaves behind", () => {
+    lobby(h, 3);
+    h.engine.disconnect(3);
+
+    h.engine.start(1, true);
+
+    expect(h.view(1).players.map((p) => p.id)).toEqual([1, 2]);
+    expect(h.view(1).chat.at(-1)).toMatchObject({
+      event: "left",
+      nickname: "Player3",
+    });
   });
 
   it("starts one game when asked twice", async () => {

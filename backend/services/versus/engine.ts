@@ -139,7 +139,8 @@ export function createVersusEngine(notifier: VersusNotifier) {
   }
 
   function publish({ room }: Runtime, now: number): void {
-    room.version += 1;
+    // Time based, so a restart from an older snapshot never goes backwards.
+    room.version = Math.max(room.version + 1, now);
     for (const player of room.players) {
       if (player.connected) {
         notifier.state(player.id, viewFor(room, player.id, now));
@@ -280,8 +281,8 @@ export function createVersusEngine(notifier: VersusNotifier) {
 
   return {
     create(user: VersusUser) {
-      leaveCurrent(user.id);
       if (rooms.size >= RULES.maxRooms) throw new VersusError("SERVER_FULL");
+      leaveCurrent(user.id);
       let code = randomCode();
       while (rooms.has(code)) code = randomCode();
       const runtime = runtimeFor(newRoom(code, user, Date.now()));
@@ -335,7 +336,7 @@ export function createVersusEngine(notifier: VersusNotifier) {
     },
 
     start(userId: number, force: boolean) {
-      act(userId, (room) => lobby.startGame(room, userId, force));
+      act(userId, (room, now) => lobby.startGame(room, userId, force, now));
     },
 
     resume(userId: number) {

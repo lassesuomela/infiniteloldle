@@ -89,7 +89,12 @@ function clearGame(room: Room): void {
   room.endReason = null;
 }
 
-export function startGame(room: Room, userId: number, force: boolean): void {
+export function startGame(
+  room: Room,
+  userId: number,
+  force: boolean,
+  now: number,
+): void {
   requireHost(room, userId);
   requirePhase(room, "lobby");
   const present = room.players.filter((player) => player.connected);
@@ -98,6 +103,9 @@ export function startGame(room: Room, userId: number, force: boolean): void {
   }
   if (!force && present.some((p) => p.id !== room.hostId && !p.ready)) {
     throw new VersusError("NOT_ALL_READY");
+  }
+  for (const absent of room.players.filter((player) => !player.connected)) {
+    announce(room, now, "left", absent.nickname);
   }
   room.players = present.map(reset);
   clearGame(room);

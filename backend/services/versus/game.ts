@@ -138,7 +138,8 @@ export function checkGuess(
   }
   if (round.solves[userId]) throw new VersusError("ALREADY_SOLVED");
   const previous = round.guesses[userId] ?? [];
-  if (previous.some((entry) => entry.guess === guess)) {
+  const name = guess.toLowerCase();
+  if (previous.some((entry) => entry.guess.toLowerCase() === name)) {
     throw new VersusError("ALREADY_GUESSED");
   }
   if (previous.length >= RULES.maxGuesses) {

@@ -119,6 +119,18 @@ describe("after a restart", () => {
     }
   });
 
+  it("never sends an older state version than before", async () => {
+    const code = lobby(h, 2);
+    for (let n = 0; n < 5; n++) h.engine.chat(1, "hi");
+    const before = h.view(1).version;
+    await advance(1000);
+    await restart();
+
+    restarted.engine.join(user(1), code);
+
+    expect(restarted.view(1).version).toBeGreaterThan(before);
+  });
+
   it("restores a lobby", async () => {
     const code = lobby(h, 2);
     await restart();

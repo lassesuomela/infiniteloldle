@@ -93,13 +93,13 @@ const ask = <E extends keyof ClientToServerEvents>(
   payload: Parameters<ClientToServerEvents[E]>[0],
 ) =>
   new Promise<Parameters<Parameters<ClientToServerEvents[E]>[1]>[0]>(
-    (resolve) => {
+    (resolve, reject) => {
       (client.timeout(2000) as Socket).emit(
         event,
         payload,
         (error: Error | null, reply: never) => {
-          if (error) throw error;
-          resolve(reply);
+          if (error) reject(error);
+          else resolve(reply);
         },
       );
     },

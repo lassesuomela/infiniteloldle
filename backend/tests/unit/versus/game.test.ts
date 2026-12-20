@@ -123,6 +123,7 @@ describe("guessing", () => {
     await h.engine.guess(1, "Ahri");
 
     expect(await rejection(h.engine.guess(1, "Ahri"))).toBe("ALREADY_GUESSED");
+    expect(await rejection(h.engine.guess(1, "AHRI"))).toBe("ALREADY_GUESSED");
     expect(await rejection(h.engine.guess(1, "Nobody"))).toBe("UNKNOWN_GUESS");
     expect(player(2, 1)?.tries).toBe(1);
   });
