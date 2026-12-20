@@ -1,0 +1,284 @@
+import { createServer, type Server } from "http";
+import type { AddressInfo } from "net";
+import { io, type Socket } from "socket.io-client";
+import cache from "../../../cache/cache";
+import { logger } from "../../../configs/logger";
+import * as userV2 from "../../../models/v2/user";
+import { loadContent } from "../../../services/versus/content";
+import { RULES } from "../../../services/versus/room";
+import { attachVersus } from "../../../sockets/versus";
+import type {
+  ClientToServerEvents,
+  ServerToClientEvents,
+  VersusRoomView,
+} from "../../../types/versus";
+import { userFixture } from "../../helpers/fixtures";
+import { answerName, fakeContent } from "../../helpers/versus";
+
+jest.mock("../../../models/v2/user");
+jest.mock("../../../services/versus/content");
+
+type Client = Socket<ServerToClientEvents, ClientToServerEvents> & {
+  state?: VersusRoomView;
+  seen: unknown[];
+};
+
+let server: Server;
+let versus: ReturnType<typeof attachVersus>;
+let url: string;
+const clients: Client[] = [];
+
+beforeEach(async () => {
+  jest.resetAllMocks();
+  jest.restoreAllMocks();
+  await cache.flush();
+  jest.replaceProperty(RULES, "countdownMs", 20);
+  jest.mocked(userV2.findByToken).mockImplementation(async (token) => {
+    const id = Number(token.replace("token-", ""));
+    return id ? userFixture({ id, nickname: `Player${id}`, token }) : null;
+  });
+  let n = 0;
+  jest.mocked(loadContent).mockImplementation(async () => fakeContent(++n));
+  server = createServer();
+  versus = attachVersus(server);
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterEach(async () => {
+  for (const client of clients.splice(0)) client.disconnect();
+  await versus.close();
+  server.close();
+});
+
+function open(auth: object, ip = "10.0.0.1"): Client {
+  const client = io(url, {
+    auth: { ...auth },
+    transports: ["websocket"],
+    reconnection: false,
+    extraHeaders: { "x-real-ip": ip },
+  }) as Client;
+  client.seen = [];
+  client.on("room:state", (view) => {
+    client.state = view;
+  });
+  client.onAny((...message) => client.seen.push(message));
+  clients.push(client);
+  return client;
+}
+
+const connected = (client: Client) =>
+  new Promise<string>((resolve) => {
+    client.on("connect", () => resolve("connected"));
+    client.on("connect_error", (error) => resolve(error.message));
+  });
+
+async function player(id: number, ip?: string): Promise<Client> {
+  const client = open({ token: `token-${id}` }, ip);
+  await expect(connected(client)).resolves.toBe("connected");
+  return client;
+}
+
+async function until(condition: () => boolean): Promise<void> {
+  const deadline = Date.now() + 3000;
+  while (!condition()) {
+    if (Date.now() > deadline) throw new Error("Timed out waiting");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
+const ask = <E extends keyof ClientToServerEvents>(
+  client: Client,
+  event: E,
+  payload: Parameters<ClientToServerEvents[E]>[0],
+) =>
+  new Promise<Parameters<Parameters<ClientToServerEvents[E]>[1]>[0]>(
+    (resolve) => {
+      (client.timeout(2000) as Socket).emit(
+        event,
+        payload,
+        (error: Error | null, reply: never) => {
+          if (error) throw error;
+          resolve(reply);
+        },
+      );
+    },
+  );
+
+async function twoInARoom() {
+  const host = await player(1);
+  const guest = await player(2);
+  const created = await ask(host, "room:create", {});
+  if (!created.ok) throw new Error(created.error);
+  await ask(guest, "room:join", { code: created.roomCode });
+  return { host, guest, code: created.roomCode };
+}
+
+describe("connecting", () => {
+  it.each([{}, { token: "nobody" }, { token: 5 }, { token: "a".repeat(500) }])(
+    "refuses %p",
+    async (auth) => {
+      await expect(connected(open(auth))).resolves.toBe("UNAUTHORIZED");
+    },
+  );
+
+  it("refuses when the user lookup fails, without logging the token", async () => {
+    const error = jest.spyOn(logger, "error").mockImplementation(() => {});
+    jest.mocked(userV2.findByToken).mockRejectedValue(new Error("db down"));
+
+    await expect(connected(open({ token: "token-77" }))).resolves.toBe(
+      "INTERNAL",
+    );
+    expect(error).toHaveBeenCalled();
+    expect(JSON.stringify(error.mock.calls)).not.toContain("token-77");
+  });
+
+  it("caps connections from one address", async () => {
+    for (let id = 1; id <= 16; id++) await player(id);
+
+    await expect(connected(open({ token: "token-17" }))).resolves.toBe(
+      "RATE_LIMITED",
+    );
+    await player(18, "10.0.0.2");
+  });
+});
+
+describe("events", () => {
+  const events = [
+    "room:join",
+    "room:kick",
+    "room:settings",
+    "room:ready",
+    "game:start",
+    "round:ready",
+    "guess:submit",
+    "chat:send",
+  ] as const;
+
+  it.each(events)("rejects a bad %s payload", async (event) => {
+    const client = await player(1);
+
+    const reply = await ask(client, event, "nonsense" as never);
+
+    expect(reply).toEqual({ ok: false, error: "INVALID_PAYLOAD" });
+  });
+
+  it("survives an event without an ack", async () => {
+    const client = await player(1);
+
+    (client as Socket).emit("room:create");
+    (client as Socket).emit("room:create", {});
+
+    await until(() => client.state !== undefined);
+  });
+
+  it("reports a rejected action by its code", async () => {
+    const client = await player(1);
+
+    await expect(ask(client, "game:start", {})).resolves.toEqual({
+      ok: false,
+      error: "NOT_IN_ROOM",
+    });
+  });
+
+  it("drops a client that sends an oversized message", async () => {
+    const client = await player(1);
+
+    client.emit("chat:send", { text: "a".repeat(10_000) }, () => {});
+
+    await until(() => client.disconnected);
+  });
+
+  it("limits each user, across reconnects", async () => {
+    const { host } = await twoInARoom();
+    const replies = [];
+    for (let n = 0; n < 6; n++) {
+      replies.push(await ask(host, "chat:send", { text: "hi" }));
+    }
+    expect(replies.at(-1)).toEqual({ ok: false, error: "RATE_LIMITED" });
+
+    host.disconnect();
+    const again = await player(1);
+
+    await expect(ask(again, "chat:send", { text: "hi" })).resolves.toEqual({
+      ok: false,
+      error: "RATE_LIMITED",
+    });
+  });
+});
+
+describe("sessions", () => {
+  it("tells the others when a player drops, and lets them back", async () => {
+    const { host, guest, code } = await twoInARoom();
+    guest.disconnect();
+    await until(() => host.state?.players[1]?.status === "disconnected");
+
+    const back = await player(2);
+    await ask(back, "room:join", { code });
+
+    await until(() => back.state?.players[1]?.status === "connected");
+  });
+
+  it("keeps only the newest session of a user", async () => {
+    const { host, guest, code } = await twoInARoom();
+    let replaced = false;
+    guest.on("session:replaced", () => {
+      replaced = true;
+    });
+
+    const second = await player(2);
+
+    await until(() => replaced && guest.disconnected);
+    await until(() => host.state?.players[1]?.status === "disconnected");
+    await ask(second, "room:join", { code });
+    await until(() => host.state?.players[1]?.status === "connected");
+  });
+
+  it("tells a kicked player", async () => {
+    const { host, guest } = await twoInARoom();
+    let reason = "";
+    guest.on("room:removed", (payload) => {
+      reason = payload.reason;
+    });
+
+    await ask(host, "room:kick", { playerId: 2 });
+
+    await until(() => reason === "kicked");
+  });
+});
+
+describe("a round over sockets", () => {
+  it("delivers the asset, takes guesses and hides the answer", async () => {
+    const info = jest.spyOn(logger, "info");
+    const warn = jest.spyOn(logger, "warn");
+    const { host, guest } = await twoInARoom();
+    await ask(host, "room:settings", { settings: { scoring: "speed" } });
+    const roundIds: string[] = [];
+    for (const client of [host, guest]) {
+      client.on("round:asset", ({ roundId }) => {
+        roundIds.push(roundId);
+        client.emit("round:ready", { roundId }, () => {});
+      });
+    }
+    await ask(host, "game:start", { force: true });
+    await until(
+      () =>
+        host.state?.phase === "in_round" &&
+        Date.now() > (host.state.round?.startsAt ?? Infinity),
+    );
+    expect(roundIds).toHaveLength(2);
+
+    await expect(
+      ask(guest, "guess:submit", { guess: "Ahri" }),
+    ).resolves.toEqual({ ok: true, correct: false });
+    await expect(
+      ask(host, "guess:submit", { guess: answerName(1) }),
+    ).resolves.toEqual({ ok: true, correct: true });
+
+    await until(() => guest.state?.players[0]?.solvedInMs !== null);
+    expect(JSON.stringify(guest.seen)).not.toMatch(/Answer1|Key1|Title1/);
+    expect(JSON.stringify([info.mock.calls, warn.mock.calls])).not.toMatch(
+      /token-|Ahri|Answer1/,
+    );
+  });
+});

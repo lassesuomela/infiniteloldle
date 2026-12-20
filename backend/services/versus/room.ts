@@ -22,7 +22,7 @@ export const RULES = {
   maxPauses: 2,
   maxGuesses: 250,
   chatHistory: 50,
-} as const;
+};
 
 export type VersusUser = { id: number; nickname: string };
 

@@ -4,6 +4,8 @@ import type { ItemFeedback } from "../services/modes/item";
 import type { OldItemFeedback } from "../services/modes/oldItem";
 import type { SplashFeedback } from "../services/modes/splash";
 import type { RoundAsset, TargetAnswer } from "../services/modes/types";
+import type { z } from "zod";
+import type * as payloads from "../schemas/versus";
 
 export const VERSUS_MODES = [
   "champion",
@@ -175,4 +177,36 @@ export type ServerToClientEvents = {
   "round:asset": (payload: VersusRoundAsset) => void;
   "room:removed": (payload: { reason: "kicked" }) => void;
   "session:replaced": () => void;
+};
+
+type NoData = object;
+type Request<Schema extends z.ZodType, Data = NoData> = {
+  body: z.input<Schema>;
+  data: Data;
+};
+
+export type VersusRequests = {
+  "room:create": Request<typeof payloads.noBody, { roomCode: string }>;
+  // Also how a player gets back in after a disconnect or a refresh.
+  "room:join": Request<typeof payloads.roomCodeBody, { roomCode: string }>;
+  "room:leave": Request<typeof payloads.noBody>;
+  "room:kick": Request<typeof payloads.kickBody>;
+  "room:settings": Request<typeof payloads.settingsBody>;
+  "room:ready": Request<typeof payloads.readyBody>;
+  "game:start": Request<typeof payloads.startBody>;
+  "game:resume": Request<typeof payloads.noBody>;
+  "game:lobby": Request<typeof payloads.noBody>;
+  "round:ready": Request<typeof payloads.roundReadyBody>;
+  "guess:submit": Request<
+    typeof payloads.versusGuessBody,
+    { correct: boolean }
+  >;
+  "chat:send": Request<typeof payloads.chatBody>;
+};
+
+export type ClientToServerEvents = {
+  [E in keyof VersusRequests]: (
+    payload: VersusRequests[E]["body"],
+    ack: (reply: VersusAck<VersusRequests[E]["data"]>) => void,
+  ) => void;
 };
