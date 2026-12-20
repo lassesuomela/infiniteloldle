@@ -114,9 +114,11 @@ describe("ability target", () => {
 
 describe("item target", () => {
   it("shows the item by id, as the solo game does", async () => {
-    jest
-      .mocked(itemV2.findByItemId)
-      .mockResolvedValue({ itemId: 3089, name: "Rabadon's Deathcap" });
+    jest.mocked(itemV2.findByItemId).mockResolvedValue({
+      id: 1,
+      itemId: 3089,
+      name: "Rabadon's Deathcap",
+    });
 
     const target = await itemMode.loadTarget(3089);
 
