@@ -11,12 +11,11 @@ const solveMs = (result: VersusRoundResult): number[] =>
   result.solved && result.elapsedMs !== null ? [result.elapsedMs] : [];
 
 export function roundRows(history: VersusRoundSummary[]): RoundRow[] {
-  const latest = history.at(-1);
+  const latest = history[history.length - 1];
   if (!latest) return [];
   const present = new Set(latest.results.map((result) => result.playerId));
-  const before = history
-    .at(-2)
-    ?.results.map((result) => result.playerId)
+  const before = history[history.length - 2]?.results
+    .map((result) => result.playerId)
     .filter((id) => present.has(id));
   const times = latest.results.flatMap(solveMs);
   return latest.results.map((result, index) => {
