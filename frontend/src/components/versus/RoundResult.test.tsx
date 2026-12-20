@@ -5,6 +5,7 @@ import { renderWithStore } from "../games/testStore";
 import GameScreen from "./GameScreen";
 import { result, roomView, round, summary } from "./testData";
 import { fakeSend } from "./testSend";
+import type { VersusPicture } from "./versusReducer";
 
 afterEach(cleanup);
 
@@ -35,7 +36,10 @@ const speed = [
   ),
 ];
 
-function setup(overrides: Partial<VersusRoomView> = {}) {
+function setup(
+  overrides: Partial<VersusRoomView> = {},
+  picture: VersusPicture | null = null,
+) {
   const view = roomView({
     phase: "round_end",
     round: round({ number: 3, mode: "splash" }),
@@ -47,6 +51,8 @@ function setup(overrides: Partial<VersusRoomView> = {}) {
     <GameScreen
       view={view}
       asset={null}
+      picture={picture}
+      isReconnecting={false}
       send={fakeSend().send}
       now={1000}
       chat={null}
@@ -58,6 +64,22 @@ const rowOf = (name: string) =>
   within(screen.getByRole("table")).getByText(name).closest("tr");
 
 describe("round result with speed scoring", () => {
+  it("shows the round's own picture, sharp, when it has it", () => {
+    setup(
+      {},
+      {
+        roundId: "round-1",
+        assetId: "asset-1",
+        stage: 7,
+        src: "data:image/webp;base64,SHARP",
+      },
+    );
+    expect(screen.getByAltText("Kai'Sa")).toHaveAttribute(
+      "src",
+      "data:image/webp;base64,SHARP",
+    );
+  });
+
   it("shows the answer, the fastest solver and the standings", () => {
     setup();
 

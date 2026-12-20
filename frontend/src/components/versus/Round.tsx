@@ -6,7 +6,6 @@ import type {
   VersusSend,
 } from "../../types/versus";
 import GuessImage from "../games/components/ui/GuessImage";
-import { assetSrc } from "./assets";
 import {
   elapsedSeconds,
   guessMessage,
@@ -15,15 +14,10 @@ import {
   tries,
 } from "./messages";
 import { answerImage, ModeGuesses, ModePicker, presentations } from "./modes";
-import {
-  formatClock,
-  remainingMs,
-  roundNow,
-  secondsUntil,
-  sharpness,
-} from "./roundClock";
+import { formatClock, remainingMs, roundNow, secondsUntil } from "./roundClock";
 import { ordinal } from "./standings";
 import { Icon, ModeChip, Progress, TopBar } from "./ui";
+import type { VersusPicture } from "./versusReducer";
 
 const hasStarted = (round: VersusRound, now: number): boolean =>
   round.startsAt !== null && now >= round.startsAt;
@@ -138,27 +132,32 @@ function SolvedBanner({ view }: { view: VersusRoomView }) {
   );
 }
 
+type PictureProps = {
+  asset: VersusRoundAsset | null;
+  picture: VersusPicture | null;
+  isHidden: boolean;
+};
+
 function Guessing({
   view,
   round,
   asset,
+  picture,
+  isHidden,
   send,
-  now,
 }: {
   view: VersusRoomView;
   round: VersusRound;
-  asset: VersusRoundAsset | null;
   send: VersusSend;
-  now: number;
-}) {
+} & PictureProps) {
   const [error, setError] = useState("");
   const presentation = presentations[round.mode];
-  const sharp = sharpness(
-    round.startsAt,
-    view.settings.timeLimitSec,
-    roundNow(view.pause, now),
-  );
-  const src = asset?.roundId === round.id ? assetSrc(asset.asset) : null;
+  const shown = picture?.roundId === round.id ? picture : null;
+  const stages =
+    asset?.roundId === round.id && asset.asset.kind === "sealed"
+      ? asset.asset.stages
+      : 0;
+  const sharp = shown && stages > 1 ? shown.stage / (stages - 1) : 0;
 
   const guess = (name: string) => {
     void send("guess:submit", { guess: name }).then((reply) => {
@@ -174,14 +173,24 @@ function Guessing({
       {"image" in presentation ? (
         <>
           <div className={`vs-image vs-image--${round.mode}`}>
-            <GuessImage
-              id={presentation.image.id}
-              alt={presentation.image.alt}
-              src={src ?? ""}
-              guessCount={0}
-              blurEm={1 - sharp}
-              isSolved={false}
-            />
+            {isHidden ? (
+              <div className="vs-image__hidden">
+                <Icon name="pause" />
+                <span>Picture hidden while paused</span>
+              </div>
+            ) : (
+              shown && (
+                // The server blurs each stage; no blur is added here.
+                <GuessImage
+                  id={presentation.image.id}
+                  alt={presentation.image.alt}
+                  src={shown.src}
+                  guessCount={0}
+                  blurEm={0}
+                  isSolved={false}
+                />
+              )
+            )}
           </div>
           <div className="vs-sharpening vs-muted">
             <small>Sharpening</small>
@@ -214,14 +223,15 @@ function Guessing({
 export default function Round({
   view,
   asset,
+  picture,
+  isHidden,
   send,
   now,
 }: {
   view: VersusRoomView;
-  asset: VersusRoundAsset | null;
   send: VersusSend;
   now: number;
-}) {
+} & PictureProps) {
   const { round } = view;
   if (!round) {
     return <p className="vs-center vs-muted">Loading the round…</p>;
@@ -255,8 +265,9 @@ export default function Round({
       view={view}
       round={round}
       asset={asset}
+      picture={picture}
+      isHidden={isHidden}
       send={send}
-      now={now}
     />
   );
 }

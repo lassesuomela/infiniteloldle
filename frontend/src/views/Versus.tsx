@@ -181,6 +181,8 @@ export default function Versus({
       <GameScreen
         view={room}
         asset={state.asset}
+        picture={state.picture}
+        isReconnecting={connection === "reconnecting"}
         send={send}
         now={now}
         chat={<Chat view={room} send={send} variant="game" />}

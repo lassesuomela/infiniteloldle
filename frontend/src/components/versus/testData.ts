@@ -28,6 +28,7 @@ export const round = (overrides: Partial<VersusRound> = {}): VersusRound => ({
   total: 10,
   mode: "champion",
   startsAt: 0,
+  asset: null,
   endsAt: 90_000,
   ...overrides,
 });

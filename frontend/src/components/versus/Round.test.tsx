@@ -10,6 +10,7 @@ import type {
 import api from "../../utils/api";
 import { renderWithStore } from "../games/testStore";
 import GameScreen from "./GameScreen";
+import type { VersusPicture } from "./versusReducer";
 import { player, roomView, round } from "./testData";
 import { fakeSend } from "./testSend";
 
@@ -75,7 +76,14 @@ const guess = (
 const image = (mode: VersusMode): VersusRoundAsset => ({
   roundId: "round-1",
   mode,
-  asset: { kind: "image", base64: "AAAA" },
+  asset: { kind: "sealed", id: "asset-1", stages: 8, iv: "iv", data: "data" },
+});
+
+const stage = (number: number): VersusPicture => ({
+  roundId: "round-1",
+  assetId: "asset-1",
+  stage: number,
+  src: `data:image/webp;base64,STAGE${number}`,
 });
 
 const playing = (
@@ -99,10 +107,22 @@ async function setup(
   now = 38_000,
   asset: VersusRoundAsset | null = image(view.round?.mode ?? "splash"),
   reply?: Parameters<typeof fakeSend>[0],
+  {
+    picture = asset?.asset.kind === "sealed" ? stage(2) : null,
+    isReconnecting = false,
+  }: { picture?: VersusPicture | null; isReconnecting?: boolean } = {},
 ) {
   const { send, calls } = fakeSend(reply);
   const rendered = renderWithStore(
-    <GameScreen view={view} asset={asset} send={send} now={now} chat={null} />,
+    <GameScreen
+      view={view}
+      asset={asset}
+      picture={picture}
+      isReconnecting={isReconnecting}
+      send={send}
+      now={now}
+      chat={null}
+    />,
   );
   // Lets the guess options load.
   await act(async () => {});
@@ -199,12 +219,42 @@ describe("a round in progress", () => {
     expect(screen.queryByRole("timer")).toBeNull();
   });
 
-  it("sharpens the image over time", async () => {
-    // 22.5 s is a third of the 67.5 s it takes to sharpen.
+  it("shows the sharpest stage the server has sent, unblurred", async () => {
     await setup(playing(), 22_500);
     const splash = screen.getByAltText("Champion splash art.");
-    expect(splash).toHaveAttribute("src", "data:image/webp;base64,AAAA");
-    expect(splash.style.filter).toBe("blur(0.667em)");
+    expect(splash).toHaveAttribute("src", "data:image/webp;base64,STAGE2");
+    expect(splash.style.filter).toBe("blur(0.000em)");
+    const bar = document.querySelector<HTMLElement>(
+      ".vs-sharpening .vs-progress > div",
+    );
+    expect(parseFloat(bar?.style.width ?? "")).toBeCloseTo((2 / 7) * 100);
+  });
+
+  it("shows no picture before the first stage opens", async () => {
+    await setup(playing(), 38_000, image("splash"), undefined, {
+      picture: null,
+    });
+    expect(screen.queryByAltText("Champion splash art.")).toBeNull();
+  });
+
+  it("hides the picture while the game is paused", async () => {
+    await setup(
+      playing({
+        pause: { since: 30_000, resumesAt: 60_000, waitingFor: [] },
+      }),
+      55_000,
+    );
+    expect(screen.queryByAltText("Champion splash art.")).toBeNull();
+    expect(document.body.innerHTML).not.toContain("STAGE2");
+    expect(screen.getByText("Picture hidden while paused")).toBeInTheDocument();
+  });
+
+  it("hides the picture while our own connection is lost", async () => {
+    await setup(playing(), 38_000, image("splash"), undefined, {
+      isReconnecting: true,
+    });
+    expect(document.body.innerHTML).not.toContain("STAGE2");
+    expect(screen.getByText("Picture hidden while paused")).toBeInTheDocument();
   });
 
   it("shows own guesses newest first and offers the rest", async () => {
@@ -273,11 +323,7 @@ describe("a round in progress", () => {
       "Which item is this?",
       guess("Zeal", { itemId: 3086, name: "Zeal" }),
       "/items/3086.webp",
-      {
-        roundId: "round-1",
-        mode: "item",
-        asset: { kind: "item", itemId: 1001 },
-      },
+      image("item"),
     ],
     [
       "oldItem",

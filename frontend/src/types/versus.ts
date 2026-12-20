@@ -18,6 +18,11 @@ export type VersusRoomView = z.infer<typeof versus.versusRoom>;
 export type VersusRound = NonNullable<VersusRoomView["round"]>;
 export type VersusPause = NonNullable<VersusRoomView["pause"]>;
 export type VersusRoundAsset = z.infer<typeof versus.versusRoundAsset>;
+export type VersusSealedAsset = Extract<
+  VersusRoundAsset["asset"],
+  { kind: "sealed" }
+>;
+export type VersusRoundStage = z.infer<typeof versus.versusRoundStage>;
 export type VersusErrorCode = z.infer<typeof versus.versusErrorCode>;
 export type VersusFailure = z.infer<typeof versus.versusFailure>;
 
@@ -49,7 +54,8 @@ export type VersusSend = <E extends keyof VersusRequests>(
 export type ServerToClientEvents = {
   "room:state": (view: VersusRoomView) => void;
   "round:asset": (payload: VersusRoundAsset) => void;
-  "room:removed": (payload: { reason: "kicked" }) => void;
+  "round:stage": (payload: VersusRoundStage) => void;
+  "room:removed": (payload: { reason: "kicked" | "closed" }) => void;
   "session:replaced": () => void;
 };
 

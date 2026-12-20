@@ -19,11 +19,22 @@ const receive = (
   receivedAt: 1000,
 });
 
-const asset: VersusRoundAsset = {
-  roundId: "round-1",
+const sealed = (id: string, roundId = "round-1"): VersusRoundAsset => ({
+  roundId,
   mode: "splash",
-  asset: { kind: "image", base64: "AAAA" },
-};
+  asset: { kind: "sealed", id, stages: 8, iv: "iv", data: "data" },
+});
+
+const asset = sealed("asset-1");
+
+const picture = (
+  stage: number,
+  assetId = "asset-1",
+  roundId = "round-1",
+): VersusAction => ({
+  type: "picture",
+  picture: { roundId, assetId, stage, src: `stage${stage}` },
+});
 
 describe("versusReducer", () => {
   it("ignores an older or equal version of the room", () => {
@@ -46,6 +57,43 @@ describe("versusReducer", () => {
     expect(state.asset).toEqual(asset);
   });
 
+  it("keeps the sharpest stage of the round's picture", () => {
+    const state = run(
+      { type: "asset", payload: asset },
+      picture(0),
+      picture(3),
+      picture(2),
+    );
+
+    expect(state.picture).toMatchObject({ stage: 3, src: "stage3" });
+  });
+
+  it("ignores a stage of another picture or round", () => {
+    const state = run(
+      { type: "asset", payload: asset },
+      picture(1),
+      picture(5, "asset-old"),
+      picture(6, "asset-1", "round-0"),
+    );
+
+    expect(state.picture).toMatchObject({ stage: 1 });
+    expect(run(picture(1)).picture).toBeNull();
+  });
+
+  it("starts over with a new picture, and keeps it when the same one is sent again", () => {
+    const resent = run({ type: "asset", payload: asset }, picture(4), {
+      type: "asset",
+      payload: asset,
+    });
+    expect(resent.picture).toMatchObject({ stage: 4 });
+
+    const replaced = run({ type: "asset", payload: asset }, picture(4), {
+      type: "asset",
+      payload: sealed("asset-2"),
+    });
+    expect(replaced.picture).toBeNull();
+  });
+
   it("keeps the server clock offset", () => {
     expect(run(receive(1, { serverNow: 61_000 })).clockOffset).toBe(60_000);
   });
@@ -58,7 +106,12 @@ describe("versusReducer", () => {
         { type: "asset", payload: asset },
         { type: "exit", reason },
       );
-      expect(state).toMatchObject({ exit: reason, room: null, asset: null });
+      expect(state).toMatchObject({
+        exit: reason,
+        room: null,
+        asset: null,
+        picture: null,
+      });
     },
   );
 

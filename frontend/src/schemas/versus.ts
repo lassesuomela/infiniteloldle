@@ -157,6 +157,8 @@ export const versusRoom = z.object({
       mode: versusMode,
       startsAt: z.number().nullable(),
       endsAt: z.number().nullable(),
+      // Opens the sealed first stage of the picture, from startsAt on.
+      asset: z.object({ id: z.string(), key: z.string() }).nullable(),
     })
     .nullable(),
   pause: z
@@ -190,9 +192,24 @@ export const versusRoundAsset = z.object({
   mode: versusMode,
   asset: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("none") }),
-    z.object({ kind: z.literal("image"), base64: z.string() }),
-    z.object({ kind: z.literal("item"), itemId: z.number() }),
+    z.object({
+      kind: z.literal("sealed"),
+      id: z.string(),
+      stages: z.number(),
+      // AES-256-GCM; `data` is the ciphertext followed by the tag, base64.
+      iv: z.string(),
+      data: z.string(),
+    }),
   ]),
+});
+
+// A sharper stage of the picture, sent only once it is due.
+export const versusRoundStage = z.object({
+  roundId: z.string(),
+  assetId: z.string(),
+  stage: z.number(),
+  // WebP, base64.
+  image: z.string(),
 });
 
 export const versusErrorCode = z.enum([

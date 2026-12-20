@@ -937,6 +937,32 @@
   max-width: 17em;
 }
 
+.versus .vs-image__hidden {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1215 / 717;
+  border: 1px solid var(--vs-line);
+  border-radius: 8px;
+  background: var(--vs-panel);
+  color: var(--vs-muted);
+}
+
+.versus .vs-image__hidden .vs-icon {
+  font-size: 2rem;
+}
+
+.versus .vs-image--ability .vs-image__hidden,
+.versus .vs-image--item .vs-image__hidden,
+.versus .vs-image--oldItem .vs-image__hidden {
+  max-width: 17em;
+  margin: 0 auto;
+  aspect-ratio: 1;
+}
+
 .versus .vs-sharpening {
   display: flex;
   align-self: center;

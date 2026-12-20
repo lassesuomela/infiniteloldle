@@ -18,17 +18,3 @@ export function formatClock(ms: number): string {
   const seconds = Math.ceil(ms / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
-
-const SHARP_AT = 0.75;
-const UNLIMITED_SEC = 90;
-
-// 0 is fully blurred, 1 is sharp.
-export function sharpness(
-  startsAt: number | null,
-  timeLimitSec: number | null,
-  now: number,
-): number {
-  if (startsAt === null) return 0;
-  const sharpAfter = SHARP_AT * (timeLimitSec ?? UNLIMITED_SEC) * 1000;
-  return Math.min(Math.max((now - startsAt) / sharpAfter, 0), 1);
-}

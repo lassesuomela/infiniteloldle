@@ -1,4 +1,5 @@
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { createCipheriv, randomBytes } from "node:crypto";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { io } from "socket.io-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { VersusErrorCode, VersusRoundAsset } from "../../types/versus";
@@ -11,27 +12,11 @@ vi.mock("socket.io-client", () => ({ io: vi.fn() }));
 const CODE_KEY = "versusRoomCode";
 
 let sockets: FakeSocket[] = [];
-let images: { src: string; onload: (() => void) | null }[] = [];
-
-class FakeImage {
-  onload: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  private value = "";
-  get src() {
-    return this.value;
-  }
-  set src(value: string) {
-    this.value = value;
-    images.push(this);
-  }
-}
 
 beforeEach(() => {
   sockets = [];
-  images = [];
   sessionStorage.clear();
   localStorage.setItem("token", "secret");
-  vi.stubGlobal("Image", FakeImage);
   vi.mocked(io).mockImplementation(() => {
     const socket = new FakeSocket();
     sockets.push(socket);
@@ -85,11 +70,41 @@ const preparing = (version: number, mode: "splash" | "champion" = "splash") =>
     round: round({ mode, startsAt: null, endsAt: null }),
   });
 
-const imageAsset: VersusRoundAsset = {
-  roundId: "round-1",
-  mode: "splash",
-  asset: { kind: "image", base64: "AAAA" },
-};
+const KEY = randomBytes(32);
+const FIRST_STAGE = Buffer.from("first stage");
+
+function sealedAsset(id = "asset-1"): VersusRoundAsset {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", KEY, iv);
+  const data = Buffer.concat([
+    cipher.update(FIRST_STAGE),
+    cipher.final(),
+    cipher.getAuthTag(),
+  ]);
+  return {
+    roundId: "round-1",
+    mode: "splash",
+    asset: {
+      kind: "sealed",
+      id,
+      stages: 8,
+      iv: iv.toString("base64"),
+      data: data.toString("base64"),
+    },
+  };
+}
+
+const imageAsset = sealedAsset();
+
+const started = (version: number, key: string | null) =>
+  roomView({
+    version,
+    phase: "in_round",
+    round: round({
+      startsAt: 0,
+      asset: key === null ? null : { id: "asset-1", key },
+    }),
+  });
 
 describe("connecting", () => {
   it("does not connect without a player profile", () => {
@@ -419,6 +434,16 @@ describe("leaving a room", () => {
     expect(sockets).toHaveLength(1);
   });
 
+  it("shows the room as closed when it idled out", () => {
+    const { fire, result } = inRoom();
+    fire("room:state", roomView());
+
+    fire("room:removed", { reason: "closed" });
+
+    expect(result.current.state.exit).toBe("room_closed");
+    expect(sessionStorage.getItem(CODE_KEY)).toBeNull();
+  });
+
   it("can create a new lobby straight from being kicked", () => {
     const { socket, fire, result } = inRoom();
     fire("room:state", roomView());
@@ -450,39 +475,33 @@ describe("leaving a room", () => {
 });
 
 describe("round:ready", () => {
-  it("is sent once, after the image has loaded", () => {
+  it("is sent once, as soon as the sealed picture has arrived", () => {
     const { socket, fire } = inRoom();
 
-    fire("round:asset", imageAsset);
     fire("room:state", preparing(1));
     expect(socket().of("round:ready")).toHaveLength(0);
-    expect(images[0]?.src).toBe("data:image/webp;base64,AAAA");
+    fire("round:asset", imageAsset);
+    fire("room:state", preparing(2));
+    fire("round:asset", imageAsset);
 
-    return act(async () => images[0]?.onload?.()).then(() => {
-      fire("room:state", preparing(2));
-      fire("round:asset", imageAsset);
-      expect(
-        socket()
-          .of("round:ready")
-          .map((m) => m.body),
-      ).toEqual([{ roundId: "round-1" }]);
-    });
+    expect(
+      socket()
+        .of("round:ready")
+        .map((m) => m.body),
+    ).toEqual([{ roundId: "round-1" }]);
   });
 
-  it("is sent at once for a champion round", async () => {
+  it("is sent at once for a champion round", () => {
     const { socket, fire } = inRoom();
 
     fire("room:state", preparing(1, "champion"));
-    await act(async () => {
-      socket().fire("round:asset", {
-        roundId: "round-1",
-        mode: "champion",
-        asset: { kind: "none" },
-      });
+    fire("round:asset", {
+      roundId: "round-1",
+      mode: "champion",
+      asset: { kind: "none" },
     });
 
     expect(socket().of("round:ready")).toHaveLength(1);
-    expect(images).toHaveLength(0);
   });
 
   it("is retried when rate limited", async () => {
@@ -490,12 +509,65 @@ describe("round:ready", () => {
     const { socket, fire, reply } = inRoom();
     fire("room:state", preparing(1));
     fire("round:asset", imageAsset);
-    await act(async () => images[0]?.onload?.());
 
     await reply("round:ready", { ok: false, error: "RATE_LIMITED" });
     await act(() => vi.advanceTimersByTimeAsync(5000));
 
     expect(socket().of("round:ready")).toHaveLength(2);
+  });
+});
+
+describe("the round's picture", () => {
+  it("stays sealed until the key arrives, then opens", async () => {
+    const { fire, result } = inRoom();
+    fire("round:asset", imageAsset);
+    fire("room:state", started(1, null));
+    await act(async () => {});
+    expect(result.current.state.picture).toBeNull();
+
+    fire("room:state", started(2, KEY.toString("base64")));
+
+    await waitFor(() =>
+      expect(result.current.state.picture).toEqual({
+        roundId: "round-1",
+        assetId: "asset-1",
+        stage: 0,
+        src: `data:image/webp;base64,${FIRST_STAGE.toString("base64")}`,
+      }),
+    );
+  });
+
+  it("shows each sharper stage as it arrives", () => {
+    const { fire, result } = inRoom();
+    fire("round:asset", imageAsset);
+
+    fire("round:stage", {
+      roundId: "round-1",
+      assetId: "asset-1",
+      stage: 3,
+      image: "AAAA",
+    });
+
+    expect(result.current.state.picture).toMatchObject({
+      stage: 3,
+      src: "data:image/webp;base64,AAAA",
+    });
+  });
+
+  it("does not go back to the first stage once a sharper one is shown", async () => {
+    const { fire, result } = inRoom();
+    fire("round:asset", imageAsset);
+    fire("round:stage", {
+      roundId: "round-1",
+      assetId: "asset-1",
+      stage: 7,
+      image: "AAAA",
+    });
+
+    fire("room:state", started(1, KEY.toString("base64")));
+    await act(async () => {});
+
+    expect(result.current.state.picture).toMatchObject({ stage: 7 });
   });
 });
 

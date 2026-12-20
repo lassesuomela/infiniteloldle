@@ -9,7 +9,7 @@ import type {
   VersusRequests,
   VersusSend,
 } from "../../types/versus";
-import { assetSrc, loadImage } from "./assets";
+import { openSealed } from "./assetCrypto";
 import { parseRoomCode } from "./roomCode";
 import { initialVersusState, versusReducer } from "./versusReducer";
 
@@ -210,9 +210,23 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     socket.on("round:asset", (payload) => {
       dispatch({ type: "asset", payload });
     });
-    socket.on("room:removed", () => {
+    socket.on("round:stage", ({ roundId, assetId, stage, image }) => {
+      dispatch({
+        type: "picture",
+        picture: {
+          roundId,
+          assetId,
+          stage,
+          src: `data:image/webp;base64,${image}`,
+        },
+      });
+    });
+    socket.on("room:removed", ({ reason }) => {
       sessionStorage.removeItem(CODE_KEY);
-      dispatch({ type: "exit", reason: "kicked" });
+      dispatch({
+        type: "exit",
+        reason: reason === "closed" ? "room_closed" : "kicked",
+      });
       close();
     });
     socket.on("session:replaced", () => {
@@ -242,6 +256,7 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     state.room?.phase === "preparing_round" ? state.room.round?.id : undefined;
   const { asset } = state;
 
+  // The sealed picture is all a round needs before it starts.
   useEffect(() => {
     if (!roundId || asset?.roundId !== roundId) return;
     if (readied.current.has(roundId)) return;
@@ -253,8 +268,31 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
         }
       });
     };
-    void loadImage(assetSrc(asset.asset)).then(ready);
+    ready();
   }, [roundId, asset, send]);
+
+  // Strings, so a new snapshot with the same key doesn't restart the opening.
+  const keyId = state.room?.round?.asset?.id;
+  const key = state.room?.round?.asset?.key;
+  const sealed = asset?.asset.kind === "sealed" ? asset : null;
+  const hasPicture = keyId !== undefined && state.picture?.assetId === keyId;
+
+  useEffect(() => {
+    if (!keyId || !key || !sealed || hasPicture) return;
+    const { roundId: sealedRound, asset: picture } = sealed;
+    if (picture.kind !== "sealed" || picture.id !== keyId) return;
+    let isCurrent = true;
+    void openSealed(picture, key).then((src) => {
+      if (!isCurrent || src === null) return;
+      dispatch({
+        type: "picture",
+        picture: { roundId: sealedRound, assetId: picture.id, stage: 0, src },
+      });
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [keyId, key, sealed, hasPicture]);
 
   const start = (action: Pending) => {
     setJoinError(null);

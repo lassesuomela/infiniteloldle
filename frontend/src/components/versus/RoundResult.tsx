@@ -1,15 +1,14 @@
 import type {
   VersusRoomView,
-  VersusRoundAsset,
   VersusRoundResult,
   VersusRoundSummary,
 } from "../../types/versus";
-import { assetSrc } from "./assets";
 import { elapsedSeconds, MODE_TITLES, tries } from "./messages";
 import { answerImage } from "./modes";
 import { formatClock, secondsUntil } from "./roundClock";
 import { firstSolver, ordinal, roundRows } from "./standings";
 import { Icon, Progress, TopBar } from "./ui";
+import type { VersusPicture } from "./versusReducer";
 
 // Mirrors RULES.nextRoundMs on the server.
 const NEXT_ROUND_MS = 15_000;
@@ -158,10 +157,10 @@ function FirstWins({
 
 export default function RoundResult({
   view,
-  asset,
+  picture,
 }: {
   view: VersusRoomView;
-  asset: VersusRoundAsset | null;
+  picture: VersusPicture | null;
 }) {
   const { history, round, settings } = view;
   const summary = history[history.length - 1];
@@ -169,16 +168,16 @@ export default function RoundResult({
   const { answer, mode } = summary;
   const winner = firstSolver(summary);
   // The round's own picture, now sharp, where the sprite alone would lose it.
-  const picture =
-    (mode === "splash" && asset && asset.roundId === round?.id
-      ? assetSrc(asset.asset)
+  const shown =
+    (mode === "splash" && picture && picture.roundId === round?.id
+      ? picture.src
       : null) ?? answerImage(mode, answer.key);
 
   if (!winner) {
     return (
       <>
         <div className="vs-panel vs-answer">
-          <img src={picture} alt={answer.name} />
+          <img src={shown} alt={answer.name} />
           <div>
             <p className="vs-warn">
               <Icon name="timer" /> Time ran out
@@ -202,7 +201,7 @@ export default function RoundResult({
   return (
     <>
       <div className="vs-answer">
-        <img src={picture} alt={answer.name} />
+        <img src={shown} alt={answer.name} />
         <div>
           <p className="vs-muted">The answer was</p>
           <h2>{answer.name}</h2>

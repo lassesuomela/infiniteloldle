@@ -5,6 +5,7 @@ import type {
   VersusSend,
 } from "../../types/versus";
 import { PauseOverlay } from "./Pause";
+import type { VersusPicture } from "./versusReducer";
 import Round, { RoundBar } from "./Round";
 import RoundResult, { ResultBar } from "./RoundResult";
 import Scoreboard from "./Scoreboard";
@@ -12,6 +13,9 @@ import Scoreboard from "./Scoreboard";
 export type GameScreenProps = {
   view: VersusRoomView;
   asset: VersusRoundAsset | null;
+  picture: VersusPicture | null;
+  // Our own connection is lost and the reconnecting overlay is up.
+  isReconnecting: boolean;
   send: VersusSend;
   // Server time, ticking.
   now: number;
@@ -21,6 +25,8 @@ export type GameScreenProps = {
 export default function GameScreen({
   view,
   asset,
+  picture,
+  isReconnecting,
   send,
   now,
   chat,
@@ -42,9 +48,17 @@ export default function GameScreen({
         <div className={`vs-game${isResult ? " vs-game--chat" : ""}`}>
           <div className="vs-game__main">
             {isResult ? (
-              <RoundResult view={view} asset={asset} />
+              <RoundResult view={view} picture={picture} />
             ) : (
-              <Round view={view} asset={asset} send={send} now={now} />
+              <Round
+                view={view}
+                asset={asset}
+                picture={picture}
+                // Nobody can guess then, so nobody gets to study the picture.
+                isHidden={view.pause !== null || isReconnecting}
+                send={send}
+                now={now}
+              />
             )}
             {view.pause && (
               <PauseOverlay
