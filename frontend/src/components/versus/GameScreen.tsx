@@ -14,7 +14,6 @@ export type GameScreenProps = {
   view: VersusRoomView;
   asset: VersusRoundAsset | null;
   picture: VersusPicture | null;
-  // Our own connection is lost and the reconnecting overlay is up.
   isReconnecting: boolean;
   send: VersusSend;
   // Server time, ticking.

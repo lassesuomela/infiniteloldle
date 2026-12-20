@@ -342,6 +342,16 @@ describe("idle rooms", () => {
     expect(closed()).toHaveLength(2);
   });
 
+  it("does not count a failed join as an action", async () => {
+    const code = lobby(h, 2, { maxPlayers: 2 });
+    await advance(RULES.idleMs - 1000);
+
+    expect(errorCode(() => h.engine.join(user(9), code))).toBe("ROOM_FULL");
+    await advance(1000);
+
+    expect(closed()).toHaveLength(2);
+  });
+
   it("does not count a disconnect as an action", async () => {
     lobby(h, 3);
     await advance(RULES.idleMs - 1000);

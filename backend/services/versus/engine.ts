@@ -184,7 +184,8 @@ export function createVersusEngine(
     const asset = assetOf(runtime);
     if (!asset || !current || !room.round) return;
     for (const player of room.players) {
-      if (!player.connected) continue;
+      // Only players holding this picture's sealed stage can use a sharper one.
+      if (!player.connected || !current.sent.has(player.id)) continue;
       const stage = stageFor(room, player.id, now);
       const image = stage === null ? undefined : asset.stages[stage];
       if (
@@ -287,7 +288,7 @@ export function createVersusEngine(
         : { kind: "none" },
     };
     for (const userId of userIds) {
-      current.sent.delete(userId);
+      current.sent.set(userId, 0);
       notifier.asset(userId, payload);
     }
     pushStages(runtime, Date.now());
@@ -406,14 +407,16 @@ export function createVersusEngine(
       const runtime = rooms.get(code);
       if (!runtime) throw new VersusError("ROOM_NOT_FOUND");
       const { room } = runtime;
-      runtime.activeAt = Date.now();
       if (findPlayer(room, user.id)) {
+        // A member coming back is someone using the room.
+        runtime.activeAt = Date.now();
         presence.reconnect(room, user.id, Date.now());
         roomOf.set(user.id, code);
         commit(runtime);
         resendAsset(runtime, user.id);
       } else {
         lobby.assertJoinable(room);
+        runtime.activeAt = Date.now();
         leaveCurrent(user.id);
         lobby.join(room, user, Date.now());
         roomOf.set(user.id, code);
