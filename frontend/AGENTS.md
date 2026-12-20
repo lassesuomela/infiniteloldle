@@ -5,7 +5,7 @@ React 19 + Vite + TypeScript, react-bootstrap, Redux Toolkit store. **Existing c
 ## Layout
 
 - `src/views/`: route-level pages (routes are in `src/App.tsx`)
-- `src/components/versus/`: the versus screens, their socket hook and room logic (see [Versus](#versus))
+- `src/components/versus/`: the versus screens (`screens/`: `lobby/`, `game/`, plus Hub, GameOver, Notice and Chat), their socket hook and reducer (`connection/`), room rules and text (`logic/`), shared UI and mode rendering (`ui/`), and test fixtures (`testing/`) (see [Versus](#versus))
 - `src/components/`: grouped by area in `layout/` (header, footer), `pages/` (About and Legal content), `settings/` and `stats/`. `CopyButton.tsx` is the one copy-to-clipboard button
 - `src/components/games/`: one component per game mode, mostly configuration, plus `modes.tsx` (how each mode looks, shared with versus), `history.ts` (per-game guess history in localStorage) and react-select styles in `styles/`
 - `src/components/games/components/`: shared game pieces (see [Guessing games](#guessing-games)). `core/` has hooks and API loaders, `ui/` generic components, `champion/` champion-specific ones
@@ -30,11 +30,11 @@ Define a game's config at module level: the hooks refetch when its functions cha
 
 `views/Versus.tsx` serves `/game/versus/:code?` and renders from the server's `room:state` snapshot. The protocol is `src/schemas/versus.ts`, which mirrors the backend's.
 
-- Only `components/versus/useVersusSocket.ts` opens the socket (websocket transport, at the origin of `Config.url`), and only for a room, a create or a join, so idle visitors hold no connection. Screens get a `send` function, and tests use `fakeSocket.ts` and `testSend.ts`.
+- Only `components/versus/connection/useVersusSocket.ts` opens the socket (websocket transport, at the origin of `Config.url`), and only for a room, a create or a join, so idle visitors hold no connection. Screens get a `send` function, and tests use `testing/fakeSocket.ts` and `testing/testSend.ts`.
 - `versusReducer.ts` ignores a snapshot with a stale version. Don't keep a second copy of room state in a component.
 - The round picture is blurred on the server. The hook opens the sealed first stage (`assetCrypto.ts`, WebCrypto) once `round.asset` holds its key, and `round:stage` replaces it with sharper ones; `state.picture` is the sharpest, with the blur it already has. `Round.tsx` only adds the CSS blur (`extraBlur`, in `cqw` of `.vs-image__frame`) that smooths the clock's blur down to that stage. Don't render the picture while the game is paused or the connection is lost.
 - Room modifiers (`monochrome`, `flipped`, `simpleResource`, `blur` in `settings`) are applied by the server, so the client only shows them: `LobbySettings.tsx` edits them for the host, `Round.tsx` skips the CSS smoothing blur and adds `vs-image__frame--blocky` (pixelated rendering) for `blur: "blocky"`. Versus passes `ignoreOwnSettings` to `GuessImage`, otherwise the player's own solo Rotate would turn a flipped picture upright again.
-- Dialogs and sheets use `Dialog` and `Overlay` from `components/versus/ui.tsx` (focus trap, Escape, focus restore, and a Back-button handler through `backGuard.ts`). Don't write a modal by hand: the Back button would leave the room instead of closing it.
+- Dialogs and sheets use `Dialog` and `Overlay` from `components/versus/ui/ui.tsx` (focus trap, Escape, focus restore, and a Back-button handler through `ui/backGuard.ts`). Don't write a modal by hand: the Back button would leave the room instead of closing it.
 - How a mode looks comes from `components/games/modes.tsx`, so a solo and a versus round stay alike.
 - `styles/Versus.css` is scoped under `.versus` and first undoes the global element rules of `Game.css` and `Main.css`. Bootstrap's `.row` margins need resetting where a shared component brings them.
 

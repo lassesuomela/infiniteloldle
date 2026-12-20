@@ -5,8 +5,8 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { io } from "socket.io-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithStore } from "../components/games/testStore";
-import { FakeSocket } from "../components/versus/fakeSocket";
-import { roomView, round } from "../components/versus/testData";
+import { FakeSocket } from "../components/versus/testing/fakeSocket";
+import { roomView, round } from "../components/versus/testing/testData";
 import Versus from "./Versus";
 
 vi.mock("socket.io-client", () => ({ io: vi.fn() }));

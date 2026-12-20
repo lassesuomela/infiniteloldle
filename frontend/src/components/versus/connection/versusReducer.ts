@@ -1,0 +1,136 @@
+import type { VersusRoomView, VersusRoundAsset } from "../../../types/versus";
+
+export type VersusExit = "kicked" | "room_closed" | "replaced" | "unauthorized";
+
+export type VersusPicture = {
+  roundId: string;
+  assetId: string;
+  stage: number;
+  // Gaussian sigma already in the picture, as a share of its width.
+  blur: number;
+  src: string;
+};
+
+export type VersusState = {
+  // "rejoining" is back online but not yet answered by the room.
+  connection:
+    "connecting" | "connected" | "reconnecting" | "rejoining" | "failed";
+  attempt: number;
+  disconnectedAt: number | null;
+  room: VersusRoomView | null;
+  asset: VersusRoundAsset | null;
+  // The sharpest stage of the round's picture this client has.
+  picture: VersusPicture | null;
+  // Server time minus this client's time.
+  clockOffset: number;
+  // When the latest snapshot arrived, by this client's clock.
+  receivedAt: number;
+  exit: VersusExit | null;
+};
+
+export type VersusAction =
+  | { type: "connected" }
+  | { type: "disconnected"; at: number }
+  | { type: "connectFailed" }
+  | { type: "reconnectAttempt"; attempt: number }
+  | { type: "state"; view: VersusRoomView; receivedAt: number }
+  | { type: "asset"; payload: VersusRoundAsset }
+  | { type: "picture"; picture: VersusPicture }
+  | { type: "exit"; reason: VersusExit }
+  | { type: "left" }
+  | { type: "restart" };
+
+export const initialVersusState: VersusState = {
+  connection: "connecting",
+  attempt: 0,
+  disconnectedAt: null,
+  room: null,
+  asset: null,
+  picture: null,
+  clockOffset: 0,
+  receivedAt: 0,
+  exit: null,
+};
+
+export function versusReducer(
+  state: VersusState,
+  action: VersusAction,
+): VersusState {
+  switch (action.type) {
+    case "connected":
+      // In a room, the socket is back before the room is.
+      return state.room
+        ? { ...state, connection: "rejoining", attempt: 0 }
+        : {
+            ...state,
+            connection: "connected",
+            attempt: 0,
+            disconnectedAt: null,
+          };
+    case "disconnected":
+      return {
+        ...state,
+        connection: "reconnecting",
+        disconnectedAt: state.disconnectedAt ?? action.at,
+      };
+    case "connectFailed":
+      return state.connection === "reconnecting" ||
+        state.connection === "rejoining"
+        ? state
+        : { ...state, connection: "failed" };
+    case "reconnectAttempt":
+      return { ...state, attempt: action.attempt };
+    case "state": {
+      const { view } = action;
+      const isStale =
+        state.room?.code === view.code && view.version <= state.room.version;
+      if (isStale) return state;
+      return {
+        ...state,
+        connection:
+          state.connection === "rejoining" ? "connected" : state.connection,
+        disconnectedAt:
+          state.connection === "rejoining" ? null : state.disconnectedAt,
+        room: view,
+        clockOffset: view.serverNow - action.receivedAt,
+        receivedAt: action.receivedAt,
+        exit: null,
+      };
+    }
+    case "asset": {
+      const { asset } = action.payload;
+      // Sent again after a rejoin: what is already shown stays.
+      const isSame =
+        asset.kind === "sealed" && state.picture?.assetId === asset.id;
+      return {
+        ...state,
+        asset: action.payload,
+        picture: isSame ? state.picture : null,
+      };
+    }
+    case "picture": {
+      const { picture } = action;
+      const asset = state.asset?.asset;
+      const isCurrent =
+        state.asset?.roundId === picture.roundId &&
+        asset?.kind === "sealed" &&
+        asset.id === picture.assetId;
+      if (!isCurrent || (state.picture?.stage ?? -1) >= picture.stage) {
+        return state;
+      }
+      return { ...state, picture };
+    }
+    case "exit":
+      return {
+        ...state,
+        exit: action.reason,
+        room: null,
+        asset: null,
+        picture: null,
+      };
+    case "left":
+      return { ...state, room: null, asset: null, picture: null };
+    case "restart":
+      return initialVersusState;
+  }
+}

@@ -31,4 +31,4 @@ Current modes: `champion`, `splash`, `ability`, `item`, `oldItem`. Each one is w
 | Settings reroll button | `src/components/settings/Settings.tsx`: the mode's `ChangeGuess*` handler must call `Reroll("<mode>")` and then clear that mode's guess history from `history.ts`. Without the clear, stale entries stay in localStorage after the reroll. |
 | Images served by nginx | `public/<folder>/` |
 | How the mode looks, in solo and versus | `src/components/games/modes.tsx` |
-| Versus | `versusMode` in `src/schemas/versus.ts`, then in `src/components/versus/`: names and description in `messages.ts`, picker, guess rows and answer image in `modes.tsx`, `MODES` in `LobbySettings.tsx` |
+| Versus | `versusMode` in `src/schemas/versus.ts`, then in `src/components/versus/`: names and description in `logic/messages.ts`, picker, guess rows and answer image in `ui/modes.tsx`, `MODES` in `screens/lobby/LobbySettings.tsx` |
