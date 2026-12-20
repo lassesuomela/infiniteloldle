@@ -70,6 +70,7 @@ export default function Game() {
           name="description"
           content="The ultimate quiz game for League of Legends enthusiasts. Guess League of Legends champions infinitely."
         />
+        <link rel="canonical" href="https://www.infiniteloldle.com/" />
       </Helmet>
 
       <h3 className="text-center pb-3">{championPresentation.heading}</h3>

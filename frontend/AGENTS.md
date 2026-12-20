@@ -52,6 +52,7 @@ nginx serves `public/{champions,items,old_items,splash_arts,abilities}`. Use web
 ## Rules
 
 - Use `useAppSelector` / `useAppDispatch` from `store/hooks.ts`.
+- A view sets its own title, description and canonical link in `<Helmet>`. The description and canonical link in `index.html` are removed when the app starts.
 - Add new settings as an RTK `createSlice` and persist them to localStorage like the existing settings.
 - Tests: Vitest + Testing Library (jsdom). Settings slices and `utils/saveStats` already have tests. Put new ones next to the component as `*.test.tsx`. For the real app against the real API, see E2E below.
 

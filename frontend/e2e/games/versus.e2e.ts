@@ -61,6 +61,13 @@ test("two players join by invite link and play champion rounds", async ({
     host.getByRole("button", { name: "Create lobby" }),
   ).toBeEnabled();
   expect(hostSockets).toHaveLength(0);
+  const canonical = host.locator('link[rel="canonical"]');
+  await expect(canonical).toHaveCount(1);
+  await expect(canonical).toHaveAttribute(
+    "href",
+    "https://www.infiniteloldle.com/game/versus",
+  );
+  await expect(host.locator('meta[name="description"]')).toHaveCount(1);
   await host.getByRole("button", { name: "Create lobby" }).click();
   await expect(host.getByText("Invite players to start")).toBeVisible();
   await host.getByRole("button", { name: "Show room code" }).click();

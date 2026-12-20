@@ -347,9 +347,40 @@
   font-size: 1.1rem;
 }
 
-.versus .vs-hub__steps {
-  padding-top: 1.5em;
+.versus .vs-hub__heading {
+  margin-top: 2em;
+  padding-top: 1.2em;
   border-top: 1px solid var(--vs-line-soft);
+}
+
+.versus .vs-hub__heading + * {
+  margin-top: 1em;
+}
+
+.versus .vs-title__sub {
+  display: block;
+  color: var(--vs-muted);
+  font-family: Spiegel, sans-serif;
+  font-size: 1.15rem;
+  margin-bottom: 0.6em;
+}
+
+.versus .vs-hub__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17em, 1fr));
+  gap: 20px;
+}
+
+.versus .vs-hub__list dt,
+.versus .vs-hub__list h3 {
+  margin-bottom: 4px;
+  color: var(--vs-gold);
+  font-family: "Beaufort for LOL", serif;
+  font-size: 1.05rem;
+}
+
+.versus .vs-hub__list dd {
+  margin: 0;
 }
 
 .versus .vs-step {

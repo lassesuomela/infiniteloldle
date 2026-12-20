@@ -74,12 +74,29 @@ describe("Hub", () => {
 
   it("walks through a game in three steps", () => {
     setup();
+    const steps = within(screen.getByRole("list", { name: "How to play" }));
     expect(
-      screen
-        .queryAllByRole("heading", { level: 3 })
-        .map((heading) => heading.textContent),
+      steps.getAllByRole("heading").map((heading) => heading.textContent),
     ).toEqual(["Gather your squad", "Race to the answer", "Take the crown"]);
-    expect(screen.queryAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("describes every game mode", () => {
+    setup();
+    expect(
+      screen.queryAllByRole("term").map((term) => term.textContent),
+    ).toEqual(["Champion", "Splash art", "Ability", "Item", "Legacy item"]);
+  });
+
+  it("answers common questions", () => {
+    setup();
+    expect(
+      screen.getByRole("heading", { name: "Frequently asked questions" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "Is it free, and do I need an account?",
+      }),
+    ).toBeInTheDocument();
   });
 
   it.each([

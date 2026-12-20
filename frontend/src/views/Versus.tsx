@@ -33,6 +33,22 @@ const EXITS: Record<VersusExit, { title: string; text: string }> = {
   },
 };
 
+const PAGE_URL = "https://www.infiniteloldle.com/game/versus";
+const PAGE_TITLE =
+  "Infinite LoLdle - Multiplayer LoL guessing game with friends";
+const PAGE_DESCRIPTION =
+  "Play LoLdle with friends. 2 to 8 players race to guess League of Legends champions, splash arts, abilities and items in real time. Free, no sign-up.";
+const PAGE_DATA = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Infinite LoLdle Versus",
+  url: PAGE_URL,
+  description: PAGE_DESCRIPTION,
+  applicationCategory: "GameApplication",
+  operatingSystem: "Web",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+});
+
 // Mirrors the condition NewUser() creates a player under.
 const isBeingCreated = () =>
   !!localStorage.getItem("createNewUser") ||
@@ -68,15 +84,27 @@ export default function Versus({
 
   const content = () => {
     if (!hasProfile) {
-      return isBeingCreated() ? (
-        <Notice
-          title="Setting up your player profile…"
-          text="The page reloads when it's ready. Reload it yourself if nothing happens."
+      if (!isBeingCreated()) {
+        return (
+          <Notice
+            title="You need a player profile to play versus."
+            text="Create one from the settings button in the header."
+          />
+        );
+      }
+      // A first visitor, crawlers included, reads the page in the meantime.
+      return code === undefined ? (
+        <Hub
+          isSettingUp
+          isBusy={false}
+          error={null}
+          onCreate={versus.create}
+          onJoin={versus.join}
         />
       ) : (
         <Notice
-          title="You need a player profile to play versus."
-          text="Create one from the settings button in the header."
+          title="Setting up your player profile…"
+          text="The page reloads when it's ready. Reload it yourself if nothing happens."
         />
       );
     }
@@ -163,11 +191,10 @@ export default function Versus({
   return (
     <div className="versus">
       <Helmet>
-        <title>Infinite LoLdle - Versus</title>
-        <meta
-          name="description"
-          content="Race your friends to guess League of Legends champions, abilities and items."
-        />
+        <title>{PAGE_TITLE}</title>
+        <meta name="description" content={PAGE_DESCRIPTION} />
+        <link rel="canonical" href={PAGE_URL} />
+        <script type="application/ld+json">{PAGE_DATA}</script>
       </Helmet>
       {content()}
       {room && connection === "reconnecting" && state.disconnectedAt && (

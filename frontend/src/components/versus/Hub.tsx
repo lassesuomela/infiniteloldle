@@ -1,12 +1,14 @@
 import { type FormEvent, useState } from "react";
-import type { VersusFailure } from "../../types/versus";
-import { joinMessage } from "./messages";
+import type { VersusFailure, VersusMode } from "../../types/versus";
+import { joinMessage, MODE_TITLES } from "./messages";
 import { limitCodeInput, parseRoomCode } from "./roomCode";
 import { Icon } from "./ui";
 
 export type HubProps = {
   // A create or join is on its way to the server.
   isBusy: boolean;
+  // The player profile needed to connect is still being created.
+  isSettingUp?: boolean;
   error: VersusFailure | null;
   onCreate: () => void;
   onJoin: (code: string) => void;
@@ -30,7 +32,45 @@ const STEPS = [
   },
 ] as const;
 
-export default function Hub({ isBusy, error, onCreate, onJoin }: HubProps) {
+const MODES: Record<VersusMode, string> = {
+  champion:
+    "Guess the League of Legends champion. Each try shows which traits match, such as position, region and release year.",
+  splash:
+    "Name the champion from a blurred splash art that sharpens as the clock runs.",
+  ability:
+    "See an ability icon come into focus and name the champion it belongs to.",
+  item: "Recognise a League of Legends item from its icon before your friends do.",
+  oldItem:
+    "Test your memory of old LoL items that have been removed from the game.",
+};
+
+const QUESTIONS = [
+  [
+    "How do I play LoL Versus with friends?",
+    "Create a lobby, send your friends the invite link or the 8-character room code, and start the game once everyone is ready.",
+  ],
+  [
+    "How many players can join?",
+    "2 to 8 players, for 1 to 10 rounds. The host can limit each round to between 30 and 180 seconds, or turn the limit off.",
+  ],
+  [
+    "Is it free, and do I need an account?",
+    "It's free to play in your browser. A player profile with a random nickname is made for you, with no sign-up.",
+  ],
+  [
+    "How does scoring work?",
+    "With First correct wins, the first solver takes the point and ends the round. With Speed scoring, everyone who solves in time scores, and faster solves earn more points.",
+  ],
+] as const;
+
+export default function Hub({
+  isBusy,
+  isSettingUp = false,
+  error,
+  onCreate,
+  onJoin,
+}: HubProps) {
+  const isLocked = isBusy || isSettingUp;
   const [input, setInput] = useState("");
   const [isInvalid, setIsInvalid] = useState(false);
   const [used, setUsed] = useState<"create" | "join">("create");
@@ -50,12 +90,16 @@ export default function Hub({ isBusy, error, onCreate, onJoin }: HubProps) {
 
   return (
     <div className="vs-hub">
-      <h1 className="vs-title">Versus</h1>
+      <h1 className="vs-title">
+        Versus{" "}
+        <span className="vs-title__sub">
+          Multiplayer League of Legends guessing game
+        </span>
+      </h1>
       <p className="vs-muted">
-        Up to 8 players get the same puzzle at the same moment. First correct
-        guess takes the round.
+        Play LoLdle with your friends in real time. Up to 8 players get the same
+        puzzle at the same moment, and the first correct guess takes the round.
       </p>
-
       <div className="vs-hub__cards">
         <section className="vs-panel">
           <h2>
@@ -69,7 +113,7 @@ export default function Hub({ isBusy, error, onCreate, onJoin }: HubProps) {
             <button
               type="button"
               className="vs-btn vs-btn--gold vs-btn--block"
-              disabled={isBusy}
+              disabled={isLocked}
               onClick={() => {
                 setUsed("create");
                 onCreate();
@@ -78,8 +122,13 @@ export default function Hub({ isBusy, error, onCreate, onJoin }: HubProps) {
               Create lobby
             </button>
             <div className="vs-hub__status">
-              {isBusy && used === "create" && (
-                <p className="vs-muted vs-hub__connecting">Connecting…</p>
+              {isSettingUp ? (
+                <p className="vs-muted">Setting up your player profile…</p>
+              ) : (
+                isBusy &&
+                used === "create" && (
+                  <p className="vs-muted vs-hub__connecting">Connecting…</p>
+                )
               )}
             </div>
           </div>
@@ -109,7 +158,7 @@ export default function Hub({ isBusy, error, onCreate, onJoin }: HubProps) {
               <button
                 type="submit"
                 className="vs-btn vs-btn--outline"
-                disabled={isBusy}
+                disabled={isLocked}
               >
                 Join
               </button>
@@ -129,7 +178,10 @@ export default function Hub({ isBusy, error, onCreate, onJoin }: HubProps) {
         </form>
       </div>
 
-      <ol className="vs-hub__steps">
+      <h2 id="vs-how" className="vs-hub__heading">
+        How to play
+      </h2>
+      <ol className="vs-hub__steps" aria-labelledby="vs-how">
         {STEPS.map(({ icon, title, text }, index) => (
           <li key={title} className="vs-step">
             <span className="vs-step__number" aria-hidden="true">
@@ -143,6 +195,30 @@ export default function Hub({ isBusy, error, onCreate, onJoin }: HubProps) {
           </li>
         ))}
       </ol>
+
+      <section>
+        <h2 className="vs-hub__heading">Five ways to play</h2>
+        <dl className="vs-hub__list">
+          {Object.entries(MODES).map(([mode, text]) => (
+            <div key={mode}>
+              <dt>{MODE_TITLES[mode as VersusMode]}</dt>
+              <dd className="vs-muted">{text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section>
+        <h2 className="vs-hub__heading">Frequently asked questions</h2>
+        <div className="vs-hub__list">
+          {QUESTIONS.map(([question, answer]) => (
+            <div key={question}>
+              <h3>{question}</h3>
+              <p className="vs-muted">{answer}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

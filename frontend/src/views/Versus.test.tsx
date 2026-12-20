@@ -76,6 +76,20 @@ describe("without a player profile", () => {
     expect(io).not.toHaveBeenCalled();
   });
 
+  it("shows a first visitor the page while their profile is created", () => {
+    localStorage.removeItem("token");
+    setup();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Multiplayer League of Legends guessing game",
+    );
+    expect(createButton()).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Join" })).toBeDisabled();
+    expect(
+      screen.getByText("Setting up your player profile…"),
+    ).toBeInTheDocument();
+    expect(io).not.toHaveBeenCalled();
+  });
+
   it("waits while a first visitor's profile is created", () => {
     localStorage.removeItem("token");
     setup("/game/versus/QX7K2M9P");
@@ -83,6 +97,31 @@ describe("without a player profile", () => {
       screen.getByText("Setting up your player profile…"),
     ).toBeInTheDocument();
     expect(io).not.toHaveBeenCalled();
+  });
+});
+
+describe("search engines", () => {
+  const head = (selector: string) => document.head.querySelector(selector);
+
+  it("get a title, description, canonical address and app details", () => {
+    setup();
+    expect(document.title).toBe(
+      "Infinite LoLdle - Multiplayer LoL guessing game with friends",
+    );
+    const description = head('meta[name="description"]')?.getAttribute(
+      "content",
+    );
+    expect(description).toContain("League of Legends");
+    expect(description?.length).toBeLessThanOrEqual(160);
+    expect(head('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      "https://www.infiniteloldle.com/game/versus",
+    );
+    const data = document.querySelector('script[type="application/ld+json"]');
+    expect(JSON.parse(data?.textContent ?? "null")).toMatchObject({
+      "@type": "WebApplication",
+      url: "https://www.infiniteloldle.com/game/versus",
+    });
   });
 });
 
