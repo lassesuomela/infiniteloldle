@@ -622,6 +622,15 @@
   gap: 16px;
 }
 
+.versus .vs-start__force {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  color: var(--vs-gold);
+}
+
 .versus .vs-settings__head {
   display: flex;
   align-items: center;
@@ -1103,6 +1112,22 @@
   padding-top: 4px;
 }
 
+/* Green means you won, so everyone else gets the room's usual dark card. */
+.versus .vs-victory--lost {
+  border-color: var(--vs-line);
+  background: var(--vs-panel);
+  color: #e8e6e3;
+}
+
+.versus .vs-victory--lost h2,
+.versus .vs-victory--lost h3 {
+  color: var(--vs-cream);
+}
+
+.versus .vs-victory--lost .vs-victory__scores {
+  border-top-color: var(--vs-line);
+}
+
 .versus .vs-overlay {
   position: fixed;
   inset: 0;
@@ -1498,5 +1523,267 @@
 
   .versus .vs-winner h1 {
     font-size: 2.6rem;
+  }
+}
+
+/* Room tools and leaving */
+
+.versus .vs-topbar__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.versus .vs-topbar__end + .vs-topbar__tools,
+.versus .vs-topbar__end .vs-topbar__tools {
+  margin-left: 0;
+}
+
+.versus .vs-btn--compact {
+  min-height: 40px;
+  padding: 0 1em;
+}
+
+.versus .vs-overlay__actions {
+  justify-content: center;
+}
+
+/* Reading aloud and keyboard use */
+
+.versus .vs-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.versus :focus-visible {
+  outline: 2px solid var(--vs-gold);
+  outline-offset: 2px;
+}
+
+/* These clip their buttons, so the ring has to sit inside them. */
+.versus .vs-stepper :focus-visible,
+.versus .vs-segmented :focus-visible {
+  outline-offset: -3px;
+}
+
+/* Focus placed by the page itself, not a control. */
+.versus [tabindex="-1"]:focus {
+  outline: none;
+}
+
+.versus .vs-score__icon {
+  display: none;
+}
+
+/* Hover and press feedback. Pointer devices only: a tap on a phone would leave
+   the hover look stuck on. */
+.versus .vs-btn,
+.versus .vs-link,
+.versus .vs-icon-btn,
+.versus .vs-slot__kick,
+.versus .vs-stepper button,
+.versus .vs-segmented button,
+.versus .vs-toggle {
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    filter 0.15s;
+}
+
+@media (hover: hover) {
+  .versus .vs-btn:not(:disabled):hover {
+    border-color: var(--vs-gold);
+    background: rgb(200 170 110 / 10%);
+  }
+
+  .versus .vs-btn--gold:not(:disabled):hover {
+    background: #d6bb83;
+  }
+
+  .versus .vs-btn--outline:not(:disabled):hover {
+    background: var(--vs-gold-bg);
+  }
+
+  .versus .vs-btn--danger:not(:disabled):hover {
+    border-color: var(--vs-bad);
+    background: rgb(240 138 132 / 10%);
+  }
+
+  .versus .vs-link:not(:disabled):hover {
+    color: var(--vs-cream);
+  }
+
+  .versus .vs-icon-btn:not(:disabled):hover {
+    background: rgb(255 255 255 / 8%);
+    color: var(--vs-cream);
+  }
+
+  .versus .vs-slot__kick:not(:disabled):hover {
+    background: rgb(240 138 132 / 12%);
+    color: var(--vs-bad);
+  }
+
+  .versus .vs-stepper button:not(:disabled):hover,
+  .versus .vs-segmented button:not(:disabled, [aria-pressed="true"]):hover {
+    background: rgb(255 255 255 / 8%);
+  }
+
+  .versus .vs-segmented button[aria-pressed="true"]:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+
+  .versus .vs-toggle:not(:disabled):hover {
+    border-color: var(--vs-gold);
+    color: var(--vs-cream);
+  }
+
+  .versus .vs-btn--pulse:not(:disabled):hover {
+    animation: none;
+  }
+}
+
+.versus .vs-btn:not(:disabled):active,
+.versus .vs-toggle:not(:disabled):active {
+  filter: brightness(0.92);
+}
+
+/* The ready button */
+
+.versus .vs-ready {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+}
+
+.versus .vs-ready--on {
+  border-color: #2f6b4a;
+  background: #1e2b25;
+  color: var(--vs-good);
+  font-family: "Beaufort for LOL", serif;
+  font-size: 1.1rem;
+}
+
+.versus .vs-ready--on small {
+  color: inherit;
+  opacity: 0.75;
+}
+
+/* Slow enough to catch the eye without nagging. Only a glow: a button that
+   changes size can't be clicked while it pulses. */
+@keyframes vs-pulse {
+  0% {
+    box-shadow:
+      0 0 0 0 rgb(200 170 110 / 70%),
+      0 0 12px 2px rgb(200 170 110 / 35%);
+    filter: brightness(1);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 10px rgb(200 170 110 / 0%),
+      0 0 24px 6px rgb(200 170 110 / 60%);
+    filter: brightness(1.18);
+  }
+
+  100% {
+    box-shadow:
+      0 0 0 16px rgb(200 170 110 / 0%),
+      0 0 12px 2px rgb(200 170 110 / 35%);
+    filter: brightness(1);
+  }
+}
+
+/* A fade, not movement, so people who turned animations off still see it. */
+@keyframes vs-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgb(200 170 110 / 25%);
+    filter: brightness(1);
+  }
+
+  50% {
+    box-shadow: 0 0 0 3px rgb(200 170 110 / 70%);
+    filter: brightness(1.15);
+  }
+}
+
+.versus .vs-btn--pulse:not(:disabled) {
+  animation: vs-pulse 2.2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .versus .vs-btn--pulse:not(:disabled) {
+    animation: vs-glow 3s ease-in-out infinite;
+  }
+}
+
+/* Hovering settles the pulse: the button is about to be clicked, so it stops
+   drawing the eye. */
+.versus .vs-ready {
+  transition:
+    transform 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    color 0.15s;
+}
+
+@media (hover: hover) {
+  .versus .vs-ready.vs-btn--pulse:not(:disabled):hover {
+    background: #d6bb83;
+    box-shadow: 0 0 0 3px rgb(200 170 110 / 22%);
+  }
+
+  .versus .vs-ready--on:not(:disabled):hover {
+    border-color: var(--vs-bad);
+    background: rgb(240 138 132 / 10%);
+    color: var(--vs-bad);
+  }
+}
+
+.versus .vs-ready:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .versus .vs-ready,
+  .versus .vs-ready:not(:disabled):active {
+    transform: none;
+    transition-property: background-color, border-color, box-shadow, color;
+  }
+}
+
+/* Fingers need more room than a pointer. */
+@media (pointer: coarse), (max-width: 767px) {
+  .versus .vs-slot__kick,
+  .versus .vs-icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .versus .vs-settings__head .vs-link {
+    min-height: 44px;
+    padding: 0 0.5em;
+  }
+
+  .versus .vs-toggle {
+    min-height: 44px;
+  }
+
+  .versus .vs-stepper button,
+  .versus .vs-segmented button {
+    min-height: 44px;
+  }
+
+  .versus .vs-score__icon {
+    display: inline;
+    margin-left: 0.2em;
   }
 }

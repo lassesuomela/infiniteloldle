@@ -53,6 +53,7 @@ function setup(
       asset={null}
       picture={picture}
       isReconnecting={false}
+      onLeave={() => {}}
       send={fakeSend().send}
       now={1000}
       chat={null}
@@ -144,10 +145,16 @@ describe("round result when the first correct guess wins", () => {
     expect(screen.getByText("You got it first")).toBeInTheDocument();
     expect(screen.getByText("Solved in 26 s")).toBeInTheDocument();
     expect(screen.getByText("+1 point")).toBeInTheDocument();
+    expect(document.querySelector(".vs-victory")).not.toHaveClass(
+      "vs-victory--lost",
+    );
   });
 
   it("names the winner to the others", () => {
     setup({ settings, history: wonBy(2) });
+    expect(document.querySelector(".vs-victory")).toHaveClass(
+      "vs-victory--lost",
+    );
     expect(
       screen.getByRole("heading", { name: "Mikko got it first" }),
     ).toBeInTheDocument();

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type {
   VersusEndReason,
   VersusPlayer,
@@ -5,11 +6,11 @@ import type {
   VersusRoundSummary,
   VersusSend,
 } from "../../types/versus";
-import { elapsedSeconds, MODE_NAMES } from "./messages";
+import { actionMessage, elapsedSeconds, MODE_NAMES } from "./messages";
 import { formatClock } from "./roundClock";
 import { bestRound, firstSolver, ordinal, roundsWon } from "./standings";
 import CopyButton from "../CopyButton";
-import { Icon, TopBar } from "./ui";
+import { Icon, RoomTools, ScreenTitle, TopBar } from "./ui";
 import { useIsMobile } from "./useIsMobile";
 
 export type GameOverProps = {
@@ -135,6 +136,7 @@ function RoundWinners({ history }: { history: VersusRoundSummary[] }) {
 
 export default function GameOver({ view, send, onLeave }: GameOverProps) {
   const isMobile = useIsMobile();
+  const [error, setError] = useState("");
   const { players, history, me, endReason } = view;
   const won = roundsWon(history);
   const top = players[0];
@@ -170,15 +172,26 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
             <button
               type="button"
               className="vs-btn vs-btn--gold"
-              onClick={() => void send("game:lobby", {})}
+              onClick={() => {
+                void send("game:lobby", {}).then((reply) => {
+                  setError(reply.ok ? "" : actionMessage(reply.error));
+                });
+              }}
             >
               Play again
             </button>
           )}
+          <RoomTools />
         </div>
       </TopBar>
 
+      <ScreenTitle>Game over</ScreenTitle>
       <div className="vs-page">
+        {error && (
+          <p className="vs-error vs-center" role="alert">
+            {error}
+          </p>
+        )}
         <div className="vs-winner">
           {winner ? (
             <>

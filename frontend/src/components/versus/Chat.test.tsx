@@ -1,8 +1,9 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
+  VersusSend,
   VersusChatEntry,
   VersusRoomView,
   VersusSettingChange,
@@ -247,6 +248,44 @@ describe("Chat", () => {
 
     expect(calls).toEqual([["chat:send", { text: "hi all" }]]);
     expect(input).toHaveValue("");
+  });
+
+  it("sends a message once, however often Enter is pressed", async () => {
+    let answer: (reply: { ok: true }) => void = () => {};
+    const send = vi.fn(
+      () =>
+        new Promise<{ ok: true }>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    render(
+      <Provider store={createTestStore()}>
+        <Chat
+          view={roomView()}
+          send={send as unknown as VersusSend}
+          variant="lobby"
+        />
+      </Provider>,
+    );
+    const user = userEvent.setup();
+    const input = screen.getByLabelText("Message");
+
+    await user.type(input, "hi{Enter}{Enter}{Enter}");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+
+    // Typing on while waiting stays when the answer comes.
+    await user.type(input, " there");
+    await act(async () => answer({ ok: true }));
+    expect(input).toHaveValue("hi there");
+    expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
+  });
+
+  it("is a log that screen readers follow", () => {
+    setup({ chat: [message(1, "hello")] });
+    expect(screen.getByRole("log", { name: "Room chat" })).toHaveTextContent(
+      "hello",
+    );
   });
 
   it("sends nothing for blank text", async () => {

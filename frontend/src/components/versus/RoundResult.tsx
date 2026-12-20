@@ -7,7 +7,7 @@ import { elapsedSeconds, MODE_TITLES, tries } from "./messages";
 import { answerImage } from "./modes";
 import { formatClock, secondsUntil } from "./roundClock";
 import { firstSolver, ordinal, roundRows } from "./standings";
-import { Icon, Progress, TopBar } from "./ui";
+import { Icon, Progress, RoomTools, TopBar } from "./ui";
 import type { VersusPicture } from "./versusReducer";
 
 // Mirrors RULES.nextRoundMs on the server.
@@ -16,12 +16,20 @@ const NEXT_ROUND_MS = 15_000;
 export function ResultBar({
   view,
   now,
+  onLeave,
 }: {
   view: VersusRoomView;
   now: number;
+  onLeave?: () => void;
 }) {
   const { round, nextRoundAt } = view;
-  if (!round) return <TopBar>{null}</TopBar>;
+  if (!round) {
+    return (
+      <TopBar>
+        <RoomTools {...(onLeave && { onLeave })} />
+      </TopBar>
+    );
+  }
   const next = round.number === round.total ? "Final results" : "Next round";
 
   return (
@@ -39,6 +47,7 @@ export function ResultBar({
           <Progress value={1 - (nextRoundAt - now) / NEXT_ROUND_MS} />
         </div>
       )}
+      <RoomTools {...(onLeave && { onLeave })} />
     </TopBar>
   );
 }
@@ -127,7 +136,7 @@ function FirstWins({
   const count = winner.tries > 0 ? ` · ${tries(winner.tries)}` : "";
 
   return (
-    <div className="vs-victory">
+    <div className={`vs-victory${isMe ? "" : " vs-victory--lost"}`}>
       <h2>{isMe ? "Victory!" : `${winner.nickname} got it first`}</h2>
       <img src={answerImage(mode, answer.key)} alt={answer.name} />
       <h3>{answer.name}</h3>

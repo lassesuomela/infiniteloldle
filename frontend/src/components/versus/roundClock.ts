@@ -20,6 +20,11 @@ export function formatClock(ms: number): string {
 }
 
 // The server's pace: sharp after three quarters of the limit, or of 90 s.
+// How long the server holds a dropped player's seat: RULES.holdMs and
+// RULES.lobbyHoldMs there.
+export const GAME_HOLD_MS = 30_000;
+export const LOBBY_HOLD_MS = 300_000;
+
 const SHARP_AT = 0.75;
 const UNLIMITED_SEC = 90;
 

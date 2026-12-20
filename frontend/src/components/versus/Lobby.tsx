@@ -6,10 +6,11 @@ import type {
   VersusSend,
 } from "../../types/versus";
 import { SettingsForm, SettingsSummary } from "./LobbySettings";
-import { actionMessage, joinNames } from "./messages";
+import ShareButton from "./Share";
+import { actionMessage } from "./messages";
 import { formatRoomCode, inviteLink } from "./roomCode";
 import CopyButton from "../CopyButton";
-import { Icon, TopBar } from "./ui";
+import { Dialog, Icon, Overlay, RoomTools, ScreenTitle, TopBar } from "./ui";
 import { useIsMobile } from "./useIsMobile";
 
 export type LobbyProps = {
@@ -65,6 +66,7 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
   // Hidden to begin with, so a shared screen doesn't give the room away.
   const [isHidden, setIsHidden] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
+  const [kicking, setKicking] = useState<VersusPlayer | null>(null);
   const [error, setError] = useState("");
   const isMobile = useIsMobile();
   const { players, settings, code } = view;
@@ -85,7 +87,9 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
   const reason = !hasEnough
     ? "Needs at least 2 players"
     : waiting.length > 0
-      ? `Waiting for ${joinNames(waiting.map((p) => p.nickname))} to ready up`
+      ? waiting.length === 1
+        ? `Waiting for ${waiting[0]?.nickname} to ready up`
+        : "Waiting for everyone to be ready"
       : null;
 
   const openSlots = Math.max(settings.maxPlayers - players.length, 0);
@@ -101,9 +105,11 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
 
   return (
     <>
+      <ScreenTitle>Lobby</ScreenTitle>
       <TopBar>
         <span className="vs-brand">Infiniteloldle</span>
         <span className="vs-muted">Versus</span>
+        <RoomTools />
       </TopBar>
       <div className="vs-page">
         <div className="vs-panel vs-code">
@@ -120,6 +126,7 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
             <Icon name={isHidden ? "visibility_off" : "visibility"} />
           </button>
           <div className="vs-inline vs-code__copy">
+            <ShareButton url={link} className="vs-btn vs-btn--gold" />
             <CopyButton text={code} label="Copy code" className="vs-btn" />
             <CopyButton
               text={link}
@@ -163,6 +170,7 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
                     className="vs-btn vs-btn--gold"
                   />
                 </div>
+                <ShareButton url={link} className="vs-btn vs-btn--block" />
               </section>
             )}
 
@@ -175,9 +183,7 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
                     player={player}
                     isMe={player.id === view.me.id}
                     onKick={
-                      isHost && !player.isHost
-                        ? () => run(send("room:kick", { playerId: player.id }))
-                        : null
+                      isHost && !player.isHost ? () => setKicking(player) : null
                     }
                   />
                 ))}
@@ -202,20 +208,25 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
                 <>
                   <button
                     type="button"
-                    className="vs-btn vs-btn--gold vs-btn--large"
+                    className={`vs-btn vs-btn--gold vs-btn--large${reason === null ? " vs-btn--pulse" : ""}`}
                     disabled={reason !== null}
+                    aria-describedby={reason ? "vs-start-reason" : undefined}
                     onClick={() => run(send("game:start", {}))}
                   >
                     Start game
                   </button>
-                  {reason && <span className="vs-muted">{reason}</span>}
+                  {reason && (
+                    <span id="vs-start-reason" className="vs-muted">
+                      {reason}
+                    </span>
+                  )}
                   {hasEnough && waiting.length > 0 && (
                     <button
                       type="button"
-                      className="vs-link"
+                      className="vs-btn vs-btn--outline vs-btn--large vs-start__force"
                       onClick={() => run(send("game:start", { force: true }))}
                     >
-                      Start anyway
+                      <Icon name="fast_forward" /> Start anyway
                     </button>
                   )}
                 </>
@@ -223,15 +234,27 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
                 <>
                   <button
                     type="button"
-                    className="vs-btn vs-btn--gold vs-btn--large"
+                    className={`vs-btn vs-btn--large vs-ready${me?.ready ? " vs-ready--on" : " vs-btn--gold vs-btn--pulse"}`}
                     onClick={() =>
                       run(send("room:ready", { ready: !me?.ready }))
                     }
                   >
-                    {me?.ready ? "Not ready" : "Ready up"}
+                    {me?.ready ? (
+                      <>
+                        <Icon name="check_circle" />
+                        <span>You&apos;re ready</span>
+                        <small>Tap to cancel</small>
+                      </>
+                    ) : (
+                      <>
+                        <Icon name="bolt" /> Ready up
+                      </>
+                    )}
                   </button>
                   <span className="vs-muted">
-                    Waiting for the host to start
+                    {me?.ready
+                      ? "Waiting for the host to start"
+                      : "Ready up so the host can start"}
                   </span>
                 </>
               )}
@@ -267,12 +290,21 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
       </div>
 
       {isHost && isMobile && isEditing && (
-        <div className="vs-sheet">
+        <Dialog
+          className="vs-sheet"
+          label="Room settings"
+          onClose={() => setIsEditing(false)}
+        >
           <TopBar>
             <span className="vs-brand">Room settings</span>
           </TopBar>
           <div className="vs-sheet__body">
             {form}
+            {error && (
+              <p className="vs-error" role="alert">
+                {error}
+              </p>
+            )}
             <button
               type="button"
               className="vs-btn vs-btn--gold vs-btn--block mt-4"
@@ -281,7 +313,38 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
               Back to lobby
             </button>
           </div>
-        </div>
+        </Dialog>
+      )}
+
+      {kicking && (
+        <Overlay
+          title={`Remove ${kicking.nickname}?`}
+          role="alertdialog"
+          onClose={() => setKicking(null)}
+        >
+          <p className="vs-muted">
+            They can come back with the room code or the invite link.
+          </p>
+          <div className="vs-inline vs-overlay__actions">
+            <button
+              type="button"
+              className="vs-btn vs-btn--gold"
+              onClick={() => setKicking(null)}
+            >
+              Keep
+            </button>
+            <button
+              type="button"
+              className="vs-btn vs-btn--danger"
+              onClick={() => {
+                run(send("room:kick", { playerId: kicking.id }));
+                setKicking(null);
+              }}
+            >
+              Remove
+            </button>
+          </div>
+        </Overlay>
       )}
     </>
   );

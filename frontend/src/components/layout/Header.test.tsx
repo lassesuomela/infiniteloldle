@@ -127,7 +127,7 @@ describe("Header", () => {
       "Legal",
       "My stats",
       "Global statistics",
-      "build",
+      "Modifications",
       "settings",
     ];
 

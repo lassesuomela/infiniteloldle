@@ -1,8 +1,10 @@
 import "../styles/Versus.css";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { useNavigate, useParams } from "react-router-dom";
+import { announcement } from "../components/versus/announcements";
+import { useBackTrap } from "../components/versus/backGuard";
 import Chat from "../components/versus/Chat";
 import GameOver from "../components/versus/GameOver";
 import GameScreen from "../components/versus/GameScreen";
@@ -10,9 +12,11 @@ import Hub from "../components/versus/Hub";
 import Lobby from "../components/versus/Lobby";
 import Notice from "../components/versus/Notice";
 import { ReconnectOverlay } from "../components/versus/Pause";
+import { Overlay } from "../components/versus/ui";
 import { useServerNow } from "../components/versus/useServerNow";
 import { useVersusSocket } from "../components/versus/useVersusSocket";
 import type { VersusExit } from "../components/versus/versusReducer";
+import type { VersusRoomView } from "../types/versus";
 
 const EXITS: Record<VersusExit, { title: string; text: string }> = {
   kicked: {
@@ -21,7 +25,7 @@ const EXITS: Record<VersusExit, { title: string; text: string }> = {
   },
   room_closed: {
     title: "Room closed",
-    text: "This room no longer exists. Rooms close when everyone has left.",
+    text: "Rooms close after 10 minutes without activity, or once everyone has left.",
   },
   replaced: {
     title: "Versus is open in another tab",
@@ -49,6 +53,43 @@ const PAGE_DATA = JSON.stringify({
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 });
 
+function LeaveDialog({
+  phase,
+  onStay,
+  onLeave,
+}: {
+  phase: VersusRoomView["phase"];
+  onStay: () => void;
+  onLeave: () => void;
+}) {
+  const isGame = phase !== "lobby" && phase !== "game_end";
+  return (
+    <Overlay
+      title={isGame ? "Leave the game?" : "Leave the room?"}
+      role="alertdialog"
+      onClose={onStay}
+    >
+      <p className="vs-muted">
+        {isGame
+          ? "The game goes on without you, and you can't join it again once you've left. With one player left, it ends."
+          : "You can come back with the room code or the invite link while the room is open."}
+      </p>
+      <div className="vs-inline vs-overlay__actions">
+        <button type="button" className="vs-btn vs-btn--gold" onClick={onStay}>
+          Stay
+        </button>
+        <button
+          type="button"
+          className="vs-btn vs-btn--danger"
+          onClick={onLeave}
+        >
+          Leave
+        </button>
+      </div>
+    </Overlay>
+  );
+}
+
 // Mirrors the condition NewUser() creates a player under.
 const isBeingCreated = () =>
   !!localStorage.getItem("createNewUser") ||
@@ -69,6 +110,17 @@ export default function Versus({
   const now = useServerNow(state.clockOffset, state.receivedAt);
   const ownNow = now - state.clockOffset;
   const isInRoom = room !== null;
+  const [isLeaving, setIsLeaving] = useState(false);
+  if (isLeaving && !room) setIsLeaving(false);
+  const [announced, setAnnounced] = useState<VersusRoomView | null>(null);
+  const [message, setMessage] = useState({ text: "", count: 0 });
+  if (room !== announced) {
+    setAnnounced(room);
+    const text = room ? announcement(announced, room) : "";
+    if (text) setMessage((last) => ({ text, count: last.count + 1 }));
+  }
+  // Back asks before it leaves, instead of dropping the player from the room.
+  useBackTrap(isInRoom, () => setIsLeaving(true));
 
   useEffect(() => {
     onRoomChange(isInRoom);
@@ -81,6 +133,12 @@ export default function Versus({
   useEffect(() => {
     if (isInviteAnswered) void navigate("/game/versus", { replace: true });
   }, [isInviteAnswered, navigate]);
+
+  // Drops the room code from the address bar too, so it isn't tried again.
+  const cancel = () => {
+    versus.cancel();
+    if (code !== undefined) void navigate("/game/versus", { replace: true });
+  };
 
   const content = () => {
     if (!hasProfile) {
@@ -150,11 +208,18 @@ export default function Versus({
             >
               Try again
             </button>
+            <button type="button" className="vs-btn" onClick={cancel}>
+              Cancel
+            </button>
           </Notice>
         );
       }
       return joining ? (
-        <Notice title="Joining the room…" text="One moment." />
+        <Notice title="Joining the room…" text="One moment.">
+          <button type="button" className="vs-btn" onClick={cancel}>
+            Cancel
+          </button>
+        </Notice>
       ) : (
         <Hub
           isBusy={versus.isBusy}
@@ -182,9 +247,12 @@ export default function Versus({
         view={room}
         asset={state.asset}
         picture={state.picture}
-        isReconnecting={connection === "reconnecting"}
+        isReconnecting={
+          connection === "reconnecting" || connection === "rejoining"
+        }
         send={send}
         now={now}
+        onLeave={() => setIsLeaving(true)}
         chat={<Chat view={room} send={send} variant="game" />}
       />
     );
@@ -199,14 +267,38 @@ export default function Versus({
         <script type="application/ld+json">{PAGE_DATA}</script>
       </Helmet>
       {content()}
-      {room && connection === "reconnecting" && state.disconnectedAt && (
-        <ReconnectOverlay
-          disconnectedAt={state.disconnectedAt}
-          attempt={state.attempt}
-          isPlaying={room.phase !== "lobby" && room.phase !== "game_end"}
-          now={ownNow}
+      {/* Said aloud, since a screen reader can't see the screen change. */}
+      <output key={message.count} className="vs-sr" aria-live="polite">
+        {message.text}
+      </output>
+      {room && isLeaving && (
+        <LeaveDialog
+          phase={room.phase}
+          onStay={() => setIsLeaving(false)}
+          onLeave={() => {
+            setIsLeaving(false);
+            versus.leave();
+          }}
         />
       )}
+      {room &&
+        (connection === "reconnecting" || connection === "rejoining") &&
+        state.disconnectedAt && (
+          <ReconnectOverlay
+            disconnectedAt={state.disconnectedAt}
+            attempt={state.attempt}
+            stage={
+              room.phase === "lobby"
+                ? "lobby"
+                : room.phase === "game_end"
+                  ? "over"
+                  : "playing"
+            }
+            isRejoining={connection === "rejoining"}
+            now={ownNow}
+            onLeave={versus.leave}
+          />
+        )}
     </div>
   );
 }

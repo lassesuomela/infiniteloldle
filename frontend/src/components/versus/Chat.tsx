@@ -39,6 +39,7 @@ export default function Chat({ view, send, variant }: ChatProps) {
   const seen = useAppSelector((state) => state.chatReducer.seen);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const [isSending, setIsSending] = useState(false);
   const [choice, setChoice] = useState<boolean>();
   const list = useRef<HTMLUListElement>(null);
 
@@ -75,10 +76,14 @@ export default function Chat({ view, send, variant }: ChatProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const message = text.trim();
-    if (!message) return;
+    // A second Enter before the answer would send the same message twice.
+    if (!message || isSending) return;
+    setIsSending(true);
     void send("chat:send", { text: message }).then((reply) => {
+      setIsSending(false);
       if (reply.ok) {
-        setText("");
+        // Typing on during the wait stays.
+        setText((current) => (current.trim() === message ? "" : current));
         setError("");
       } else {
         setError(chatMessage(reply.error));
@@ -110,7 +115,12 @@ export default function Chat({ view, send, variant }: ChatProps) {
 
       {isOpen && (
         <>
-          <ul className="vs-chat__log" ref={list}>
+          <ul
+            className="vs-chat__log"
+            ref={list}
+            role="log"
+            aria-label="Room chat"
+          >
             {view.chat.length === 0 && (
               <li className="vs-chat__system">No messages yet.</li>
             )}
@@ -127,7 +137,7 @@ export default function Chat({ view, send, variant }: ChatProps) {
               value={text}
               onChange={(event) => setText(event.target.value)}
             />
-            <button type="submit" className="vs-btn">
+            <button type="submit" className="vs-btn" disabled={isSending}>
               Send
             </button>
           </form>

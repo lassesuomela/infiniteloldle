@@ -149,6 +149,7 @@ export default function Hub({
                 placeholder="e.g. QX7K 2M9P"
                 value={input}
                 aria-invalid={message ? true : undefined}
+                aria-describedby={message ? "vs-code-error" : undefined}
                 autoComplete="off"
                 onChange={(event) => {
                   setInput(limitCodeInput(event.target.value));
@@ -168,7 +169,7 @@ export default function Hub({
                 <p className="vs-muted vs-hub__connecting">Connecting…</p>
               ) : (
                 message && (
-                  <p className="vs-error" role="alert">
+                  <p id="vs-code-error" className="vs-error" role="alert">
                     {message}
                   </p>
                 )

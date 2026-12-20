@@ -153,11 +153,19 @@ describe("versusReducer", () => {
     const failed = versusReducer(lost, { type: "connectFailed" });
     expect(failed.connection).toBe("reconnecting");
 
+    // The socket is back before the room has answered.
     const back = versusReducer(failed, { type: "connected" });
     expect(back).toMatchObject({
+      connection: "rejoining",
+      disconnectedAt: 2000,
+      attempt: 0,
+    });
+    expect(back.room).not.toBeNull();
+
+    const answered = versusReducer(back, receive(2));
+    expect(answered).toMatchObject({
       connection: "connected",
       disconnectedAt: null,
-      attempt: 0,
     });
   });
 

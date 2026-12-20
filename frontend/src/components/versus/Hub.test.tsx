@@ -50,6 +50,15 @@ describe("Hub", () => {
     );
   });
 
+  it("ties the message to the field that caused it", async () => {
+    const { user, input } = setup();
+    await user.type(input(), "nope");
+    await user.click(screen.getByRole("button", { name: "Join" }));
+    expect(input()).toHaveAccessibleDescription(
+      "A room code has 8 letters and numbers.",
+    );
+  });
+
   it.each<[VersusFailure, string]>([
     [
       { ok: false, error: "ROOM_NOT_FOUND" },

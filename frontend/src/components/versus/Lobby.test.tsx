@@ -1,5 +1,6 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderWithStore } from "../games/testStore";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VersusRoomView } from "../../types/versus";
 import Lobby from "./Lobby";
@@ -9,7 +10,15 @@ import { fakeSend, stubMobile } from "./testSend";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, "share");
 });
+
+const stubShare = (share: () => Promise<void>) => {
+  Object.defineProperty(navigator, "share", {
+    configurable: true,
+    value: share,
+  });
+};
 
 function setup(
   overrides: Partial<VersusRoomView> = {},
@@ -17,7 +26,7 @@ function setup(
 ) {
   const { send, calls } = fakeSend(reply);
   const onLeave = vi.fn();
-  render(
+  renderWithStore(
     <Lobby
       view={roomView(overrides)}
       send={send}
@@ -99,7 +108,14 @@ describe("players", () => {
       screen.queryByRole("button", { name: "Kick Lasse" }),
     ).not.toBeInTheDocument();
     await user.click(button("Kick Mikko"));
+    // Asks first, since it can't be taken back.
+    expect(calls).not.toContainEqual(["room:kick", { playerId: 2 }]);
+    expect(
+      screen.getByRole("alertdialog", { name: "Remove Mikko?" }),
+    ).toBeInTheDocument();
+    await user.click(button("Remove"));
     expect(calls).toContainEqual(["room:kick", { playerId: 2 }]);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("leaves", async () => {
@@ -253,5 +269,121 @@ describe("settings", () => {
 
     await user.click(button("Back to lobby"));
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  });
+});
+
+describe("sharing the invite", () => {
+  it("offers the phone's share sheet where there is one", async () => {
+    const share = vi.fn(async () => {});
+    stubShare(share);
+    const { user } = setup();
+
+    await user.click(button(/Share invite/));
+
+    expect(share).toHaveBeenCalledWith({
+      title: "Infinite LoLdle Versus",
+      text: "Join my Infinite LoLdle Versus lobby",
+      url: `${window.location.origin}/game/versus/QX7K2M9P`,
+    });
+  });
+
+  it("says nothing when the share sheet is closed again", async () => {
+    const share = vi.fn(async () => {
+      throw new DOMException("closed", "AbortError");
+    });
+    stubShare(share);
+    const { user } = setup();
+
+    await user.click(button(/Share invite/));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("points to the copy buttons when sharing fails", async () => {
+    const share = vi.fn(async () => {
+      throw new DOMException("no", "NotAllowedError");
+    });
+    stubShare(share);
+    const { user } = setup();
+
+    await user.click(button(/Share invite/));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Copy the link instead",
+    );
+  });
+
+  it("is left out where the browser can't share", () => {
+    setup();
+    expect(screen.queryByRole("button", { name: /Share invite/ })).toBeNull();
+  });
+});
+
+describe("the ready button", () => {
+  it("pulses until the guest is ready", () => {
+    setup(guestView);
+    expect(button("Ready up")).toHaveClass("vs-btn--pulse");
+    expect(screen.getByText("Ready up so the host can start")).toBeVisible();
+  });
+
+  it("turns into a calm confirmation once ready, saying how to undo it", async () => {
+    const { user, calls } = setup({
+      ...guestView,
+      players: [host, player(2, "Mikko", { ready: true })],
+    });
+    const ready = button(/You're ready/);
+    expect(ready).not.toHaveClass("vs-btn--pulse");
+    expect(ready).toHaveTextContent("Tap to cancel");
+    expect(screen.getByText("Waiting for the host to start")).toBeVisible();
+
+    await user.click(ready);
+
+    expect(calls).toContainEqual(["room:ready", { ready: false }]);
+  });
+
+  it("pulses the host's start button once everyone is ready", () => {
+    setup({ players: [host, player(2, "Mikko", { ready: true })] });
+    expect(button("Start game")).toHaveClass("vs-btn--pulse");
+  });
+
+  it("doesn't list every player who still has to ready up", () => {
+    setup({ players: [host, player(2, "Mikko"), player(3, "Aino")] });
+    expect(button("Start game")).toHaveAccessibleDescription(
+      "Waiting for everyone to be ready",
+    );
+    expect(screen.queryByText(/Mikko to ready up/)).not.toBeInTheDocument();
+  });
+
+  it("explains a disabled start button", () => {
+    setup();
+    expect(button("Start game")).toHaveAccessibleDescription(
+      "Waiting for Mikko to ready up",
+    );
+  });
+});
+
+describe("the settings panel on a small screen", () => {
+  it("is a dialog that closes on Escape and gives focus back", async () => {
+    stubMobile(true);
+    const { user } = setup();
+    await user.click(button("Edit"));
+    expect(screen.getByRole("dialog", { name: "Room settings" })).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button("Edit")).toHaveFocus();
+  });
+
+  it("shows a refused change inside the panel, not behind it", async () => {
+    stubMobile(true);
+    const { user } = setup({}, { ok: false, error: "TOO_MANY_PLAYERS" });
+    await user.click(button("Edit"));
+
+    await user.click(button("Fewer rounds"));
+
+    expect(
+      await within(screen.getByRole("dialog")).findByRole("alert"),
+    ).toHaveTextContent("There are already more players than that.");
   });
 });

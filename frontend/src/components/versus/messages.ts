@@ -6,6 +6,7 @@ import type {
   VersusSettingChange,
   VersusScoring,
 } from "../../types/versus";
+import { formatClock, GAME_HOLD_MS, LOBBY_HOLD_MS } from "./roundClock";
 
 export const MODE_NAMES: Record<VersusMode, string> = {
   champion: "Champion",
@@ -167,3 +168,34 @@ export const tries = (count: number): string =>
 
 // Time taken is rounded down, unlike a countdown.
 export const elapsedSeconds = (ms: number): number => Math.floor(ms / 1000);
+
+export type ReconnectContext = {
+  stage: "lobby" | "playing" | "over";
+  // Back online, waiting for the room to answer.
+  isRejoining: boolean;
+  // Time since the connection dropped, by this client's clock.
+  elapsedMs: number;
+};
+
+// What a player who dropped out can count on, which changes as the server's
+// hold on their seat runs out.
+export function reconnectMessage({
+  stage,
+  isRejoining,
+  elapsedMs,
+}: ReconnectContext): string {
+  if (isRejoining) return "You're back online. Getting you back into the room…";
+  if (stage === "over") {
+    return "Your connection dropped. Getting you back to the results.";
+  }
+  if (stage === "lobby") {
+    const left = LOBBY_HOLD_MS - elapsedMs;
+    return left > 0
+      ? `Your connection dropped. Your spot in the lobby is held for ${formatClock(left)}.`
+      : "Your connection has been gone for a while, so your spot may be taken. We'll keep trying.";
+  }
+  const left = GAME_HOLD_MS - elapsedMs;
+  return left > 0
+    ? `Your connection dropped. The game can pause for everyone for up to ${Math.ceil(left / 1000)} s while you reconnect.`
+    : "You're offline and the others play on without you. You rejoin the round as soon as you're back.";
+}

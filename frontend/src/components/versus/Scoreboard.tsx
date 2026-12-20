@@ -4,6 +4,7 @@ import type {
   VersusScoring,
 } from "../../types/versus";
 import { elapsedSeconds, tries } from "./messages";
+import { Icon } from "./ui";
 
 function statusOf(player: VersusPlayer, scoring: VersusScoring): string {
   if (player.status === "away") return "Left the round";
@@ -14,11 +15,18 @@ function statusOf(player: VersusPlayer, scoring: VersusScoring): string {
     : `Solved · ${elapsedSeconds(player.solvedInMs)} s`;
 }
 
+// Shown where the status text has no room, so colour isn't the only sign.
+function statusIcon(player: VersusPlayer): string | null {
+  if (player.status !== "connected") return "wifi_off";
+  return player.solvedInMs === null ? null : "check_circle";
+}
+
 export default function Scoreboard({ view }: { view: VersusRoomView }) {
   return (
     <ul className="vs-scoreboard" aria-label="Scoreboard">
       {view.players.map((player) => {
         const isMe = player.id === view.me.id;
+        const icon = statusIcon(player);
         const classes = [
           "vs-score",
           isMe && "vs-score--me",
@@ -31,6 +39,11 @@ export default function Scoreboard({ view }: { view: VersusRoomView }) {
               <div className="vs-score__name">
                 <span>{player.nickname}</span>
                 {isMe && <small>you</small>}
+                {icon && (
+                  <span className="vs-score__icon">
+                    <Icon name={icon} />
+                  </span>
+                )}
               </div>
               <div className="vs-score__status">
                 {statusOf(player, view.settings.scoring)}

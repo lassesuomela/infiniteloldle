@@ -129,6 +129,7 @@ async function setup(
       isReconnecting={isReconnecting}
       send={send}
       now={now}
+      onLeave={() => {}}
       chat={null}
     />,
   );
@@ -307,6 +308,29 @@ describe("a round in progress", () => {
     expect(calls).toContainEqual(["guess:submit", { guess: "Jinx" }]);
     // Rows only come from the server.
     expect(screen.queryByRole("img", { name: "Jinx" })).toBeNull();
+  });
+
+  it("empties the picker after a guess and keeps focus there", async () => {
+    const { user } = await setup(playing());
+    await choose(user, "Jinx");
+
+    expect(screen.getByRole("combobox")).toHaveFocus();
+    expect(screen.queryByText("Jinx")).toBeNull();
+    expect(screen.getByRole("button", { name: "Guess" })).toBeDisabled();
+  });
+
+  it("offers another try when the list to guess from won't load", async () => {
+    vi.mocked(api.get).mockRejectedValueOnce(new Error("offline"));
+    const { user } = await setup(playing());
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't load the list to guess from.",
+    );
+    expect(screen.queryByRole("combobox")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByRole("combobox")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it.each([

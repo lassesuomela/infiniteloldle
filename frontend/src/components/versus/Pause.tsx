@@ -1,8 +1,8 @@
+import { useId, useState } from "react";
 import type { VersusPause, VersusSend } from "../../types/versus";
-import { joinNames } from "./messages";
-import { secondsUntil } from "./roundClock";
-
-const HOLD_MS = 30_000;
+import { actionMessage, joinNames, reconnectMessage } from "./messages";
+import { GAME_HOLD_MS, secondsUntil } from "./roundClock";
+import { Overlay } from "./ui";
 
 export function PauseOverlay({
   pause,
@@ -15,63 +15,84 @@ export function PauseOverlay({
   now: number;
   send: VersusSend;
 }) {
+  const [error, setError] = useState("");
   const names = pause.waitingFor.map((waiting) => waiting.nickname);
 
+  const resume = () => {
+    void send("game:resume", {}).then((reply) => {
+      setError(reply.ok ? "" : actionMessage(reply.error));
+    });
+  };
+
   return (
-    <div className="vs-overlay vs-overlay--pause">
-      <div className="vs-overlay__card">
-        <h2>Game paused</h2>
-        <p>
-          {names.length > 0
-            ? `${joinNames(names)} lost connection.`
-            : "Waiting for players."}
-        </p>
-        <div className="vs-ring" role="timer" aria-label="Time until resume">
-          <strong>{secondsUntil(pause.resumesAt, now)}</strong>
-          <small>seconds</small>
-        </div>
-        <p className="vs-muted">
-          The game resumes when they&apos;re back or the 30 s run out.
-        </p>
-        {isHost && (
-          <button
-            type="button"
-            className="vs-btn vs-btn--gold"
-            onClick={() => void send("game:resume", {})}
-          >
-            Resume now
-          </button>
-        )}
+    <Overlay title="Game paused" className="vs-overlay--pause">
+      <p>
+        {names.length > 0
+          ? `${joinNames(names)} lost connection.`
+          : "Waiting for players."}
+      </p>
+      <div className="vs-ring" role="timer" aria-label="Time until resume">
+        <strong>{secondsUntil(pause.resumesAt, now)}</strong>
+        <small>seconds</small>
       </div>
-    </div>
+      <p className="vs-muted">
+        {`The game resumes when they're back or the ${GAME_HOLD_MS / 1000} s run out.`}
+      </p>
+      {isHost && (
+        <button type="button" className="vs-btn vs-btn--gold" onClick={resume}>
+          Resume now
+        </button>
+      )}
+      {error && (
+        <p className="vs-error" role="alert">
+          {error}
+        </p>
+      )}
+    </Overlay>
   );
 }
+
+export type ReconnectOverlayProps = {
+  disconnectedAt: number;
+  attempt: number;
+  stage: "lobby" | "playing" | "over";
+  // The socket is back but the room hasn't answered yet.
+  isRejoining: boolean;
+  // The client's own clock, unlike the pause overlay.
+  now: number;
+  onLeave: () => void;
+};
 
 export function ReconnectOverlay({
   disconnectedAt,
   attempt,
-  isPlaying,
+  stage,
+  isRejoining,
   now,
-}: {
-  disconnectedAt: number;
-  attempt: number;
-  isPlaying: boolean;
-  // The client's own clock, unlike the pause overlay.
-  now: number;
-}) {
-  const held = secondsUntil(disconnectedAt + HOLD_MS, now);
+  onLeave,
+}: ReconnectOverlayProps) {
+  const messageId = useId();
 
   return (
-    <div className="vs-overlay vs-overlay--reconnect">
-      <div className="vs-overlay__card">
-        <h2>Reconnecting…</h2>
-        <p className="vs-muted">
-          {isPlaying
-            ? `Your connection dropped. The game is paused for everyone and your spot is held for ${held} s.`
-            : "Your connection dropped. Getting you back into the room."}
-        </p>
-        {attempt > 0 && <p className="vs-muted">{`Attempt ${attempt}`}</p>}
-      </div>
-    </div>
+    <Overlay
+      title={isRejoining ? "Back online" : "Reconnecting…"}
+      className="vs-overlay--reconnect"
+      role="alertdialog"
+      describedBy={messageId}
+    >
+      <p id={messageId} className="vs-muted">
+        {reconnectMessage({
+          stage,
+          isRejoining,
+          elapsedMs: now - disconnectedAt,
+        })}
+      </p>
+      {!isRejoining && attempt > 0 && (
+        <p className="vs-muted">{`Attempt ${attempt}`}</p>
+      )}
+      <button type="button" className="vs-btn vs-btn--danger" onClick={onLeave}>
+        {stage === "lobby" ? "Leave the lobby" : "Leave the game"}
+      </button>
+    </Overlay>
   );
 }

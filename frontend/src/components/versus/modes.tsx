@@ -6,6 +6,7 @@ import GuessForm, {
   type GuessOption,
   type GuessSelectProps,
 } from "../games/components/ui/GuessForm";
+import { useIsMobile } from "./useIsMobile";
 import {
   abilityPresentation,
   championPresentation,
@@ -47,20 +48,43 @@ function Picker<Option extends GuessOption>({
   };
 }) {
   const [options, setOptions] = useState<Option[]>([]);
+  const [hasFailed, setHasFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // The keyboard would cover the picture on a phone.
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     let isStale = false;
     fetchOptions()
       .then((loaded) => {
-        if (!isStale && loaded) setOptions(loaded);
+        if (isStale) return;
+        if (loaded) setOptions(loaded);
+        else setHasFailed(true);
       })
-      .catch((error: unknown) => {
-        console.log(error);
+      .catch(() => {
+        if (!isStale) setHasFailed(true);
       });
     return () => {
       isStale = true;
     };
-  }, [fetchOptions]);
+  }, [fetchOptions, attempt]);
+
+  const retry = () => {
+    setHasFailed(false);
+    setAttempt((previous) => previous + 1);
+  };
+
+  // Without the list there is nothing to guess with.
+  if (hasFailed) {
+    return (
+      <p className="vs-error" role="alert">
+        {"Couldn't load the list to guess from. "}
+        <button type="button" className="vs-link" onClick={retry}>
+          Try again
+        </button>
+      </p>
+    );
+  }
 
   const taken = new Set(guessed.map((name) => name.toLowerCase()));
 
@@ -71,6 +95,8 @@ function Picker<Option extends GuessOption>({
       )}
       selectProps={selectProps}
       isSolved={false}
+      clearOnGuess
+      focusOnMount={!isMobile}
       onGuess={onGuess}
     />
   );

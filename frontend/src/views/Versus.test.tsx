@@ -1,4 +1,4 @@
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -23,10 +23,13 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers();
   cleanup();
   vi.mocked(io).mockReset();
+  // Leaving a room takes its Back entry off the history, a moment later.
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  history.replaceState(null, "", "/");
 });
 
 function CurrentPath() {
@@ -52,6 +55,15 @@ function setup(path = "/game/versus") {
     act(() => socket.fire(event, ...args));
   return { fire, onRoomChange, user: userEvent.setup() };
 }
+
+const pressBack = async () => {
+  act(() => {
+    history.back();
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+};
 
 const path = () => screen.getByRole("status", { name: "path" });
 
@@ -254,5 +266,145 @@ describe("rooms", () => {
 
     expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
     expect(screen.getByText("•••• ••••")).toBeInTheDocument();
+  });
+});
+
+const inGame = () =>
+  roomView({
+    phase: "in_round",
+    serverNow: 500_000,
+    round: round({ startsAt: 400_000, endsAt: 590_000 }),
+  });
+
+const leaveBar = () => screen.getByRole("button", { name: "Leave" });
+
+describe("leaving a game", () => {
+  it("asks first, and lets the player stay", async () => {
+    const { fire, user } = inRoom();
+    fire("room:state", inGame());
+
+    await user.click(leaveBar());
+    const dialog = screen.getByRole("alertdialog", { name: "Leave the game?" });
+    expect(dialog).toHaveTextContent("can't join it again");
+    expect(socket.of("room:leave")).toHaveLength(0);
+
+    await user.click(screen.getByRole("button", { name: "Stay" }));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(socket.of("room:leave")).toHaveLength(0);
+  });
+
+  it("leaves once the player confirms", async () => {
+    const { fire, user } = inRoom();
+    fire("room:state", inGame());
+    await user.click(leaveBar());
+
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Leave",
+      }),
+    );
+    await act(async () => socket.reply("room:leave", { ok: true }));
+
+    expect(createButton()).toBeEnabled();
+  });
+
+  it("asks instead of leaving when Back is pressed", async () => {
+    const { fire } = inRoom();
+    fire("room:state", inGame());
+
+    await pressBack();
+    expect(
+      screen.getByRole("alertdialog", { name: "Leave the game?" }),
+    ).toBeInTheDocument();
+
+    // Back again counts as staying.
+    await pressBack();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(
+      screen.getByRole("timer", { name: "Time left" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lets a player out of the reconnect screen", async () => {
+    const { fire, user } = inRoom();
+    fire("room:state", inGame());
+    fire("disconnect", "transport close");
+
+    await user.click(screen.getByRole("button", { name: "Leave the game" }));
+
+    expect(createButton()).toBeEnabled();
+    expect(sessionStorage.getItem("versusRoomCode")).toBeNull();
+  });
+
+  it("keeps the reconnect screen until the room has answered", async () => {
+    const { fire } = inRoom();
+    fire("room:state", inGame());
+    fire("disconnect", "transport close");
+    expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
+
+    fire("connect");
+    expect(screen.getByText("Back online")).toBeInTheDocument();
+
+    fire("room:state", { ...inGame(), version: 2 });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+});
+
+describe("giving up", () => {
+  it("lets a player cancel a join that doesn't finish", async () => {
+    const { fire, user } = setup("/game/versus/QX7K2M9P");
+    fire("connect");
+    expect(screen.getByText("Joining the room…")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(createButton()).toBeEnabled();
+    expect(path()).toHaveTextContent(/^\/game\/versus$/);
+    expect(sessionStorage.getItem("versusRoomCode")).toBeNull();
+  });
+
+  it("lets a player cancel when the server can't be reached", async () => {
+    const { fire, user } = setup();
+    await user.click(createButton());
+    fire("connect_error", new Error("INTERNAL"));
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(createButton()).toBeEnabled();
+  });
+});
+
+describe("for screen readers", () => {
+  it("has a page heading for each screen", () => {
+    const { fire } = inRoom();
+    fire("room:state", roomView());
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Lobby",
+    );
+
+    fire("room:state", { ...inGame(), version: 2 });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      /Round 1 of 10/,
+    );
+  });
+
+  it("says what changes in the room", () => {
+    const { fire } = inRoom();
+    fire("room:state", inGame());
+
+    fire("room:state", {
+      ...inGame(),
+      version: 2,
+      pause: {
+        since: 500_000,
+        resumesAt: 530_000,
+        waitingFor: [{ playerId: 2, nickname: "Mikko", until: 530_000 }],
+      },
+    });
+
+    expect(
+      screen.getByText("Game paused. Mikko lost connection."),
+    ).toHaveAttribute("aria-live", "polite");
   });
 });

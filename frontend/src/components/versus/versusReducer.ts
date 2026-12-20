@@ -12,7 +12,9 @@ export type VersusPicture = {
 };
 
 export type VersusState = {
-  connection: "connecting" | "connected" | "reconnecting" | "failed";
+  // "rejoining" is back online but not yet answered by the room.
+  connection:
+    "connecting" | "connected" | "reconnecting" | "rejoining" | "failed";
   attempt: number;
   disconnectedAt: number | null;
   room: VersusRoomView | null;
@@ -56,12 +58,15 @@ export function versusReducer(
 ): VersusState {
   switch (action.type) {
     case "connected":
-      return {
-        ...state,
-        connection: "connected",
-        attempt: 0,
-        disconnectedAt: null,
-      };
+      // In a room, the socket is back before the room is.
+      return state.room
+        ? { ...state, connection: "rejoining", attempt: 0 }
+        : {
+            ...state,
+            connection: "connected",
+            attempt: 0,
+            disconnectedAt: null,
+          };
     case "disconnected":
       return {
         ...state,
@@ -69,7 +74,8 @@ export function versusReducer(
         disconnectedAt: state.disconnectedAt ?? action.at,
       };
     case "connectFailed":
-      return state.connection === "reconnecting"
+      return state.connection === "reconnecting" ||
+        state.connection === "rejoining"
         ? state
         : { ...state, connection: "failed" };
     case "reconnectAttempt":
@@ -81,6 +87,10 @@ export function versusReducer(
       if (isStale) return state;
       return {
         ...state,
+        connection:
+          state.connection === "rejoining" ? "connected" : state.connection,
+        disconnectedAt:
+          state.connection === "rejoining" ? null : state.disconnectedAt,
         room: view,
         clockOffset: view.serverNow - action.receivedAt,
         receivedAt: action.receivedAt,

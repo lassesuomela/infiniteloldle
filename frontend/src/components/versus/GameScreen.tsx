@@ -9,6 +9,7 @@ import type { VersusPicture } from "./versusReducer";
 import Round, { RoundBar } from "./Round";
 import RoundResult, { ResultBar } from "./RoundResult";
 import Scoreboard from "./Scoreboard";
+import { ScreenTitle } from "./ui";
 
 export type GameScreenProps = {
   view: VersusRoomView;
@@ -18,6 +19,8 @@ export type GameScreenProps = {
   send: VersusSend;
   // Server time, ticking.
   now: number;
+  // Asks first; leaving a running game can't be undone.
+  onLeave: () => void;
   chat: ReactNode;
 };
 
@@ -28,6 +31,7 @@ export default function GameScreen({
   isReconnecting,
   send,
   now,
+  onLeave,
   chat,
 }: GameScreenProps) {
   const isResult = view.phase === "round_end";
@@ -36,10 +40,15 @@ export default function GameScreen({
   );
   return (
     <>
+      <ScreenTitle key={`${view.phase}-${view.round?.number ?? 0}`}>
+        {isResult
+          ? `Round ${view.round?.number ?? ""} result`
+          : `Round ${view.round?.number ?? ""} of ${view.round?.total ?? view.settings.rounds} in play`}
+      </ScreenTitle>
       {isResult ? (
-        <ResultBar view={view} now={now} />
+        <ResultBar view={view} now={now} onLeave={onLeave} />
       ) : (
-        <RoundBar view={view} now={now} />
+        <RoundBar view={view} now={now} onLeave={onLeave} />
       )}
       <div className="vs-page">
         {!isResult && <Scoreboard view={view} />}

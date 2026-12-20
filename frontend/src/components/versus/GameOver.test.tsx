@@ -1,5 +1,6 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderWithStore } from "../games/testStore";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VersusRoomView } from "../../types/versus";
 import GameOver from "./GameOver";
@@ -38,7 +39,7 @@ const history = [
 function setup(overrides: Partial<VersusRoomView> = {}) {
   const { send, calls } = fakeSend();
   const onLeave = vi.fn();
-  render(
+  renderWithStore(
     <GameOver
       view={roomView({
         phase: "game_end",
@@ -130,6 +131,35 @@ describe("GameOver", () => {
 
     expect(calls).toContainEqual(["game:lobby", {}]);
     expect(onLeave).toHaveBeenCalledOnce();
+  });
+
+  it("says why a new game couldn't be started", async () => {
+    const { send } = fakeSend({ ok: false, error: "NOT_HOST" });
+    renderWithStore(
+      <GameOver
+        view={roomView({
+          phase: "game_end",
+          players: [player(1, "Lasse", { isHost: true }), player(2, "Mikko")],
+        })}
+        send={send}
+        onLeave={vi.fn()}
+      />,
+    );
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Play again" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Only the host can do that.",
+    );
+  });
+
+  it("is a screen of its own for screen readers", () => {
+    setup();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Game over" }),
+    ).toHaveFocus();
   });
 
   it("makes a guest wait for the host", () => {

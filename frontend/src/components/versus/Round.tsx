@@ -23,15 +23,29 @@ import {
   sharpness,
 } from "./roundClock";
 import { ordinal } from "./standings";
-import { Icon, ModeChip, Progress, TopBar } from "./ui";
+import { Icon, ModeChip, Progress, RoomTools, TopBar } from "./ui";
 import type { VersusPicture } from "./versusReducer";
 
 const hasStarted = (round: VersusRound, now: number): boolean =>
   round.startsAt !== null && now >= round.startsAt;
 
-export function RoundBar({ view, now }: { view: VersusRoomView; now: number }) {
+export function RoundBar({
+  view,
+  now,
+  onLeave,
+}: {
+  view: VersusRoomView;
+  now: number;
+  onLeave?: () => void;
+}) {
   const { round, pause, settings } = view;
-  if (!round) return <TopBar>{null}</TopBar>;
+  if (!round) {
+    return (
+      <TopBar>
+        <RoomTools {...(onLeave && { onLeave })} />
+      </TopBar>
+    );
+  }
   const at = roundNow(pause, now);
   const left = remainingMs(round.endsAt, at);
   const isRunning = view.phase === "in_round" && hasStarted(round, at);
@@ -72,6 +86,7 @@ export function RoundBar({ view, now }: { view: VersusRoomView; now: number }) {
           )}
         </div>
       )}
+      <RoomTools {...(onLeave && { onLeave })} />
     </TopBar>
   );
 }

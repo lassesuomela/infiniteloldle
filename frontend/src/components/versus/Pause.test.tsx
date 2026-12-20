@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PauseOverlay, ReconnectOverlay } from "./Pause";
 import { fakeSend } from "./testSend";
 
@@ -53,31 +53,99 @@ describe("PauseOverlay", () => {
   });
 });
 
-describe("ReconnectOverlay", () => {
-  it("shows the held time and the attempt during a game", () => {
-    render(
-      <ReconnectOverlay
-        disconnectedAt={1000}
-        attempt={3}
-        isPlaying
-        now={7000}
-      />,
+describe("PauseOverlay, when resuming fails", () => {
+  it("says why", async () => {
+    const { send } = fakeSend({ ok: false, error: "RATE_LIMITED" });
+    render(<PauseOverlay pause={pause} isHost now={6000} send={send} />);
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Resume now" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Slow down a little.",
     );
-    expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
-    expect(screen.getByText(/your spot is held for 24 s/)).toBeInTheDocument();
-    expect(screen.getByText("Attempt 3")).toBeInTheDocument();
   });
 
-  it("doesn't speak of a pause in the lobby", () => {
+  it("is a dialog", () => {
+    setup(true);
+    expect(screen.getByRole("dialog", { name: "Game paused" })).toHaveAttribute(
+      "aria-modal",
+      "true",
+    );
+  });
+});
+
+describe("ReconnectOverlay", () => {
+  const overlay = (
+    props: Partial<Parameters<typeof ReconnectOverlay>[0]> = {},
+  ) => {
+    const onLeave = vi.fn();
     render(
       <ReconnectOverlay
         disconnectedAt={1000}
         attempt={0}
-        isPlaying={false}
-        now={100_000}
+        stage="playing"
+        isRejoining={false}
+        now={7000}
+        onLeave={onLeave}
+        {...props}
       />,
     );
+    return onLeave;
+  };
+
+  it("is a dialog that says what is happening", () => {
+    overlay({ attempt: 3 });
+    const dialog = screen.getByRole("alertdialog", { name: "Reconnecting…" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog).toHaveAccessibleDescription(/up to 24 s/);
+    expect(screen.getByText("Attempt 3")).toBeInTheDocument();
+  });
+
+  it("doesn't promise a pause once the game's hold has run out", () => {
+    overlay({ now: 100_000 });
+    expect(screen.queryByText(/pause for everyone/)).toBeNull();
+    expect(
+      screen.getByText(/the others play on without you/),
+    ).toBeInTheDocument();
+  });
+
+  it("counts the lobby's longer hold", () => {
+    overlay({ stage: "lobby", now: 61_000 });
+    expect(screen.getByText(/held for 4:00/)).toBeInTheDocument();
     expect(screen.queryByText(/paused/)).toBeNull();
+  });
+
+  it("says when the connection is back but the room isn't", () => {
+    overlay({ isRejoining: true, attempt: 4 });
+    expect(
+      screen.getByRole("alertdialog", { name: "Back online" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Getting you back into the room/)).toBeVisible();
     expect(screen.queryByText(/Attempt/)).toBeNull();
+  });
+
+  it.each([
+    ["lobby", "Leave the lobby"],
+    ["playing", "Leave the game"],
+    ["over", "Leave the game"],
+  ] as const)("lets a player in the %s leave", async (stage, name) => {
+    const onLeave = overlay({ stage });
+    await userEvent.setup().click(screen.getByRole("button", { name }));
+    expect(onLeave).toHaveBeenCalledOnce();
+  });
+
+  it("keeps Tab inside and ignores Escape", async () => {
+    overlay();
+    const user = userEvent.setup();
+    await user.tab();
+    expect(
+      screen.getByRole("button", { name: "Leave the game" }),
+    ).toHaveFocus();
+    await user.tab();
+    expect(
+      screen.getByRole("button", { name: "Leave the game" }),
+    ).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 });

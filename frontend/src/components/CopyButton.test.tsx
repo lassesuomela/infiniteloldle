@@ -28,6 +28,17 @@ afterEach(() => {
 });
 
 describe("CopyButton", () => {
+  it("says aloud that it copied, and goes quiet again", () => {
+    render(<CopyButton text="x" className="btn" />);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+
+    press();
+    expect(screen.getByRole("status")).toHaveTextContent("Copied");
+
+    wait(5000);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
   it("goes back to its label five seconds after copying", () => {
     render(<CopyButton text="abc" label="Copy code" className="btn" />);
 

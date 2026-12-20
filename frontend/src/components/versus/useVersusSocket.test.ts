@@ -420,6 +420,45 @@ describe("leaving a room", () => {
     expect(sockets).toHaveLength(1);
   });
 
+  it("leaves without a connection to ask on", () => {
+    const { socket, fire, result } = inRoom();
+    fire("room:state", roomView());
+    fire("disconnect", "transport close");
+
+    act(() => result.current.leave());
+
+    expect(socket().of("room:leave")).toHaveLength(0);
+    expect(result.current.state.room).toBeNull();
+    expect(sessionStorage.getItem(CODE_KEY)).toBeNull();
+    expect(socket().disconnects).toBe(1);
+  });
+
+  it("leaves however the server answers", async () => {
+    const { socket, fire, result } = inRoom();
+    fire("room:state", roomView());
+
+    act(() => result.current.leave());
+    await act(async () => {
+      socket().of("room:leave")[0]?.ack(new Error("timeout"));
+    });
+
+    expect(result.current.state.room).toBeNull();
+    expect(sessionStorage.getItem(CODE_KEY)).toBeNull();
+    expect(socket().disconnects).toBe(1);
+  });
+
+  it("gives up on a room that can't be reached", () => {
+    sessionStorage.setItem(CODE_KEY, "QX7K2M9P");
+    const { socket, result } = setup({ inviteCode: "QX7K2M9P" });
+    expect(result.current.joining).toBe(true);
+
+    act(() => result.current.cancel());
+
+    expect(result.current.joining).toBe(false);
+    expect(sessionStorage.getItem(CODE_KEY)).toBeNull();
+    expect(socket().disconnects).toBe(1);
+  });
+
   it("disconnects when kicked, and only reconnects when asked", () => {
     const { socket, fire, result } = inRoom();
     fire("room:state", roomView());
@@ -472,6 +511,32 @@ describe("leaving a room", () => {
     expect(sockets).toHaveLength(2);
     fire("connect");
     expect(socket().of("room:join")).toHaveLength(1);
+  });
+});
+
+describe("coming back after a drop", () => {
+  it("stays rejoining until the room answers", async () => {
+    const { fire, reply, result } = inRoom();
+    await reply("room:join", { ok: true, roomCode: "QX7K2M9P" });
+    fire("room:state", roomView({ version: 1 }));
+    expect(result.current.state.connection).toBe("connected");
+
+    fire("disconnect", "transport close");
+    expect(result.current.state.connection).toBe("reconnecting");
+
+    fire("connect");
+    expect(result.current.state).toMatchObject({
+      connection: "rejoining",
+      room: expect.anything() as unknown,
+    });
+    await reply("room:join", { ok: false, error: "INTERNAL" });
+    expect(result.current.state.connection).toBe("rejoining");
+
+    fire("room:state", roomView({ version: 2 }));
+    expect(result.current.state).toMatchObject({
+      connection: "connected",
+      disconnectedAt: null,
+    });
   });
 });
 

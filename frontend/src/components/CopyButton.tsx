@@ -22,10 +22,16 @@ export default function CopyButton({
   }, [copies]);
 
   return (
-    <CopyToClipboard text={text} onCopy={() => setCopies((n) => n + 1)}>
-      <button type="button" className={className}>
-        {copies > 0 ? "Copied!" : label}
-      </button>
-    </CopyToClipboard>
+    <>
+      <CopyToClipboard text={text} onCopy={() => setCopies((n) => n + 1)}>
+        <button type="button" className={className}>
+          {copies > 0 ? "Copied!" : label}
+        </button>
+      </CopyToClipboard>
+      {/* The button's own text changing isn't reliably read out. */}
+      <output className="visually-hidden">
+        {copies > 0 ? "Copied to the clipboard" : ""}
+      </output>
+    </>
   );
 }

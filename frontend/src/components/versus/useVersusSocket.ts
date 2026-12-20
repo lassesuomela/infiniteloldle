@@ -324,13 +324,28 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     send,
     create: () => start({ event: "room:create" }),
     join: (code: string) => start({ event: "room:join", code }),
+    // However the server answers, or without a connection to ask on: closing
+    // the socket makes it hold the seat for a while and then give it up.
     leave: () => {
-      void send("room:leave", {}).then((reply) => {
-        if (!reply.ok && reply.error !== "NOT_IN_ROOM") return;
+      const leaveLocally = () => {
         sessionStorage.removeItem(CODE_KEY);
         dispatch({ type: "left" });
         close();
-      });
+      };
+      if (socketRef.current?.connected) {
+        void send("room:leave", {}).then(leaveLocally);
+      } else {
+        leaveLocally();
+      }
+    },
+    // Gives up on a room that can't be reached, and forgets the invite.
+    cancel: () => {
+      sessionStorage.removeItem(CODE_KEY);
+      invite.current = undefined;
+      dispatch({ type: "restart" });
+      setJoinError(null);
+      setJoining(false);
+      close();
     },
     // Back from an exit screen, or another try at connecting.
     restart: () => {

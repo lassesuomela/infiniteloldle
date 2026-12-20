@@ -65,7 +65,7 @@ function Stepper({
         >
           −
         </button>
-        <span>{value}</span>
+        <span aria-live="polite">{value}</span>
         <button
           type="button"
           aria-label={`More ${name}`}
