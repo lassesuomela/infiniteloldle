@@ -8,7 +8,14 @@ import type {
 } from "../../types/versus";
 import { actionMessage, elapsedSeconds, MODE_NAMES } from "./messages";
 import { formatClock } from "./roundClock";
-import { bestRound, firstSolver, ordinal, roundsWon } from "./standings";
+import {
+  bestRound,
+  firstSolver,
+  leaders,
+  ordinal,
+  placings,
+  roundsWon,
+} from "./standings";
 import CopyButton from "../CopyButton";
 import { Icon, RoomTools, ScreenTitle, TopBar } from "./ui";
 import { useIsMobile } from "./useIsMobile";
@@ -30,12 +37,24 @@ const clock = (ms: number) => formatClock(elapsedSeconds(ms) * 1000);
 const rounds = (count: number) =>
   `${count} ${count === 1 ? "round" : "rounds"}`;
 
+const names = (players: VersusPlayer[]) =>
+  players.length < 2
+    ? (players[0]?.nickname ?? "")
+    : `${players
+        .slice(0, -1)
+        .map((player) => player.nickname)
+        .join(", ")} and ${players[players.length - 1]?.nickname}`;
+
 // The server sends the players in standings order.
-function resultText(players: VersusPlayer[], played: number): string {
+function resultText(
+  players: VersusPlayer[],
+  places: number[],
+  played: number,
+): string {
   return [
     `Infinite LoLdle Versus, ${rounds(played)}`,
     ...players.map(
-      (player, index) => `${index + 1}. ${player.nickname} ${player.score}`,
+      (player, index) => `${places[index]}. ${player.nickname} ${player.score}`,
     ),
     `${window.location.origin}/game/versus`,
   ].join("\n");
@@ -139,16 +158,20 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
   const [error, setError] = useState("");
   const { players, history, me, endReason } = view;
   const won = roundsWon(history);
-  const top = players[0];
-  const winner = top && top.score > 0 ? top : null;
-  const place = players.findIndex((player) => player.id === me.id) + 1;
-  const isHost = players[place - 1]?.isHost === true;
+  const places = placings(players);
+  const winners = leaders(players);
+  const [winner] = winners;
+  const tie = winners.length > 1;
+  const meIndex = players.findIndex((player) => player.id === me.id);
+  const place = places[meIndex] ?? 0;
+  const tiedPlace = places.filter((other) => other === place).length > 1;
+  const isHost = players[meIndex]?.isHost === true;
   const best = bestRound(history, me.id);
   const reason = endReason && END_REASONS[endReason];
   // Second, first, third, as they would stand.
   const podium = [1, 0, 2].flatMap((index) => {
     const player = players[index];
-    return player ? [{ player, rank: index + 1 }] : [];
+    return player ? [{ player, rank: places[index] ?? index + 1 }] : [];
   });
 
   return (
@@ -157,7 +180,7 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
         <span className="vs-brand">{`Game over · ${rounds(history.length)}`}</span>
         <div className="vs-topbar__end">
           <CopyButton
-            text={resultText(players, history.length)}
+            text={resultText(players, places, history.length)}
             label="Copy result"
             className="vs-btn"
           />
@@ -195,10 +218,11 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
         <div className="vs-winner">
           {winner ? (
             <>
-              <p className="vs-muted">Winner</p>
-              <h1>{winner.nickname}</h1>
+              <p className="vs-muted">{tie ? "Joint winners" : "Winner"}</p>
+              <h1>{tie ? "Tie" : winner.nickname}</h1>
+              {tie && <p>{names(winners)}</p>}
               <p className="vs-muted">
-                {`${winner.score} points · won ${won.get(winner.id) ?? 0} of ${rounds(history.length)}`}
+                {`${winner.score} points${tie ? " each" : ""} · won ${won.get(winner.id) ?? 0} of ${rounds(history.length)}`}
               </p>
             </>
           ) : (
@@ -229,7 +253,7 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
 
         {place > 0 && (
           <p className="vs-center">
-            {`You placed ${ordinal(place)}.${
+            {`You placed ${ordinal(place)}${tiedPlace ? " (tied)" : ""}.${
               best
                 ? ` Your best round: Round ${best.number}, ${best.name}, solved in ${elapsedSeconds(best.elapsedMs)} s.`
                 : ""
@@ -256,7 +280,7 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
                     className={player.id === me.id ? "vs-me" : undefined}
                   >
                     <td>
-                      <strong>{index + 1}</strong>
+                      <strong>{places[index]}</strong>
                     </td>
                     <td>
                       {player.nickname}
