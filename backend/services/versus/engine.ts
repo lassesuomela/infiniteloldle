@@ -30,6 +30,7 @@ import {
   type Round,
   type VersusUser,
 } from "./room";
+import { deleteRoom, loadRooms, saveRoom, touchRoom } from "./snapshot";
 import { viewFor } from "./view";
 
 export type { VersusUser } from "./room";
@@ -51,6 +52,7 @@ type Runtime = {
     asset: RoundAsset;
   } | null;
   loading: string | null;
+  saved: string;
 };
 
 const CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -62,6 +64,17 @@ const randomCode = (): string =>
 
 const roundKey = (room: Room): string =>
   `${room.gameNumber}:${room.roundNumber}`;
+
+// Everything worth writing to Redis. A wrong guess changes none of it.
+const signature = (room: Room): string =>
+  JSON.stringify([
+    room.phase,
+    room.roundNumber,
+    room.hostId,
+    room.settings,
+    room.pausedAt,
+    room.players.map((p) => [p.id, p.connected, p.away, p.score]),
+  ]);
 
 const isAbandoned = (room: Room): boolean =>
   room.players.length === 0 ||
@@ -78,6 +91,7 @@ export function createVersusEngine(notifier: VersusNotifier) {
     timer: null,
     current: null,
     loading: null,
+    saved: "",
   });
 
   const lookup = (userId: number): Runtime | null => {
@@ -104,6 +118,24 @@ export function createVersusEngine(notifier: VersusNotifier) {
     for (const { id } of players) {
       if (roomOf.get(id) === code) roomOf.delete(id);
     }
+    store(deleteRoom(code), code);
+  }
+
+  function store(write: Promise<void>, code: string): void {
+    write.catch((err: unknown) => {
+      logger.error({ err, code }, "Failed to store a versus room");
+    });
+  }
+
+  function persist(runtime: Runtime, now: number): void {
+    const { room } = runtime;
+    const next = signature(room);
+    if (next === runtime.saved) {
+      store(touchRoom(room.code), room.code);
+      return;
+    }
+    runtime.saved = next;
+    store(saveRoom(room, now), room.code);
   }
 
   function publish({ room }: Runtime, now: number): void {
@@ -145,6 +177,7 @@ export function createVersusEngine(notifier: VersusNotifier) {
       return;
     }
     publish(runtime, now);
+    persist(runtime, now);
     schedule(runtime, now);
     if (
       room.phase === "preparing_round" &&
@@ -349,7 +382,15 @@ export function createVersusEngine(notifier: VersusNotifier) {
       act(userId, (room, now) => presence.disconnect(room, userId, now));
     },
 
-    async restore() {},
+    async restore() {
+      for (const { room, savedAt } of await loadRooms()) {
+        const runtime = runtimeFor(room);
+        presence.disconnectAll(room, savedAt, Date.now());
+        rooms.set(room.code, runtime);
+        for (const { id } of room.players) roomOf.set(id, room.code);
+        commit(runtime);
+      }
+    },
 
     close() {
       for (const { timer } of rooms.values()) {

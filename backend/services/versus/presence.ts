@@ -44,6 +44,15 @@ export function disconnect(room: Room, userId: number, now: number): void {
   }
 }
 
+// No socket survives a restart, and it isn't the players' fault.
+export function disconnectAll(room: Room, savedAt: number, now: number): void {
+  for (const player of room.players) {
+    player.connected = false;
+    if (!player.away) player.heldUntil = now + RULES.holdMs;
+  }
+  if (isPlaying(room)) room.pausedAt ??= savedAt;
+}
+
 export function reconnect(room: Room, userId: number, now: number): void {
   const player = getPlayer(room, userId);
   if (!player.connected) {

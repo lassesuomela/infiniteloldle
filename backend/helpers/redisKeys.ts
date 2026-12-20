@@ -16,3 +16,8 @@ export const GuessCountKeys = {
   oldItem: (userId: UserId) => generateGuessCountKey(userId, "oldItem"),
   ability: (userId: UserId) => generateGuessCountKey(userId, "ability"),
 };
+
+export const VersusKeys = {
+  room: (code: string) => `versus:room:${code}`,
+  rooms: "versus:rooms",
+};
