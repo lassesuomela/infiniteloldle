@@ -20,6 +20,9 @@ export const RULES = {
   // Ends a round when the time limit is off, so a room can't hang.
   noLimitMs: 600_000,
   holdMs: 30_000,
+  // A lobby has no clock to stall, and a host who left to share the invite
+  // would otherwise lose the room before anyone could use the link.
+  lobbyHoldMs: 300_000,
   maxPauses: 2,
   maxGuesses: 250,
   chatHistory: 50,

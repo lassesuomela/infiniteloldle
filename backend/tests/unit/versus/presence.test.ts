@@ -215,17 +215,27 @@ describe("rejoining between rounds and after the game", () => {
 });
 
 describe("disconnecting outside a game", () => {
-  it("keeps a lobby spot for 30 seconds", async () => {
+  it("keeps a lobby spot for 5 minutes", async () => {
     const code = lobby(h, 3);
     h.engine.disconnect(2);
     h.engine.disconnect(3);
     expect(h.view(1).pause).toBeNull();
 
-    await advance(29_000);
+    await advance(RULES.lobbyHoldMs - 1000);
     h.engine.join(user(2), code);
     await advance(1000);
 
     expect(h.view(1).players.map((p) => p.id)).toEqual([1, 2]);
+  });
+
+  it("keeps a host's lobby while they are away sharing the invite", async () => {
+    const code = lobby(h, 2);
+    h.engine.disconnect(1);
+
+    await advance(60_000);
+    h.engine.join(user(1), code);
+
+    expect(player(1, 1)).toMatchObject({ isHost: true, status: "connected" });
   });
 
   it("deletes a room nobody comes back to", async () => {
@@ -233,7 +243,7 @@ describe("disconnecting outside a game", () => {
     h.engine.disconnect(1);
     h.engine.disconnect(2);
 
-    await advance(30_000);
+    await advance(RULES.lobbyHoldMs);
 
     expect(errorCode(() => h.engine.join(user(3), code))).toBe(
       "ROOM_NOT_FOUND",

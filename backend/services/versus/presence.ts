@@ -2,6 +2,9 @@ import { VersusError } from "../errors";
 import { announce } from "./chat";
 import { getPlayer, isPlaying, requireHost, RULES, type Room } from "./room";
 
+const holdFor = (room: Room): number =>
+  room.phase === "lobby" ? RULES.lobbyHoldMs : RULES.holdMs;
+
 export function passHost(room: Room, now: number): void {
   const host = room.players.find((player) => player.id === room.hostId);
   if (host && !host.away && (host.connected || host.heldUntil !== null)) return;
@@ -33,7 +36,7 @@ export function disconnect(room: Room, userId: number, now: number): void {
   announce(room, now, "disconnected", player.nickname);
 
   if (!isPlaying(room)) {
-    player.heldUntil = now + RULES.holdMs;
+    player.heldUntil = now + holdFor(room);
   } else if (player.away || player.pausesUsed >= RULES.maxPauses) {
     player.away = true;
     passHost(room, now);
@@ -48,7 +51,7 @@ export function disconnect(room: Room, userId: number, now: number): void {
 export function disconnectAll(room: Room, savedAt: number, now: number): void {
   for (const player of room.players) {
     player.connected = false;
-    if (!player.away) player.heldUntil = now + RULES.holdMs;
+    if (!player.away) player.heldUntil = now + holdFor(room);
   }
   if (isPlaying(room)) room.pausedAt ??= savedAt;
 }
