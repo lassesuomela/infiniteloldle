@@ -215,7 +215,7 @@ function Guessing({
               shown && (
                 <div
                   className={
-                    isBlocky
+                    isBlocky && shown.blur > 0
                       ? "vs-image__frame vs-image__frame--blocky"
                       : "vs-image__frame"
                   }

@@ -273,6 +273,20 @@ describe("a round in progress", () => {
     );
   });
 
+  it("renders the sharp stage of a blocky round smoothly", async () => {
+    const view = playing();
+    await setup(
+      { ...view, settings: { ...view.settings, blur: "blocky" } },
+      60_000,
+      image("splash"),
+      undefined,
+      { picture: stage(23, 0) },
+    );
+    expect(
+      screen.getByAltText("Champion splash art.").closest(".vs-image__frame"),
+    ).not.toHaveClass("vs-image__frame--blocky");
+  });
+
   it("only smooths pictures that have a smooth blur", async () => {
     await setup(playing(), 22_500);
     expect(

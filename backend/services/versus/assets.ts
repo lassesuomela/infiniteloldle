@@ -33,6 +33,16 @@ const NO_MODIFIERS: PictureModifiers = {
   blur: "smooth",
 };
 
+const GREY: [
+  [number, number, number],
+  [number, number, number],
+  [number, number, number],
+] = [
+  [0.2126, 0.7152, 0.0722],
+  [0.2126, 0.7152, 0.0722],
+  [0.2126, 0.7152, 0.0722],
+];
+
 // A block of this many sigmas across looks about as coarse as that blur.
 const BLOCK_PER_SIGMA = 3.5;
 // Blocky stages are this wide, give or take the whole number of pixels per
@@ -83,7 +93,8 @@ async function basePicture(
     width: width - left - Math.floor(width * cropShare()),
     height: height - top - Math.floor(height * cropShare()),
   });
-  if (monochrome) picture = picture.greyscale();
+  // Not greyscale(), which drops the alpha channel of a transparent icon.
+  if (monochrome) picture = picture.recomb(GREY);
   if (flipped) picture = picture.rotate(180);
   const { data, info } = await picture
     .raw()

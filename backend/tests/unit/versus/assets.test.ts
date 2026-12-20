@@ -155,6 +155,34 @@ describe("monochrome", () => {
   });
 });
 
+describe("a picture with transparency", () => {
+  it.each(["smooth", "blocky"] as const)(
+    "keeps it with monochrome and %s blur",
+    async (blur) => {
+      const icon = await sharp({
+        create: {
+          width: 64,
+          height: 64,
+          channels: 4,
+          background: { r: 200, g: 40, b: 40, alpha: 0.5 },
+        },
+      })
+        .webp({ lossless: true })
+        .toBuffer();
+
+      const prepared = await prepareAsset(
+        { kind: "image", source: icon },
+        { monochrome: true, flipped: false, blur },
+      );
+
+      for (const stage of prepared?.stages ?? []) {
+        // eslint-disable-next-line no-await-in-loop
+        expect((await sharp(stage).metadata()).hasAlpha).toBe(true);
+      }
+    },
+  );
+});
+
 describe("flipped", () => {
   const redAt = async (stage: Buffer, fromRight: boolean) => {
     const { data, width, height } = await pixels(stage);
@@ -193,19 +221,20 @@ describe("blocky blur", () => {
   const edges = async (stage: Buffer) => {
     const { data, width, height } = await pixels(stage);
     const columns = new Set<number>();
+    const rows = new Set<number>();
+    const differs = (a: number, b: number) =>
+      data[a] !== data[b] ||
+      data[a + 1] !== data[b + 1] ||
+      data[a + 2] !== data[b + 2];
     for (let y = 0; y < height; y++) {
-      for (let x = 1; x < width; x++) {
+      for (let x = 0; x < width; x++) {
         const at = (y * width + x) * 3;
-        if (
-          data[at] !== data[at - 3] ||
-          data[at + 1] !== data[at - 2] ||
-          data[at + 2] !== data[at - 1]
-        ) {
-          columns.add(x);
-        }
+        if (x > 0 && differs(at, at - 3)) columns.add(x);
+        if (y > 0 && differs(at, at - width * 3)) rows.add(y);
       }
     }
-    return { columns: [...columns].sort((a, b) => a - b), width };
+    const sorted = (set: Set<number>) => [...set].sort((a, b) => a - b);
+    return { columns: sorted(columns), rows: sorted(rows), width, height };
   };
 
   const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
@@ -221,14 +250,17 @@ describe("blocky blur", () => {
     for (const [index, stage] of prepared.stages.entries()) {
       if (index === STAGES - 1) break;
       // eslint-disable-next-line no-await-in-loop
-      const { columns, width } = await edges(stage);
+      const { columns, rows, width, height } = await edges(stage);
       const cell = columns.reduce(gcd, width);
       // Late stages are fine enough to be a single pixel per cell.
-      if (index < 10) expect(cell).toBeGreaterThan(1);
+      if (index < 10) {
+        expect(cell).toBeGreaterThan(1);
+        expect(rows.reduce(gcd, height)).toBe(cell);
+      }
       expect(width % cell).toBe(0);
       counts.push(width / cell);
     }
-    expect(counts[0]).toBeLessThanOrEqual(12);
+    expect(counts[0]).toBe(Math.ceil(1 / (3.5 * stageBlur(0))));
     expect(counts).toEqual([...counts].sort((a, b) => a - b));
     expect(counts.at(-1)).toBeGreaterThan(counts[0] ?? 0);
   });
