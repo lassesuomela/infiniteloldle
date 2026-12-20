@@ -5,7 +5,7 @@ import { SelectTheme } from "../../styles/selectStyles";
 export type GuessOption = { value: string; label: string };
 
 export type GuessSelectProps<Option extends GuessOption> = Pick<
-  SelectProps<Option>,
+  SelectProps<Option, false>,
   "placeholder" | "filterOption" | "styles" | "formatOptionLabel"
 >;
 
