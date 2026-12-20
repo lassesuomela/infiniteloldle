@@ -157,6 +157,8 @@ export type VersusRoundAsset = {
         kind: "sealed";
         id: string;
         stages: number;
+        // Blur of the sealed stage, as a share of the picture's width.
+        maxBlur: number;
         // AES-256-GCM; `data` is the ciphertext followed by the tag, base64.
         iv: string;
         data: string;
@@ -168,6 +170,8 @@ export type VersusRoundStage = {
   roundId: string;
   assetId: string;
   stage: number;
+  // Gaussian sigma already in the picture, as a share of its width.
+  blur: number;
   // WebP, base64.
   image: string;
 };

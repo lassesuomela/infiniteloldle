@@ -1,5 +1,5 @@
 import { createDecipheriv } from "crypto";
-import { STAGES } from "../../../services/versus/assets";
+import { MAX_BLUR, stageBlur, STAGES } from "../../../services/versus/assets";
 import { loadContent } from "../../../services/versus/content";
 import { RULES } from "../../../services/versus/room";
 import type { VersusRoundAsset } from "../../../types/versus";
@@ -18,8 +18,10 @@ jest.mock("../../../cache/cache");
 jest.mock("../../../services/versus/content");
 
 const LAST = STAGES - 1;
-// 75 % of a 60 s limit over 7 steps, rounded up to a whole millisecond.
-const STAGE_MS = 6429;
+// 75 % of a 60 s limit over 23 steps, rounded up to a whole millisecond.
+const STAGE_MS = 1957;
+const upTo = (stage: number) =>
+  Array.from({ length: stage }, (_, index) => index + 1);
 const SETTINGS = { timeLimitSec: 60 } as const;
 
 let h: Harness;
@@ -73,37 +75,47 @@ describe("the round picture", () => {
     h.engine.start(1, true);
     await advance(0);
     const sealed = sealedFor(1);
-    expect(sealed).toMatchObject({ kind: "sealed", stages: STAGES });
+    expect(sealed).toMatchObject({
+      kind: "sealed",
+      stages: STAGES,
+      maxBlur: MAX_BLUR,
+    });
     expect(JSON.stringify(h.assets)).not.toMatch(/base64|itemId|stage0/);
 
     h.engine.roundReady(1, roundId() ?? "");
     h.engine.roundReady(2, roundId() ?? "");
     await advance(RULES.countdownMs - 1);
     expect(h.view(1).round?.asset).toBeNull();
+    expect(h.stages).toEqual([]);
     await advance(1);
 
     const asset = h.view(2).round?.asset;
     expect(asset?.id).toBe(sealed.id);
     expect(open(sealed, asset?.key ?? "")).toBe("stage0");
-    expect(h.stages).toEqual([]);
   });
 
-  it("sends each sharper stage at its time, never early", async () => {
+  it("sends each stage one step before it is due, never earlier", async () => {
     await playing(h, 2, SETTINGS);
 
-    await advance(STAGE_MS - 1);
-    expect(stagesOf(1)).toEqual([]);
-    await advance(1);
     expect(stagesOf(1)).toEqual([1]);
     expect(stagesOf(2)).toEqual([1]);
     const first = h.stages[0]?.payload;
-    expect(first?.assetId).toBe(sealedFor(1).id);
+    expect(first).toMatchObject({
+      assetId: sealedFor(1).id,
+      stage: 1,
+      blur: stageBlur(1),
+    });
     expect(Buffer.from(first?.image ?? "", "base64").toString()).toBe("stage1");
 
-    await advance(STAGE_MS * (LAST - 1));
-    expect(stagesOf(1)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    await advance(STAGE_MS);
-    expect(stagesOf(1)).toHaveLength(LAST);
+    await advance(STAGE_MS - 1);
+    expect(stagesOf(1)).toEqual([1]);
+    await advance(1);
+    expect(stagesOf(1)).toEqual([1, 2]);
+
+    await advance(STAGE_MS * (LAST - 2));
+    expect(stagesOf(1)).toEqual(upTo(LAST));
+    await advance(STAGE_MS * 3);
+    expect(stagesOf(1)).toEqual(upTo(LAST));
   });
 
   it("stops while the game is paused", async () => {
@@ -112,13 +124,13 @@ describe("the round picture", () => {
     h.engine.disconnect(3);
 
     await advance(20_000);
-    expect(stagesOf(1)).toEqual([1]);
+    expect(stagesOf(1)).toEqual([1, 2]);
     h.engine.join(user(3), code);
 
     await advance(STAGE_MS - 1);
-    expect(stagesOf(1)).toEqual([1]);
-    await advance(1);
     expect(stagesOf(1)).toEqual([1, 2]);
+    await advance(1);
+    expect(stagesOf(1)).toEqual([1, 2, 3]);
   });
 
   it("goes sharp at once for a solver, and only for them", async () => {
@@ -126,8 +138,8 @@ describe("the round picture", () => {
 
     await h.engine.guess(1, answerName(1));
 
-    expect(stagesOf(1)).toEqual([LAST]);
-    expect(stagesOf(2)).toEqual([]);
+    expect(stagesOf(1)).toEqual([1, LAST]);
+    expect(stagesOf(2)).toEqual([1]);
   });
 
   it("goes sharp for everyone when the round ends", async () => {
@@ -136,7 +148,7 @@ describe("the round picture", () => {
     await h.engine.guess(1, answerName(1));
 
     expect(h.view(2).phase).toBe("round_end");
-    expect(stagesOf(2)).toEqual([LAST]);
+    expect(stagesOf(2)).toEqual([1, LAST]);
     expect(h.view(2).round?.asset).not.toBeNull();
   });
 
@@ -149,7 +161,7 @@ describe("the round picture", () => {
     await advance(0);
 
     expect(h.assets.filter((a) => a.userId === 2)).toHaveLength(2);
-    expect(stagesOf(2)).toEqual([1, 2, 3, 3]);
+    expect(stagesOf(2)).toEqual([1, 2, 3, 4, 4]);
   });
 
   it("has no key or stages in a round without a picture", async () => {

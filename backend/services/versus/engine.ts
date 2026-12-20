@@ -9,7 +9,13 @@ import type {
 import { VersusError } from "../errors";
 import type { LoadedTarget } from "../modes/types";
 import type { VersusFeedback } from "../../types/versus";
-import { prepareAsset, type PrepareAsset, type PreparedAsset } from "./assets";
+import {
+  MAX_BLUR,
+  prepareAsset,
+  stageBlur,
+  type PrepareAsset,
+  type PreparedAsset,
+} from "./assets";
 import { addMessage } from "./chat";
 import { loadContent, loadTarget } from "./content";
 import {
@@ -200,6 +206,7 @@ export function createVersusEngine(
         roundId: room.round.id,
         assetId: asset.id,
         stage,
+        blur: stageBlur(stage),
         image: image.toString("base64"),
       });
     }
@@ -283,6 +290,7 @@ export function createVersusEngine(
             kind: "sealed",
             id: asset.id,
             stages: asset.stages.length,
+            maxBlur: MAX_BLUR,
             ...asset.sealed,
           }
         : { kind: "none" },

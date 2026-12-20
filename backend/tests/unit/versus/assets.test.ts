@@ -1,6 +1,11 @@
 import { createDecipheriv } from "crypto";
 import sharp from "sharp";
-import { prepareAsset, STAGES } from "../../../services/versus/assets";
+import {
+  MAX_BLUR,
+  prepareAsset,
+  stageBlur,
+  STAGES,
+} from "../../../services/versus/assets";
 
 let source: Buffer;
 
@@ -28,6 +33,15 @@ const unseal = (sealed: { iv: string; data: string }, key: Buffer): Buffer => {
     decipher.final(),
   ]);
 };
+
+describe("stageBlur", () => {
+  it("falls evenly from the full blur to none", () => {
+    expect(STAGES).toBe(24);
+    expect(stageBlur(0)).toBe(MAX_BLUR);
+    expect(stageBlur(STAGES - 1)).toBe(0);
+    expect(stageBlur(23 / 2)).toBeCloseTo(MAX_BLUR / 2);
+  });
+});
 
 describe("prepareAsset", () => {
   it("has nothing to prepare for a round without a picture", async () => {

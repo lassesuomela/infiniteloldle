@@ -3,11 +3,21 @@ import sharp from "sharp";
 import type { RoundAsset } from "../modes/types";
 
 // Stage 0 is the most blurred and the last one is sharp. The server sends a
-// stage only when it is due, so a client can't skip ahead to the sharp one.
-export const STAGES = 8;
+// stage one step before it is due, never further ahead, so the client can
+// blur smoothly down to it without being able to skip to the sharp one.
+export const STAGES = 24;
+const LAST = STAGES - 1;
 
-// Blur radius of stage 0, as a share of the picture's width.
-const MAX_BLUR = 0.04;
+// Blur of stage 0 as a share of the picture's width: the 1em CSS blur the
+// client used on a 620 px picture.
+export const MAX_BLUR = 0.026;
+
+// A Gaussian sigma, as a share of the picture's width.
+export const stageBlur = (stage: number): number =>
+  MAX_BLUR * (1 - stage / LAST);
+
+// Enough pixels per sigma that scaling a small stage up doesn't show.
+const PIXELS_PER_SIGMA = 6;
 
 export type PreparedAsset = {
   id: string;
@@ -47,23 +57,20 @@ async function makeStages(source: Buffer): Promise<Buffer[]> {
     width: width - left - Math.floor(width * cropShare()),
     height: height - top - Math.floor(height * cropShare()),
   };
-  const last = STAGES - 1;
-
   return Promise.all(
     Array.from({ length: STAGES }, (_, stage) => {
       const picture = sharp(source).extract(crop);
-      if (stage === last) {
-        return picture.webp({ quality: quality() }).toBuffer();
-      }
-      const progress = stage / last;
-      // Blurred stages carry little detail, so they are sent small and the
-      // browser scales them up.
-      const scale = 0.1 + 0.6 * progress;
-      const stageWidth = Math.max(8, Math.round(crop.width * scale));
-      const sigma = MAX_BLUR * crop.width * (1 - progress) * scale;
+      const blur = stageBlur(stage);
+      if (blur === 0) return picture.webp({ quality: quality() }).toBuffer();
+      // A blurred stage carries little detail, so it is sent only as wide as
+      // its blur needs, and the browser scales it up.
+      const stageWidth = Math.min(
+        crop.width,
+        Math.max(8, Math.ceil(PIXELS_PER_SIGMA / blur)),
+      );
       return picture
         .resize({ width: stageWidth })
-        .blur(Math.max(sigma, 0.3))
+        .blur(Math.max(blur * stageWidth, 0.3))
         .webp({ quality: quality() })
         .toBuffer();
     }),

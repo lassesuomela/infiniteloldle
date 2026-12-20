@@ -33,7 +33,8 @@ export function stageFor(
   if (!round || round.startsAt === null || !isRevealed(room, now)) return null;
   if (room.phase === "round_end" || round.solves[userId]) return LAST;
   const elapsed = roundNow(room, now) - round.startsAt;
-  return Math.min(Math.floor(elapsed / stageMs(room)), LAST);
+  // One ahead of the stage that is due, so the client can blur down to it.
+  return Math.min(Math.floor(elapsed / stageMs(room)) + 1, LAST);
 }
 
 // When the room next has to publish: the key at startsAt, then each stage.
@@ -49,5 +50,5 @@ export function nextStageAt(room: Room, now: number): number | null {
   }
   if (now < round.startsAt) return round.startsAt;
   const due = Math.floor((now - round.startsAt) / stageMs(room));
-  return due >= LAST ? null : round.startsAt + (due + 1) * stageMs(room);
+  return due + 1 >= LAST ? null : round.startsAt + (due + 1) * stageMs(room);
 }

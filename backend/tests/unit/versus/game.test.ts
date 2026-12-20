@@ -1,4 +1,5 @@
 import { logger } from "../../../configs/logger";
+import { STAGES } from "../../../services/versus/assets";
 import { loadContent } from "../../../services/versus/content";
 import { RULES } from "../../../services/versus/room";
 import {
@@ -47,7 +48,7 @@ describe("preparing a round", () => {
     expect(h.assets.map((a) => a.userId)).toEqual([1, 2]);
     expect(h.assets[0]?.payload.asset).toMatchObject({
       kind: "sealed",
-      stages: 8,
+      stages: STAGES,
     });
     expect(h.view(1)).toMatchObject({
       phase: "preparing_round",
