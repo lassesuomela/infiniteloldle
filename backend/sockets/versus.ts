@@ -7,6 +7,7 @@ import * as schemas from "../schemas/versus";
 import { VersusError } from "../services/errors";
 import { createVersusEngine, type VersusUser } from "../services/versus/engine";
 import type { ServerToClientEvents, VersusRequests } from "../types/versus";
+import { addressKey } from "./address";
 import { createRateLimiter } from "./rateLimit";
 
 type Incoming = Record<string, (payload: unknown, ack: unknown) => void>;
@@ -18,10 +19,15 @@ type VersusSocket = Socket<
   SocketData
 >;
 
-const MAX_CONNECTIONS_PER_IP = 16;
+export const SOCKET_LIMITS = {
+  maxConnections: 2000,
+  maxConnectionsPerAddress: 16,
+};
 // Every client payload is a few dozen bytes.
 const MAX_MESSAGE_BYTES = 4096;
-const MAX_TOKEN_LENGTH = 200;
+// randomBytes(46).toString("base64"). Anything else can't be a user, so it
+// never costs a database lookup.
+const TOKEN_FORMAT = /^[A-Za-z0-9+/]{62}==$/;
 
 const createLimiters = () => ({
   handshake: createRateLimiter({ burst: 30, perSecond: 0.5 }),
@@ -30,14 +36,16 @@ const createLimiters = () => ({
   guess: createRateLimiter({ burst: 5, perSecond: 3 }),
   chat: createRateLimiter({ burst: 5, perSecond: 1 }),
   other: createRateLimiter({ burst: 20, perSecond: 5 }),
+  // Every packet, including event names nobody listens to.
+  packets: createRateLimiter({ burst: 40, perSecond: 15 }),
 });
 
 // nginx sets x-real-ip; without it every player shares a proxy's address.
 function clientIp(socket: VersusSocket): string {
   const header = socket.handshake.headers["x-real-ip"];
-  return typeof header === "string" && header
-    ? header
-    : socket.handshake.address;
+  return addressKey(
+    typeof header === "string" && header ? header : socket.handshake.address,
+  );
 }
 
 export function attachVersus(
@@ -51,6 +59,8 @@ export function attachVersus(
     SocketData
   >(server, {
     serveClient: false,
+    // The client never polls, so the polling transport would only be surface.
+    transports: ["websocket"],
     maxHttpBufferSize: MAX_MESSAGE_BYTES,
     ...(corsOrigin ? { cors: { origin: corsOrigin } } : {}),
   });
@@ -73,20 +83,20 @@ export function attachVersus(
     const fromSameIp = () =>
       [...io.of("/").sockets.values()].filter((other) => other.data.ip === ip)
         .length;
+    // The connection being refused is already counted.
+    if (io.engine.clientsCount > SOCKET_LIMITS.maxConnections) {
+      throw new VersusError("SERVER_FULL");
+    }
     if (!limiters.handshake.allow(ip)) throw new VersusError("RATE_LIMITED");
 
     const token: unknown = socket.handshake.auth["token"];
-    if (
-      typeof token !== "string" ||
-      !token ||
-      token.length > MAX_TOKEN_LENGTH
-    ) {
+    if (typeof token !== "string" || !TOKEN_FORMAT.test(token)) {
       throw new VersusError("UNAUTHORIZED");
     }
     const user = await userV2.findByToken(token);
     if (!user) throw new VersusError("UNAUTHORIZED");
     await restored;
-    if (fromSameIp() >= MAX_CONNECTIONS_PER_IP) {
+    if (fromSameIp() >= SOCKET_LIMITS.maxConnectionsPerAddress) {
       throw new VersusError("RATE_LIMITED");
     }
     socket.data = { user: { id: user.id, nickname: user.nickname }, ip };
@@ -108,6 +118,14 @@ export function attachVersus(
 
   function listen(socket: VersusSocket): void {
     const { user } = socket.data;
+
+    socket.use((_packet, next) => {
+      if (limiters.packets.allow(user.id)) {
+        next();
+        return;
+      }
+      socket.disconnect(true);
+    });
 
     function on<E extends keyof VersusRequests>(
       event: E,

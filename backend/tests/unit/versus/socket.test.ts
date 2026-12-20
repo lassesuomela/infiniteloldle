@@ -6,7 +6,7 @@ import { logger } from "../../../configs/logger";
 import * as userV2 from "../../../models/v2/user";
 import { loadContent } from "../../../services/versus/content";
 import { RULES } from "../../../services/versus/room";
-import { attachVersus } from "../../../sockets/versus";
+import { attachVersus, SOCKET_LIMITS } from "../../../sockets/versus";
 import type {
   ClientToServerEvents,
   ServerToClientEvents,
@@ -23,6 +23,10 @@ type Client = Socket<ServerToClientEvents, ClientToServerEvents> & {
   seen: unknown[];
 };
 
+// Shaped like a real token: randomBytes(46) in base64 is 62 characters and "==".
+const tokenFor = (id: number) => `T${String(id).padStart(61, "0")}==`;
+const idOf = (token: string) => Number(token.slice(1, 62));
+
 let server: Server;
 let versus: ReturnType<typeof attachVersus>;
 let url: string;
@@ -34,7 +38,7 @@ beforeEach(async () => {
   await cache.flush();
   jest.replaceProperty(RULES, "countdownMs", 20);
   jest.mocked(userV2.findByToken).mockImplementation(async (token) => {
-    const id = Number(token.replace("token-", ""));
+    const id = idOf(token);
     return id ? userFixture({ id, nickname: `Player${id}`, token }) : null;
   });
   let n = 0;
@@ -74,7 +78,7 @@ const connected = (client: Client) =>
   });
 
 async function player(id: number, ip?: string): Promise<Client> {
-  const client = open({ token: `token-${id}` }, ip);
+  const client = open({ token: tokenFor(id) }, ip);
   await expect(connected(client)).resolves.toBe("connected");
   return client;
 }
@@ -115,31 +119,85 @@ async function twoInARoom() {
 }
 
 describe("connecting", () => {
-  it.each([{}, { token: "nobody" }, { token: 5 }, { token: "a".repeat(500) }])(
-    "refuses %p",
-    async (auth) => {
-      await expect(connected(open(auth))).resolves.toBe("UNAUTHORIZED");
-    },
-  );
+  it.each([
+    {},
+    { token: "nobody" },
+    { token: 5 },
+    { token: "a".repeat(500) },
+    { token: tokenFor(0) },
+  ])("refuses %p", async (auth) => {
+    await expect(connected(open(auth))).resolves.toBe("UNAUTHORIZED");
+  });
+
+  it.each([
+    "token-1",
+    "A".repeat(64),
+    `${"A".repeat(61)}===`,
+    `${"A".repeat(62)}=`,
+    `${"A".repeat(61)}-==`,
+    `${"A".repeat(62)}==\n`,
+  ])("refuses the malformed token %p without a lookup", async (token) => {
+    await expect(connected(open({ token }))).resolves.toBe("UNAUTHORIZED");
+
+    expect(userV2.findByToken).not.toHaveBeenCalled();
+  });
 
   it("refuses when the user lookup fails, without logging the token", async () => {
     const error = jest.spyOn(logger, "error").mockImplementation(() => {});
     jest.mocked(userV2.findByToken).mockRejectedValue(new Error("db down"));
 
-    await expect(connected(open({ token: "token-77" }))).resolves.toBe(
+    await expect(connected(open({ token: tokenFor(77) }))).resolves.toBe(
       "INTERNAL",
     );
     expect(error).toHaveBeenCalled();
-    expect(JSON.stringify(error.mock.calls)).not.toContain("token-77");
+    expect(JSON.stringify(error.mock.calls)).not.toContain(tokenFor(77));
   });
 
   it("caps connections from one address", async () => {
     for (let id = 1; id <= 16; id++) await player(id);
 
-    await expect(connected(open({ token: "token-17" }))).resolves.toBe(
+    await expect(connected(open({ token: tokenFor(17) }))).resolves.toBe(
       "RATE_LIMITED",
     );
     await player(18, "10.0.0.2");
+  });
+
+  it("counts one IPv6 /56 as one address", async () => {
+    for (let id = 1; id <= 16; id++) {
+      await player(id, `2001:db8:0:${id.toString(16)}::${id}`);
+    }
+
+    await expect(
+      connected(open({ token: tokenFor(17) }, "2001:db8:0:ff::1")),
+    ).resolves.toBe("RATE_LIMITED");
+    await player(18, "2001:db8:0:100::1");
+  });
+
+  it("refuses every connection past the server's cap", async () => {
+    jest.replaceProperty(SOCKET_LIMITS, "maxConnections", 2);
+    await player(1, "10.0.0.1");
+    await player(2, "10.0.0.2");
+
+    await expect(
+      connected(open({ token: tokenFor(3) }, "10.0.0.3")),
+    ).resolves.toBe("SERVER_FULL");
+    expect(userV2.findByToken).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses the polling transport", async () => {
+    const client = io(url, {
+      auth: { token: tokenFor(1) },
+      transports: ["polling"],
+      reconnection: false,
+    });
+    clients.push(client as Client);
+
+    await expect(
+      new Promise<string>((resolve) => {
+        client.on("connect", () => resolve("connected"));
+        client.on("connect_error", () => resolve("refused"));
+      }),
+    ).resolves.toBe("refused");
   });
 });
 
@@ -187,6 +245,23 @@ describe("events", () => {
     client.emit("chat:send", { text: "a".repeat(10_000) }, () => {});
 
     await until(() => client.disconnected);
+  });
+
+  it("drops a client that floods packets, even unknown events", async () => {
+    const client = await player(1);
+
+    for (let n = 0; n < 200; n++) (client as Socket).emit("nonsense", n);
+
+    await until(() => client.disconnected);
+  });
+
+  it("keeps a client that stays under the packet limit", async () => {
+    const client = await player(1);
+
+    for (let n = 0; n < 30; n++) (client as Socket).emit("nonsense", n);
+    await ask(client, "room:create", {});
+
+    expect(client.connected).toBe(true);
   });
 
   it("limits each user, across reconnects", async () => {
@@ -248,6 +323,21 @@ describe("sessions", () => {
 });
 
 describe("rooms per address", () => {
+  it("counts the rooms of one IPv6 /56 together", async () => {
+    for (let id = 1; id <= 4; id++) {
+      const host = await player(id, `2001:db8:0:${id}::1`);
+      await expect(ask(host, "room:create", {})).resolves.toMatchObject({
+        ok: true,
+      });
+    }
+    const fifth = await player(5, "2001:db8:0:5::1");
+
+    await expect(ask(fifth, "room:create", {})).resolves.toEqual({
+      ok: false,
+      error: "RATE_LIMITED",
+    });
+  });
+
   it("refuses a fifth room and frees the slot when one closes", async () => {
     const first = await player(1);
     const others = [await player(2), await player(3), await player(4)];
@@ -306,7 +396,7 @@ describe("a round over sockets", () => {
     await until(() => guest.state?.players[0]?.solvedInMs !== null);
     expect(JSON.stringify(guest.seen)).not.toMatch(/Answer1|Key1|Title1/);
     expect(JSON.stringify([info.mock.calls, warn.mock.calls])).not.toMatch(
-      /token-|Ahri|Answer1/,
+      /T0{50}|Ahri|Answer1/,
     );
   });
 });
