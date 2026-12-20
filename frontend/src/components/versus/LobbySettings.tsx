@@ -1,5 +1,6 @@
 import type { VersusMode, VersusSettings } from "../../types/versus";
 import { MODE_NAMES } from "./messages";
+import { Icon } from "./ui";
 
 const MODES: VersusMode[] = [
   "champion",
@@ -134,11 +135,12 @@ export function SettingsForm({
                 disabled={isOn && settings.modes.length === 1}
                 onClick={() => toggle(mode)}
               >
-                {MODE_NAMES[mode]}
+                {isOn && <Icon name="check" />} {MODE_NAMES[mode]}
               </button>
             );
           })}
         </div>
+        <small>Pick at least one.</small>
       </div>
 
       <div className="vs-setting">

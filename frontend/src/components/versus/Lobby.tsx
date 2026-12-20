@@ -279,14 +279,16 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
           <TopBar>
             <span className="vs-brand">Room settings</span>
           </TopBar>
-          <div className="vs-sheet__body">{form}</div>
-          <button
-            type="button"
-            className="vs-btn vs-btn--gold vs-btn--block"
-            onClick={() => setIsEditing(false)}
-          >
-            Back to lobby
-          </button>
+          <div className="vs-sheet__body">
+            {form}
+            <button
+              type="button"
+              className="vs-btn vs-btn--gold vs-btn--block mt-4"
+              onClick={() => setIsEditing(false)}
+            >
+              Back to lobby
+            </button>
+          </div>
         </div>
       )}
     </>

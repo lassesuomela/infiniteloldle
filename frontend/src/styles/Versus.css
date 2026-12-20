@@ -71,6 +71,7 @@
 }
 
 .versus .vs-icon {
+  margin: 0;
   font-size: 1.2em;
   vertical-align: middle;
 }
@@ -154,6 +155,10 @@
 .versus button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.versus [aria-pressed="true"]:disabled {
+  opacity: 1;
 }
 
 .versus .vs-link,
@@ -396,10 +401,15 @@
 
 .versus .vs-slot__name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding-right: 24px;
   color: var(--vs-gold);
+}
+
+.versus .vs-slot__name small {
+  white-space: nowrap;
 }
 
 .versus .vs-slot__name > span:first-child {
@@ -795,8 +805,10 @@
   max-width: 620px;
 }
 
+/* Bootstrap's .row margins would pull the form left and up. */
 .versus .vs-picker #guess-form {
   width: 100%;
+  margin: 0;
 }
 
 .versus .vs-tiles {
@@ -818,6 +830,19 @@
   max-width: 32em;
   margin: 3em auto;
   text-align: center;
+}
+
+.versus .vs-countdown h2 {
+  font-size: 2.8rem;
+}
+
+.versus .vs-countdown .vs-ring {
+  width: 11em;
+  height: 11em;
+}
+
+.versus .vs-countdown .vs-ring strong {
+  font-size: 5rem;
 }
 
 .versus .vs-ring {
@@ -922,6 +947,11 @@
 
 .versus .vs-overlay__card .vs-ring {
   border-color: #a8662c;
+}
+
+/* While this client is offline, the room's own pause card is stale. */
+.versus:has(.vs-overlay--page) .vs-overlay:not(.vs-overlay--page) {
+  display: none;
 }
 
 /* Results */
@@ -1118,6 +1148,33 @@
   .versus .vs-page {
     padding-right: 16px;
     padding-left: 16px;
+  }
+
+  .versus .vs-topbar__inner {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .versus .vs-code {
+    column-gap: 10px;
+  }
+
+  .versus .vs-answer {
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
+
+  .versus .vs-answer img {
+    max-width: 8em;
+  }
+
+  .versus .vs-answer > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .versus .vs-answer h2 {
+    font-size: 1.7rem;
   }
 
   .versus .vs-topbar__scoring,
