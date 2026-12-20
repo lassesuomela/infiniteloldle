@@ -6,7 +6,11 @@ const MAX_BUCKETS = 10_000;
 export function createRateLimiter({ burst, perSecond }: Rule) {
   const buckets = new Map<string | number, { tokens: number; at: number }>();
   const refilled = (bucket: { tokens: number; at: number }, now: number) =>
-    Math.min(burst, bucket.tokens + ((now - bucket.at) / 1000) * perSecond);
+    // The wall clock can step back, which mustn't count against anyone.
+    Math.min(
+      burst,
+      bucket.tokens + (Math.max(now - bucket.at, 0) / 1000) * perSecond,
+    );
 
   return {
     allow(key: string | number, now = Date.now()): boolean {

@@ -22,4 +22,13 @@ describe("rate limiter", () => {
 
     expect(later).toEqual([true, true, false]);
   });
+
+  it("keeps what was left when the clock steps back", () => {
+    const limiter = createRateLimiter({ burst: 2, perSecond: 1 });
+    limiter.allow("a", 60_000);
+
+    expect(limiter.allow("a", 23_000)).toBe(true);
+    expect(limiter.allow("a", 23_000)).toBe(false);
+    expect(limiter.allow("a", 24_000)).toBe(true);
+  });
 });
