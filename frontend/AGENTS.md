@@ -5,8 +5,9 @@ React 19 + Vite + TypeScript, react-bootstrap, Redux Toolkit store. **Existing c
 ## Layout
 
 - `src/views/`: route-level pages (routes are in `src/App.tsx`)
+- `src/components/versus/`: the versus screens, their socket hook and room logic (see [Versus](#versus))
 - `src/components/`: grouped by area in `layout/` (header, footer), `pages/` (About and Legal content), `settings/` and `stats/`
-- `src/components/games/`: one component per game mode, mostly configuration, plus `history.ts` (per-game guess history in localStorage) and react-select styles in `styles/`
+- `src/components/games/`: one component per game mode, mostly configuration, plus `modes.tsx` (how each mode looks, shared with versus), `history.ts` (per-game guess history in localStorage) and react-select styles in `styles/`
 - `src/components/games/components/`: shared game pieces (see [Guessing games](#guessing-games)). `core/` has hooks and API loaders, `ui/` generic components, `champion/` champion-specific ones
 - `src/styles/`: global CSS. Fonts are in `src/fonts/`
 - `src/store/`: settings state (colorblind, blur, monochrome, rotate, hide resource) and typed hooks in `hooks.ts`
@@ -24,6 +25,15 @@ Build a game from `components/games/components/` instead of copying another game
 - `core/loaders.ts` and `selectPresets.tsx`: API calls and dropdown settings for champion and item games.
 
 Define a game's config at module level: the hooks refetch when its functions change identity.
+
+## Versus
+
+`views/Versus.tsx` serves `/game/versus/:code?` and renders from the server's `room:state` snapshot. The protocol is `src/schemas/versus.ts`, which mirrors the backend's.
+
+- Only `components/versus/useVersusSocket.ts` opens the socket (websocket transport, at the origin of `Config.url`). Screens get a `send` function, and tests use `fakeSocket.ts` and `testSend.ts`.
+- `versusReducer.ts` ignores a snapshot with a stale version. Don't keep a second copy of room state in a component.
+- How a mode looks comes from `components/games/modes.tsx`, so a solo and a versus round stay alike.
+- `styles/Versus.css` is scoped under `.versus` and first undoes the global element rules of `Game.css` and `Main.css`. Bootstrap's `.row` margins need resetting where a shared component brings them.
 
 ## API
 
@@ -49,11 +59,12 @@ The frontend uses `strict: true` with no `any`; the settings store is five `crea
 
 ## E2E tests (Playwright)
 
-- Files: `frontend/e2e/**/*.e2e.ts` (Chromium only). The game-mode specs (champion, splash, ability, item, reroll) are in `frontend/e2e/games/`, and a new game-mode spec goes there too. The other specs (harness, network, user, placeholders, playHelpers, review1, settingsNickname, settingsDeleteUser) are in `frontend/e2e/`. Shared helpers are in `e2e/support/`. `playwright.config.ts` matches only `*.e2e.ts`, so `npm test` (Vitest) never runs them. `npm run typecheck` also checks `e2e/tsconfig.json`.
+- Files: `frontend/e2e/**/*.e2e.ts` (Chromium only). The game-mode specs (champion, splash, ability, item, reroll, versus) are in `frontend/e2e/games/`, and a new game-mode spec goes there too. The other specs (harness, network, user, placeholders, playHelpers, review1, settingsNickname, settingsDeleteUser) are in `frontend/e2e/`. Shared helpers are in `e2e/support/`. `playwright.config.ts` matches only `*.e2e.ts`, so `npm test` (Vitest) never runs them. `npm run typecheck` also checks `e2e/tsconfig.json`.
 - Run from the repo root: `scripts/agent/agent-stack.sh e2e [playwright args]`. It recreates the throwaway stack (MySQL, Redis, API on `127.0.0.1:8082`), then runs `npx playwright test` in `frontend/`. Recreating the stack each run avoids the API rate limit (429) on repeated runs. Running `npm run test:e2e` by hand needs the stack already up.
 - Prerequisites: `npx playwright install chromium` once (downloads to `~/.cache/ms-playwright`). Local images must exist in `backend/images`, `backend/old_items` and `frontend/public`. A missing image fails the sprite or clue test for the target that was picked at random.
 - Test-only env vars, all optional, not in any `.env.example`: `E2E_API_URL` (must be `127.0.0.1` or `localhost`), `E2E_WEB_PORT` (default `5174`), `E2E_API_PORT` (default `8082`, read by `agent-stack.sh`), `E2E_MYSQL_CONTAINER` (must start with `loldle-agent-`) and `E2E_MYSQL_PASSWORD`.
 - Never runs against production. A network guard aborts requests to any host other than loopback and the CDN allow-list (Bootstrap, Google Fonts). A request to `infiniteloldle.com` fails the test.
+- The versus spec plays in two browser contexts, and reads the round's answer from the agent stack's Redis (`e2e/support/versus.ts`).
 - Each test creates its own user with the `player` fixture. Targets are read from the DB through `e2e/support/db.ts`, which runs only `SELECT` on a container whose name starts with `loldle-agent-`. Tests never assert which target is picked. They read the answer from the DB.
 - Config: one worker, no retries, traces and screenshots kept on failure in `frontend/test-results/`.
 - CI: the `e2e` job in `.github/workflows/ci.yml` runs the same agent stack, with `scripts/agent/agent-stack.sh placeholders` standing in for the game images. The suite checks that images load, not their artwork. A failed run uploads the `playwright-traces` artifact.

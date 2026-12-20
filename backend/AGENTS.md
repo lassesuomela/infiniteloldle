@@ -41,7 +41,7 @@ New code follows these layers.
 
 ## Versus (socket.io)
 
-Real-time rooms served on `/socket.io` by `sockets/versus.ts`, attached in `server.ts`. nginx doesn't proxy that path yet, so production clients can't reach it.
+Real-time rooms served on `/socket.io` by `sockets/versus.ts`, attached in `server.ts`. `frontend/nginx.conf` proxies that path, and the client connects with the websocket transport only.
 
 - `sockets/` plays the controller's part: authenticate in `io.use`, rate limit, validate with `schemas/versus.ts`, call the engine, ack `{ ok: true, ... }` or `{ ok: false, error: <code> }`. The event and payload types are in `types/versus.ts`.
 - `services/versus/`: `engine.ts` owns the rooms, timers and publishing. The rules (`lobby`, `game`, `presence`, `chat`, `machine`) are synchronous functions over a plain `Room`. Don't `await` between reading and writing a room.
