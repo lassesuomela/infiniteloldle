@@ -19,6 +19,10 @@ import {
   type Round,
 } from "./room";
 
+/**
+ * Starts a new round in `preparing_round`: counts it, remembers the target so it
+ * isn't picked again, and starts the ready timer. The picture is loaded separately.
+ */
 export function attachRound(
   room: Room,
   round: {
@@ -46,6 +50,10 @@ export function attachRound(
   setClock(room, now, RULES.readyTimeoutMs);
 }
 
+/**
+ * Records that a player has the round picture. The round starts once every active
+ * player is ready, or when the ready timer runs out. Ignored for a stale round.
+ */
 export function markReady(room: Room, userId: number, roundId: string): void {
   getPlayer(room, userId);
   const { round } = room;
@@ -66,6 +74,7 @@ function startRound(room: Room, round: Round, now: number): void {
   announce(room, now, "round_started");
 }
 
+/** Speed-mode points: 100 for an instant solve, falling linearly to 20 at `limit`. */
 export function speedPoints(elapsedMs: number, limit: number): number {
   const left = 1 - Math.min(Math.max(elapsedMs / limit, 0), 1);
   return Math.round(20 + 80 * left);
@@ -100,6 +109,10 @@ function endRound(room: Room, round: Round, now: number): void {
   }
 }
 
+/**
+ * Ends the game. Clears the clock and round and extends any remaining holds to
+ * `RULES.holdMs`, so players who are still away can come back and see the results.
+ */
 export function finish(room: Room, reason: VersusEndReason, now: number): void {
   const { round } = room;
   // Points from a round that was cut short still count, so they are listed.
@@ -117,6 +130,14 @@ export function finish(room: Room, reason: VersusEndReason, now: number): void {
   passHost(room, now);
 }
 
+/**
+ * Checks that a guess may be made now, and returns the round it belongs to. Doesn't
+ * change the room.
+ *
+ * @throws {VersusError} `NOT_STARTED` before the round is running, `ROUND_OVER`
+ * after it ends, `PAUSED`, `ALREADY_SOLVED`, `ALREADY_GUESSED` for a repeat
+ * (case-insensitive), or `RATE_LIMITED` once a player hits `RULES.maxGuesses`.
+ */
 export function checkGuess(
   room: Room,
   userId: number,
@@ -148,6 +169,10 @@ export function checkGuess(
   return round;
 }
 
+/**
+ * Records a guess after `checkGuess` passes. A correct guess scores the player. In
+ * first-solve scoring it ends the round for everyone.
+ */
 export function applyGuess(
   room: Room,
   userId: number,
@@ -182,7 +207,12 @@ function resume(room: Room, now: number): void {
   }
 }
 
-// Moves the game on after anything that changed who is here or what they did.
+/**
+ * Moves the game on after anything that changed who is here or what they did.
+ * Ends the game when too few players are active and nobody is held, resumes a
+ * pause once nobody is held, and starts or ends the round when everyone active
+ * has caught up.
+ */
 export function settle(room: Room, now: number): void {
   if (!isPlaying(room)) {
     passHost(room, now);
@@ -212,7 +242,10 @@ export function settle(room: Room, now: number): void {
   }
 }
 
-// Handles whatever is due. Safe to call early or twice.
+/**
+ * Handles whatever is due: expired holds, settling, and the clock deadline. Called
+ * by the room timer. Safe to call early or twice.
+ */
 export function advanceClock(room: Room, now: number): void {
   expireHeld(room, now);
   settle(room, now);

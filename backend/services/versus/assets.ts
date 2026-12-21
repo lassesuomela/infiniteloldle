@@ -3,25 +3,32 @@ import sharp, { type CreateRaw } from "sharp";
 import type { VersusSettings } from "../../types/versus";
 import type { RoundAsset } from "../modes/types";
 
-// Stage 0 is the most blurred and the last one is sharp. The server sends a
-// stage one step before it is due, never further ahead, so the client can
-// blur smoothly down to it without being able to skip to the sharp one.
+/**
+ * Number of blur stages per picture. Stage 0 is the most blurred and the last one
+ * is sharp. The server sends a stage one step before it is due, never further
+ * ahead, so the client can blur smoothly down to it without being able to skip to
+ * the sharp one.
+ */
 export const STAGES = 24;
 const LAST = STAGES - 1;
 
-// Blur of stage 0 as a share of the picture's width: the 1em CSS blur the
-// client used on a 620 px picture.
+/**
+ * Blur of stage 0 as a share of the picture's width: the 1em CSS blur the client
+ * used on a 620 px picture.
+ */
 export const MAX_BLUR = 0.026;
 
-// A Gaussian sigma, as a share of the picture's width.
+/** Gaussian sigma of a stage, as a share of the picture's width. Stage 0 gets `MAX_BLUR`, the sharp stage 0. */
 export const stageBlur = (stage: number): number =>
   MAX_BLUR * (1 - stage / LAST);
 
 // Enough pixels per sigma that scaling a small stage up doesn't show.
 const PIXELS_PER_SIGMA = 6;
 
-// How the host wants the pictures altered. It is applied here, so the client
-// only ever receives the finished picture.
+/**
+ * How the host wants the pictures altered. It is applied here, so the client only
+ * ever receives the finished picture.
+ */
 export type PictureModifiers = Pick<
   VersusSettings,
   "monochrome" | "flipped" | "blur"
@@ -49,6 +56,7 @@ const BLOCK_PER_SIGMA = 3.5;
 // block, so a small picture still shows crisp blocks when it is scaled up.
 const BLOCKY_WIDTH = 480;
 
+/** A round picture ready to send: every stage, plus the sealed first stage and its key. */
 export type PreparedAsset = {
   id: string;
   // Opens `sealed` once the round starts.
@@ -163,6 +171,12 @@ async function makeStages(
   );
 }
 
+/**
+ * Makes a fresh key and seals stage 0 with it. The key is only released when the
+ * round starts (see `reveal.ts`), so stage 0 is useless before then.
+ *
+ * @throws {Error} when `stages` is empty.
+ */
 export function sealStages(stages: Buffer[]): PreparedAsset {
   const first = stages[0];
   if (!first) throw new Error("Round picture has no stages");
@@ -170,6 +184,10 @@ export function sealStages(stages: Buffer[]): PreparedAsset {
   return { id: randomUUID(), key, sealed: seal(first, key), stages };
 }
 
+/**
+ * Crops and modifies a round picture and makes all its stages. The stages are
+ * rendered concurrently. Resolves `null` for a round that has no picture.
+ */
 export async function prepareAsset(
   asset: RoundAsset,
   modifiers: PictureModifiers = NO_MODIFIERS,
@@ -178,4 +196,5 @@ export async function prepareAsset(
   return sealStages(await makeStages(asset.source, modifiers));
 }
 
+/** The type of `prepareAsset`, so the engine can take a stub in tests. */
 export type PrepareAsset = typeof prepareAsset;

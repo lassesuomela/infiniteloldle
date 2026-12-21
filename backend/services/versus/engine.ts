@@ -45,6 +45,10 @@ import { viewFor } from "./view";
 
 export type { VersusUser } from "./room";
 
+/**
+ * Delivers room events to one user. Each call goes to that user's open socket, and
+ * nothing is sent to a user who has none.
+ */
 export type VersusNotifier = {
   state: (userId: number, view: VersusRoomView) => void;
   asset: (userId: number, payload: VersusRoundAsset) => void;
@@ -106,6 +110,13 @@ const isAbandoned = (room: Room): boolean =>
   (!isPlaying(room) &&
     room.players.every((p) => !p.connected && p.heldUntil === null));
 
+/**
+ * Creates the in-memory room manager: the rooms, their timers, and what gets sent
+ * to whom. The rules live in the sibling modules.
+ *
+ * Call `restore()` once at startup, and `close()` on shutdown. Guesses and timers
+ * for a room run one at a time, in arrival order.
+ */
 export function createVersusEngine(
   notifier: VersusNotifier,
   { prepare = prepareAsset }: { prepare?: PrepareAsset } = {},
@@ -146,7 +157,11 @@ export function createVersusEngine(
   }
 
   function destroy(runtime: Runtime): void {
-    const { code, players } = runtime.room;
+    const { code, players, phase } = runtime.room;
+    logger.info(
+      { code, phase, players: players.length },
+      "Versus room destroyed",
+    );
     if (runtime.timer) clearTimeout(runtime.timer);
     rooms.delete(code);
     for (const { id } of players) {
@@ -251,6 +266,10 @@ export function createVersusEngine(
     !isPlaying(room) && now >= activeAt + RULES.idleMs;
 
   function close(runtime: Runtime): void {
+    logger.info(
+      { code: runtime.room.code, activeAt: runtime.activeAt },
+      "Versus room idle, closing",
+    );
     for (const player of runtime.room.players) {
       if (player.connected) notifier.removed(player.id, "closed");
     }
@@ -335,6 +354,17 @@ export function createVersusEngine(
         Date.now(),
       );
       runtime.current = { roundId: id, target, asset, sent: new Map() };
+      logger.info(
+        {
+          code: room.code,
+          roundId: id,
+          mode,
+          gameNumber: room.gameNumber,
+          roundNumber: room.roundNumber,
+          hasAsset: asset !== null,
+        },
+        "Versus round loaded",
+      );
       sendAsset(
         runtime,
         room.players.filter((p) => p.connected).map((p) => p.id),
@@ -404,10 +434,27 @@ export function createVersusEngine(
   };
 
   return {
+    /**
+     * Opens a new room with `user` as host. `ip` is counted against
+     * `RULES.maxRoomsPerIp`. Rooms restored after a restart have no `ip`, so they
+     * don't count.
+     *
+     * @throws {VersusError} `SERVER_FULL` or `RATE_LIMITED`.
+     */
     create(user: VersusUser, ip: string | null = null) {
-      if (rooms.size >= RULES.maxRooms) throw new VersusError("SERVER_FULL");
+      if (rooms.size >= RULES.maxRooms) {
+        logger.warn(
+          { rooms: rooms.size },
+          "Versus room limit reached. Server at capacity.",
+        );
+        throw new VersusError("SERVER_FULL");
+      }
       // Connected lobbies never expire, so a few addresses could fill the server.
       if (ip !== null && roomsFrom(ip) >= RULES.maxRoomsPerIp) {
+        logger.warn(
+          { userId: user.id, ip },
+          "Versus rooms per address limit reached",
+        );
         throw new VersusError("RATE_LIMITED");
       }
       leaveCurrent(user.id);
@@ -416,11 +463,18 @@ export function createVersusEngine(
       const runtime = runtimeFor(newRoom(code, user, Date.now()), ip);
       rooms.set(code, runtime);
       roomOf.set(user.id, code);
+      logger.info({ userId: user.id, code }, "Versus room created");
       commit(runtime);
       return { roomCode: code };
     },
 
-    // Also how a player gets back in after a disconnect or a refresh.
+    /**
+     * Joins a room by code. For a player already in the room, this is how they get
+     * back in after a disconnect or refresh, and the round is sent again.
+     *
+     * @throws {VersusError} `ROOM_NOT_FOUND`, or the lobby errors from
+     * `lobby.assertJoinable` for a new player.
+     */
     join(user: VersusUser, code: string) {
       const runtime = rooms.get(code);
       if (!runtime) throw new VersusError("ROOM_NOT_FOUND");
@@ -430,6 +484,7 @@ export function createVersusEngine(
         runtime.activeAt = Date.now();
         presence.reconnect(room, user.id, Date.now());
         roomOf.set(user.id, code);
+        logger.debug({ userId: user.id, code }, "Versus player reconnected");
         commit(runtime);
         resendAsset(runtime, user.id);
       } else {
@@ -438,13 +493,15 @@ export function createVersusEngine(
         leaveCurrent(user.id);
         lobby.join(room, user, Date.now());
         roomOf.set(user.id, code);
+        logger.info({ userId: user.id, code }, "Versus player joined");
         commit(runtime);
       }
       return { roomCode: code };
     },
 
     leave(userId: number) {
-      requireRoom(userId);
+      const { room } = requireRoom(userId);
+      logger.info({ userId, code: room.code }, "Versus player left");
       leaveCurrent(userId);
     },
 
@@ -453,6 +510,10 @@ export function createVersusEngine(
         lobby.kick(room, userId, targetId, now);
         roomOf.delete(targetId);
         notifier.removed(targetId, "kicked");
+        logger.info(
+          { userId, targetId, code: room.code },
+          "Versus player kicked",
+        );
       });
     },
 
@@ -467,7 +528,13 @@ export function createVersusEngine(
     },
 
     start(userId: number, force: boolean) {
-      act(userId, (room, now) => lobby.startGame(room, userId, force, now));
+      act(userId, (room, now) => {
+        lobby.startGame(room, userId, force, now);
+        logger.info(
+          { userId, code: room.code, gameNumber: room.gameNumber, force },
+          "Versus game started",
+        );
+      });
     },
 
     resume(userId: number) {
@@ -502,6 +569,15 @@ export function createVersusEngine(
           receivedAt,
           Date.now(),
         );
+        logger.debug(
+          {
+            userId,
+            code: room.code,
+            roundNumber: room.roundNumber,
+            correct,
+          },
+          "Versus guess evaluated",
+        );
         commit(runtime);
         return { correct };
       });
@@ -516,17 +592,24 @@ export function createVersusEngine(
       act(userId, (room, now) => presence.disconnect(room, userId, now), false);
     },
 
+    /**
+     * Loads the rooms saved in Redis. Every player starts disconnected, so
+     * presence has to be re-established when they reconnect.
+     */
     async restore() {
-      for (const { room, savedAt } of await loadRooms()) {
+      const saved = await loadRooms();
+      for (const { room, savedAt } of saved) {
         const runtime = runtimeFor(room);
         presence.disconnectAll(room, savedAt, Date.now());
         rooms.set(room.code, runtime);
         for (const { id } of room.players) roomOf.set(id, room.code);
         commit(runtime);
       }
+      logger.info({ rooms: saved.length }, "Restored versus rooms");
     },
 
     close() {
+      logger.info({ rooms: rooms.size }, "Versus engine closing");
       for (const { timer } of rooms.values()) {
         if (timer) clearTimeout(timer);
       }

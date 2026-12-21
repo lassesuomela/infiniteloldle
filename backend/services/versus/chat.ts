@@ -10,6 +10,7 @@ function append(room: Room, entry: StoredChatEntry): void {
   room.chat.splice(0, room.chat.length - RULES.chatHistory);
 }
 
+/** Adds a system message to the chat. The chat keeps only the newest `RULES.chatHistory` entries. */
 export function announce(
   room: Room,
   now: number,
@@ -34,7 +35,11 @@ const comparable = (value: unknown): string =>
       : value,
   );
 
-// Consecutive steps of one setting read as one change.
+/**
+ * Adds a settings change to the chat. Consecutive changes to the same setting
+ * merge into one entry, so dragging a slider reads as one change. A merge that
+ * ends where it started removes the entry.
+ */
 export function announceSetting(
   room: Room,
   now: number,
@@ -61,6 +66,10 @@ export function announceSetting(
   });
 }
 
+/**
+ * Adds a player message. A solver's message is hidden from players still solving
+ * until the round ends, because it could give the answer away.
+ */
 export function addMessage(
   room: Room,
   userId: number,
@@ -82,6 +91,10 @@ export function addMessage(
   });
 }
 
+/**
+ * The chat one viewer may see. Messages hidden from them are removed, and the
+ * nicknames of their authors are listed in `hiddenChatters`.
+ */
 export function chatFor(room: Room, viewerId: number) {
   const locked =
     room.phase === "in_round" && room.round?.solves[viewerId] === undefined

@@ -21,7 +21,7 @@ type VersusSocket = Socket<
 
 export const SOCKET_LIMITS = {
   maxConnections: 2000,
-  maxConnectionsPerAddress: 16,
+  maxConnectionsPerAddress: 32,
 };
 // Every client payload is a few dozen bytes.
 const MAX_MESSAGE_BYTES = 4096;
@@ -109,6 +109,10 @@ export function attachVersus(
       () => next(),
       (err: unknown) => {
         if (err instanceof VersusError) {
+          logger.warn(
+            { code: err.code, ip: clientIp(socket) },
+            "Versus handshake refused",
+          );
           next(new Error(err.code));
           return;
         }
@@ -126,6 +130,10 @@ export function attachVersus(
         next();
         return;
       }
+      logger.warn(
+        { userId: user.id, socketId: socket.id },
+        "Versus packet rate limit exceeded, disconnecting",
+      );
       socket.disconnect(true);
     });
 
@@ -148,9 +156,21 @@ export function attachVersus(
           const parsed = schema.safeParse(payload);
           if (!parsed.success) throw new VersusError("INVALID_PAYLOAD");
           const data = await run(parsed.data);
+          logger.debug({ userId: user.id, event }, "Versus request handled");
           reply({ ok: true, ...data });
         } catch (err) {
           if (err instanceof VersusError) {
+            if (err.code === "RATE_LIMITED") {
+              logger.warn(
+                { userId: user.id, event },
+                "Versus request rate limited",
+              );
+            } else {
+              logger.debug(
+                { userId: user.id, event, code: err.code },
+                "Versus request refused",
+              );
+            }
             reply({ ok: false, error: err.code, ...err.details });
             return;
           }
@@ -227,14 +247,26 @@ export function attachVersus(
     const { id } = socket.data.user;
     const previous = sessions.get(id);
     sessions.set(id, socket);
+    logger.info(
+      { userId: id, socketId: socket.id, ip: socket.data.ip },
+      "Versus socket connected",
+    );
     if (previous) {
+      logger.info(
+        { userId: id, socketId: socket.id, replacedSocketId: previous.id },
+        "Versus session replaced",
+      );
       // The new session has to join again, which also resends the round.
       engine.disconnect(id);
       previous.emit("session:replaced");
       previous.disconnect(true);
     }
     listen(socket);
-    socket.on("disconnect", () => {
+    socket.on("disconnect", (reason) => {
+      logger.info(
+        { userId: id, socketId: socket.id, reason },
+        "Versus socket disconnected",
+      );
       if (sessions.get(id) !== socket) return;
       sessions.delete(id);
       engine.disconnect(id);
@@ -243,6 +275,10 @@ export function attachVersus(
 
   return {
     async close(): Promise<void> {
+      logger.info(
+        { connections: io.engine.clientsCount },
+        "Closing versus server",
+      );
       engine.close();
       await io.close();
     },

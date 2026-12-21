@@ -9,6 +9,11 @@ const TRANSITIONS: Record<VersusPhase, VersusPhase[]> = {
   game_end: ["lobby"],
 };
 
+/**
+ * Changes the room phase along the allowed transitions only.
+ *
+ * @throws {VersusError} `INVALID_STATE` for any other move.
+ */
 export function moveTo(room: { phase: VersusPhase }, next: VersusPhase): void {
   if (!TRANSITIONS[room.phase].includes(next)) {
     throw new VersusError("INVALID_STATE");

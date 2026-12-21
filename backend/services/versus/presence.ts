@@ -5,6 +5,10 @@ import { getPlayer, isPlaying, requireHost, RULES, type Room } from "./room";
 const holdFor = (room: Room): number =>
   room.phase === "lobby" ? RULES.lobbyHoldMs : RULES.holdMs;
 
+/**
+ * Gives the host role to the longest-connected player once the host has gone
+ * away for good. A host who is only disconnected keeps it while their spot is held.
+ */
 export function passHost(room: Room, now: number): void {
   const host = room.players.find((player) => player.id === room.hostId);
   if (host && !host.away && (host.connected || host.heldUntil !== null)) return;
@@ -16,6 +20,7 @@ export function passHost(room: Room, now: number): void {
   announce(room, now, "host_changed", next.nickname);
 }
 
+/** Removes a player from the room, announces it and passes the host on if needed. */
 export function removePlayer(
   room: Room,
   userId: number,
@@ -28,6 +33,12 @@ export function removePlayer(
   passHost(room, now);
 }
 
+/**
+ * Handles a dropped connection. Outside a game the spot is held for a while. In a
+ * game, the first drops pause it (up to `RULES.maxPauses` per player). Once a
+ * player has used those pauses, or was already away, they go away and the game
+ * continues without them.
+ */
 export function disconnect(room: Room, userId: number, now: number): void {
   const player = getPlayer(room, userId);
   if (!player.connected) return;
@@ -47,7 +58,11 @@ export function disconnect(room: Room, userId: number, now: number): void {
   }
 }
 
-// No socket survives a restart, and it isn't the players' fault.
+/**
+ * Used after a restart. Every player is marked disconnected, and no socket
+ * survives a restart, so this is not the players' fault. A running game is paused
+ * as of when the room was saved.
+ */
 export function disconnectAll(room: Room, savedAt: number, now: number): void {
   for (const player of room.players) {
     player.connected = false;
@@ -56,6 +71,7 @@ export function disconnectAll(room: Room, savedAt: number, now: number): void {
   if (isPlaying(room)) room.pausedAt ??= savedAt;
 }
 
+/** Brings a player back, which also clears `away`: rejoining a game counts as returning. */
 export function reconnect(room: Room, userId: number, now: number): void {
   const player = getPlayer(room, userId);
   if (!player.connected) {
@@ -66,6 +82,10 @@ export function reconnect(room: Room, userId: number, now: number): void {
   player.heldUntil = null;
 }
 
+/**
+ * Applies holds that have run out. In a game the player goes away. In the lobby
+ * they leave. The host is passed on if anyone changed.
+ */
 export function expireHeld(room: Room, now: number): void {
   const expired = room.players.filter(
     (player) => player.heldUntil !== null && player.heldUntil <= now,
@@ -81,6 +101,11 @@ export function expireHeld(room: Room, now: number): void {
   if (expired.length > 0) passHost(room, now);
 }
 
+/**
+ * Host ends a pause now by expiring every held spot.
+ *
+ * @throws {VersusError} `NOT_HOST`, or `INVALID_STATE` when the game is not paused.
+ */
 export function forceResume(room: Room, userId: number, now: number): void {
   requireHost(room, userId);
   if (room.pausedAt === null) throw new VersusError("INVALID_STATE");

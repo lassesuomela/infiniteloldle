@@ -10,6 +10,10 @@ import type {
 } from "../../types/versus";
 import { VersusError } from "../errors";
 
+/**
+ * Limits and timings for versus rooms. Durations are in milliseconds. `maxRooms`
+ * is for the whole server and `maxRoomsPerIp` for one address.
+ */
 export const RULES = {
   maxRooms: 500,
   maxRoomsPerIp: 4,
@@ -62,7 +66,10 @@ export type Round = {
 
 export type StoredChatEntry = VersusChatEntry & { hiddenIn: string | null };
 
-// Plain data only: it is written to Redis as JSON.
+/**
+ * The state of one room. It lives in memory and is written to Redis as JSON, so
+ * it must stay plain data: no Maps, Dates or functions.
+ */
 export type Room = {
   code: string;
   hostId: number;
@@ -139,24 +146,37 @@ export function getPlayer(room: Room, userId: number): Player {
 export const activePlayers = (room: Room): Player[] =>
   room.players.filter((player) => player.connected && !player.away);
 
+/**
+ * True from the first round being prepared until the game ends. `round_end`
+ * counts, so a room between two rounds is not idle.
+ */
 export const isPlaying = (room: Room): boolean =>
   room.phase === "preparing_round" ||
   room.phase === "in_round" ||
   room.phase === "round_end";
 
+/** @throws {VersusError} `NOT_HOST` when `userId` is not the host. */
 export function requireHost(room: Room, userId: number): void {
   if (room.hostId !== userId) throw new VersusError("NOT_HOST");
 }
 
+/** @throws {VersusError} `INVALID_STATE` when the room is not in `phase`. */
 export function requirePhase(room: Room, phase: VersusPhase): void {
   if (room.phase !== phase) throw new VersusError("INVALID_STATE");
 }
 
-// While paused the clock is set as of the pause, and resuming shifts it forward.
+/**
+ * Sets the next clock deadline `delayMs` after `now`. While paused, the clock is
+ * counted from the pause instead, and resuming shifts it forward.
+ */
 export function setClock(room: Room, now: number, delayMs: number): void {
   room.clockAt = (room.pausedAt ?? now) + delayMs;
 }
 
+/**
+ * Players ranked by score, then solves, then the fastest total solve time. Returns
+ * a sorted copy.
+ */
 export const standings = (players: Player[]): Player[] =>
   [...players].sort(
     (a, b) => b.score - a.score || b.solves - a.solves || a.solveMs - b.solveMs,

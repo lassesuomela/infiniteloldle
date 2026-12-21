@@ -8,6 +8,7 @@ import type { GameMode, LoadedTarget, RoundAsset } from "../modes/types";
 import { pickRandom } from "../random";
 import type { VersusFeedback, VersusMode } from "../../types/versus";
 
+/** A round's content: the mode's pick, the target guesses are checked against, and the picture. */
 export type Content = {
   mode: VersusMode;
   // The id the mode's progress picked, so it isn't picked again.
@@ -17,6 +18,7 @@ export type Content = {
   asset: RoundAsset;
 };
 
+/** What this game has already used, so a round doesn't repeat a target or answer. */
 export type Used = {
   targets: Partial<Record<VersusMode, number[]>>;
   answers: string[];
@@ -32,6 +34,7 @@ const MODES: Record<VersusMode, GameMode<VersusFeedback>> = {
 
 const ATTEMPTS = 5;
 
+/** Loads a mode's target by ref. Resolves `null` when it no longer exists. */
 export const loadTarget = (mode: VersusMode, targetRef: number) =>
   MODES[mode].loadTarget(targetRef);
 
@@ -50,6 +53,13 @@ async function pickContent(mode: VersusMode, used: Used): Promise<Content> {
   return { mode, pickedId, targetRef, target, asset: await target.asset() };
 }
 
+/**
+ * Picks a mode and target for a new round. Each failed attempt is retried, and so is
+ * an answer this game has already used. If only repeats came back, the last one is
+ * returned rather than failing.
+ *
+ * @throws {Error} when no attempt produced any content.
+ */
 export async function loadContent(
   modes: VersusMode[],
   used: Used,

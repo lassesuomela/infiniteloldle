@@ -19,7 +19,11 @@ function pauseView(room: Room): VersusRoomView["pause"] {
   };
 }
 
-// Everything one player may see. The answer only appears once it is safe.
+/**
+ * Builds everything one player may see of the room. This is where the answer and
+ * the sharp picture are filtered out, so a new field here must be checked for
+ * what it reveals.
+ */
 export function viewFor(
   room: Room,
   userId: number,

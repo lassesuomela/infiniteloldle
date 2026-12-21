@@ -7,8 +7,11 @@ const SHARP_AT = 0.75;
 const UNLIMITED_SEC = 90;
 const LAST = STAGES - 1;
 
-// Whole milliseconds, so a stage time divided back gives its exact stage and
-// a timer can't fire a hair early and loop.
+/**
+ * Milliseconds between two stages, rounded up to a whole millisecond. The rounding
+ * keeps a stage time divided back to its exact stage, so a timer can't fire a hair
+ * early and loop.
+ */
 export const stageMs = (room: Room): number =>
   Math.ceil(
     (SHARP_AT * (room.settings.timeLimitSec ?? UNLIMITED_SEC) * 1000) / LAST,
@@ -17,6 +20,10 @@ export const stageMs = (room: Room): number =>
 // Pauses don't count: the round's times only move forward when one ends.
 const roundNow = (room: Room, now: number): number => room.pausedAt ?? now;
 
+/**
+ * True once the picture is shown to everyone: during `round_end`, or during the
+ * round after its start time. Paused time doesn't count.
+ */
 export function isRevealed(room: Room, now: number): boolean {
   const { round } = room;
   if (!round || round.startsAt === null) return false;
@@ -24,6 +31,10 @@ export function isRevealed(room: Room, now: number): boolean {
   return room.phase === "in_round" && roundNow(room, now) >= round.startsAt;
 }
 
+/**
+ * The sharpest stage this player may have now, or `null` before the reveal. A
+ * solver, and everyone at `round_end`, gets the sharp stage.
+ */
 export function stageFor(
   room: Room,
   userId: number,
@@ -37,7 +48,11 @@ export function stageFor(
   return Math.min(Math.floor(elapsed / stageMs(room)) + 1, LAST);
 }
 
-// When the room next has to publish: the key at startsAt, then each stage.
+/**
+ * When the room next has to publish the picture: the key at `startsAt`, then each
+ * stage. `null` when nothing is due, which is any time outside a running,
+ * unpaused round.
+ */
 export function nextStageAt(room: Room, now: number): number | null {
   const { round } = room;
   if (
