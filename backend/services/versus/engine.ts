@@ -608,6 +608,19 @@ export function createVersusEngine(
       logger.info({ rooms: saved.length }, "Restored versus rooms");
     },
 
+    /** How many rooms there are, by what they are doing, and who is connected to them. */
+    summary() {
+      const all = [...rooms.values()].map(({ room }) => room);
+      return {
+        players: all.flatMap((room) => room.players.filter((p) => p.connected))
+          .length,
+        rooms: all.length,
+        lobbies: all.filter((room) => room.phase === "lobby").length,
+        playing: all.filter(isPlaying).length,
+        finished: all.filter((room) => room.phase === "game_end").length,
+      };
+    },
+
     close() {
       logger.info({ rooms: rooms.size }, "Versus engine closing");
       for (const { timer } of rooms.values()) {
