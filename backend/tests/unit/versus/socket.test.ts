@@ -154,23 +154,25 @@ describe("connecting", () => {
   });
 
   it("caps connections from one address", async () => {
-    for (let id = 1; id <= 16; id++) await player(id);
+    jest.replaceProperty(SOCKET_LIMITS, "maxConnectionsPerAddress", 2);
+    await player(1);
+    await player(2);
 
-    await expect(connected(open({ token: tokenFor(17) }))).resolves.toBe(
+    await expect(connected(open({ token: tokenFor(3) }))).resolves.toBe(
       "RATE_LIMITED",
     );
-    await player(18, "10.0.0.2");
+    await player(4, "10.0.0.2");
   });
 
   it("counts one IPv6 /56 as one address", async () => {
-    for (let id = 1; id <= 16; id++) {
-      await player(id, `2001:db8:0:${id.toString(16)}::${id}`);
-    }
+    jest.replaceProperty(SOCKET_LIMITS, "maxConnectionsPerAddress", 2);
+    await player(1, "2001:db8:0:1::1");
+    await player(2, "2001:db8:0:2::2");
 
     await expect(
-      connected(open({ token: tokenFor(17) }, "2001:db8:0:ff::1")),
+      connected(open({ token: tokenFor(3) }, "2001:db8:0:ff::1")),
     ).resolves.toBe("RATE_LIMITED");
-    await player(18, "2001:db8:0:100::1");
+    await player(4, "2001:db8:0:100::1");
   });
 
   it("refuses every connection past the server's cap", async () => {

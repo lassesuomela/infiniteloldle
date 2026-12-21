@@ -80,6 +80,7 @@ test.describe("agent-stack placeholders", () => {
         "frontend/public/champions": rowCount("champions"),
         "frontend/public/40_40/champions": rowCount("champions"),
         "frontend/public/items": rowCount("items"),
+        "backend/items": rowCount("items"),
       };
       const total = Object.values(expected).reduce((a, b) => a + b, 0);
       expect(result.stdout).toContain(
@@ -96,6 +97,7 @@ test.describe("agent-stack placeholders", () => {
         "frontend/public/champions/Aatrox.webp",
         "frontend/public/40_40/champions/Aatrox.webp",
         "frontend/public/items/1001.webp",
+        "backend/items/1001.webp",
         "frontend/public/old_items/Hextech_GLP-800.webp",
       ];
       for (const file of named) {
