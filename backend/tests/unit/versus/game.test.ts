@@ -294,9 +294,9 @@ describe("end of the game", () => {
     expect(h.view(1)).toMatchObject({
       phase: "game_end",
       endReason: "completed",
-      players: [
-        { id: 2, score: 1 },
-        { id: 1, score: 0 },
+      finalStandings: [
+        { playerId: 2, score: 1 },
+        { playerId: 1, score: 0 },
       ],
     });
     expect(h.view(1).history).toHaveLength(1);
@@ -311,6 +311,27 @@ describe("end of the game", () => {
         { id: 2, score: 0, ready: false },
       ],
     });
+  });
+});
+
+describe("the standings on the end screen", () => {
+  it("do not change when a player leaves, until the next game", async () => {
+    await playing(h, 3, { rounds: 1 });
+    await h.engine.guess(2, answerName(1));
+    await advance(RULES.nextRoundMs);
+    const final = [
+      { playerId: 2, nickname: "Player2", score: 1 },
+      { playerId: 1, nickname: "Player1", score: 0 },
+      { playerId: 3, nickname: "Player3", score: 0 },
+    ];
+    expect(h.view(1).finalStandings).toEqual(final);
+
+    h.engine.leave(2);
+
+    expect(h.view(1).finalStandings).toEqual(final);
+    expect(h.view(1).players.map((p) => p.id)).toEqual([1, 3]);
+    h.engine.returnToLobby(1);
+    expect(h.view(1).finalStandings).toEqual([]);
   });
 });
 

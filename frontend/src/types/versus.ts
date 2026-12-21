@@ -15,6 +15,7 @@ export type VersusRoundSummary = z.infer<typeof versus.versusRoundSummary>;
 export type VersusSettingChange = z.infer<typeof versus.versusSettingChange>;
 export type VersusChatEntry = z.infer<typeof versus.versusChatEntry>;
 export type VersusPlayer = z.infer<typeof versus.versusPlayer>;
+export type VersusStanding = z.infer<typeof versus.versusStanding>;
 export type VersusRoomView = z.infer<typeof versus.versusRoom>;
 export type VersusRound = NonNullable<VersusRoomView["round"]>;
 export type VersusPause = NonNullable<VersusRoomView["pause"]>;

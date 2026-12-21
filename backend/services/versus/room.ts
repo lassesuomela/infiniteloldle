@@ -7,6 +7,7 @@ import type {
   VersusPhase,
   VersusRoundSummary,
   VersusSettings,
+  VersusStanding,
 } from "../../types/versus";
 import { VersusError } from "../errors";
 
@@ -83,6 +84,8 @@ export type Room = {
   clockAt: number | null;
   pausedAt: number | null;
   history: VersusRoundSummary[];
+  // A copy, so that leaving on the end screen doesn't change the results.
+  finalStandings: VersusStanding[];
   chat: StoredChatEntry[];
   chatSeq: number;
   usedTargets: Partial<Record<VersusMode, number[]>>;
@@ -127,6 +130,7 @@ export const newRoom = (code: string, host: VersusUser, now: number): Room => ({
   clockAt: null,
   pausedAt: null,
   history: [],
+  finalStandings: [],
   chat: [],
   chatSeq: 0,
   usedTargets: {},

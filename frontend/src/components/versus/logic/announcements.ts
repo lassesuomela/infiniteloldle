@@ -27,7 +27,7 @@ function phaseLine(room: VersusRoomView, previous: VersusRoomView): string {
       } The answer was ${summary.answer.name}.`;
     }
     case "game_end": {
-      const top = room.players[0];
+      const top = room.finalStandings[0];
       return `Game over. ${
         top && top.score > 0
           ? `${top.nickname} wins with ${top.score} ${top.score === 1 ? "point" : "points"}.`

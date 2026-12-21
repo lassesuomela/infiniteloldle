@@ -49,6 +49,11 @@ function setup(overrides: Partial<VersusRoomView> = {}) {
           player(1, "Lasse", { score: 90, isHost: true }),
           player(3, "Aino"),
         ],
+        finalStandings: [
+          { playerId: 2, nickname: "Mikko", score: 210 },
+          { playerId: 1, nickname: "Lasse", score: 90 },
+          { playerId: 3, nickname: "Aino", score: 0 },
+        ],
         history,
         ...overrides,
       })}
@@ -91,6 +96,24 @@ describe("GameOver", () => {
     );
   });
 
+  it("keeps a player who has left in the results", () => {
+    setup({
+      players: [
+        player(1, "Lasse", { score: 90, isHost: true }),
+        player(3, "Aino"),
+      ],
+    });
+    expect(screen.getByRole("heading", { name: "Mikko" })).toBeInTheDocument();
+    expect(screen.getByText(/^You placed 2nd\./)).toBeInTheDocument();
+    expect(table("Standings").getByText("Mikko")).toBeInTheDocument();
+    expect(
+      table("Round by round").getByRole("columnheader", { name: "Mikko" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Play again" }),
+    ).toBeInTheDocument();
+  });
+
   it("lists round winners on a small screen", () => {
     stubMobile(true);
     setup();
@@ -113,6 +136,10 @@ describe("GameOver", () => {
     setup({
       history: [],
       players: [player(1, "Lasse", { isHost: true }), player(2, "Mikko")],
+      finalStandings: [
+        { playerId: 1, nickname: "Lasse", score: 0 },
+        { playerId: 2, nickname: "Mikko", score: 0 },
+      ],
     });
     expect(
       screen.getByRole("heading", { name: "No winner" }),

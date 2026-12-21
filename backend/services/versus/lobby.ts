@@ -107,6 +107,7 @@ function clearGame(room: Room): void {
   room.clockAt = null;
   room.pausedAt = null;
   room.history = [];
+  room.finalStandings = [];
   room.usedTargets = {};
   room.usedAnswers = [];
   room.endReason = null;

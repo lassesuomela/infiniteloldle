@@ -73,7 +73,7 @@ describe("announcement", () => {
         { phase: "round_end" },
         {
           phase: "game_end",
-          players: [player(2, "Mikko", { score: 3 }), player(1, "Lasse")],
+          finalStandings: [{ playerId: 2, nickname: "Mikko", score: 3 }],
         },
       ),
     ).toBe("Game over. Mikko wins with 3 points.");

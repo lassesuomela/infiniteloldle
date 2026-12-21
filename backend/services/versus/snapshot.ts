@@ -5,7 +5,7 @@ import type { Room } from "./room";
 import { logger } from "../../configs/logger";
 
 // Bump when `Room` changes shape, so a deploy drops rooms it can't read.
-const FORMAT = 2;
+const FORMAT = 3;
 const TTL_SECONDS = 1800;
 
 const stored = z.looseObject({

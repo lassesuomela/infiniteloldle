@@ -58,6 +58,7 @@ export const roomView = (
   me: { id: 1, guesses: [], answer: null, points: null },
   nextRoundAt: null,
   history: [],
+  finalStandings: [],
   endReason: null,
   chat: [],
   hiddenChatters: [],

@@ -70,6 +70,12 @@ export type VersusRoundSummary = {
   results: VersusRoundResult[];
 };
 
+export type VersusStanding = {
+  playerId: number;
+  nickname: string;
+  score: number;
+};
+
 export type VersusSystemEvent =
   | "joined"
   | "left"
@@ -147,6 +153,8 @@ export type VersusRoomView = {
   nextRoundAt: number | null;
   // Filled between rounds and after the game.
   history: VersusRoundSummary[];
+  // Best first, as the game ended. Empty until then.
+  finalStandings: VersusStanding[];
   endReason: VersusEndReason | null;
   chat: VersusChatEntry[];
   // Authors of messages hidden until this player solves the round.

@@ -151,6 +151,12 @@ export const versusPlayer = z.object({
   solvedInMs: z.number().nullable(),
 });
 
+export const versusStanding = z.object({
+  playerId: z.number(),
+  nickname: z.string(),
+  score: z.number(),
+});
+
 export const versusRoom = z.object({
   code: z.string(),
   version: z.number(),
@@ -191,6 +197,7 @@ export const versusRoom = z.object({
   }),
   nextRoundAt: z.number().nullable(),
   history: z.array(versusRoundSummary),
+  finalStandings: z.array(versusStanding),
   endReason: versusEndReason.nullable(),
   chat: z.array(versusChatEntry),
   hiddenChatters: z.array(z.string()),

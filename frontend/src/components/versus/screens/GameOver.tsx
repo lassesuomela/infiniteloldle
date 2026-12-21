@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type {
   VersusEndReason,
-  VersusPlayer,
   VersusRoomView,
   VersusRoundSummary,
   VersusSend,
+  VersusStanding,
 } from "../../../types/versus";
 import { actionMessage, elapsedSeconds, MODE_NAMES } from "../logic/messages";
 import { formatClock } from "../logic/roundClock";
@@ -30,11 +30,10 @@ const clock = (ms: number) => formatClock(elapsedSeconds(ms) * 1000);
 const rounds = (count: number) =>
   `${count} ${count === 1 ? "round" : "rounds"}`;
 
-// The server sends the players in standings order.
-function resultText(players: VersusPlayer[], played: number): string {
+function resultText(standings: VersusStanding[], played: number): string {
   return [
     `Infinite LoLdle Versus, ${rounds(played)}`,
-    ...players.map(
+    ...standings.map(
       (player, index) => `${index + 1}. ${player.nickname} ${player.score}`,
     ),
     `${window.location.origin}/game/versus`,
@@ -47,7 +46,7 @@ function RoundTable({
   meId,
 }: {
   history: VersusRoundSummary[];
-  players: VersusPlayer[];
+  players: VersusStanding[];
   meId: number;
 }) {
   return (
@@ -60,8 +59,8 @@ function RoundTable({
             <th>Answer</th>
             {players.map((player) => (
               <th
-                key={player.id}
-                className={player.id === meId ? "vs-num vs-me" : "vs-num"}
+                key={player.playerId}
+                className={player.playerId === meId ? "vs-num vs-me" : "vs-num"}
               >
                 {player.nickname}
               </th>
@@ -78,14 +77,16 @@ function RoundTable({
                 <td>{summary.answer.name}</td>
                 {players.map((player) => {
                   const own = summary.results.find(
-                    (result) => result.playerId === player.id,
+                    (result) => result.playerId === player.playerId,
                   );
                   const isFirst =
                     own?.solved === true && own.elapsedMs === first?.elapsedMs;
                   return (
                     <td
-                      key={player.id}
-                      className={player.id === meId ? "vs-num vs-me" : "vs-num"}
+                      key={player.playerId}
+                      className={
+                        player.playerId === meId ? "vs-num vs-me" : "vs-num"
+                      }
                     >
                       {own?.solved ? (
                         <span className={isFirst ? "vs-gold" : undefined}>
@@ -137,12 +138,15 @@ function RoundWinners({ history }: { history: VersusRoundSummary[] }) {
 export default function GameOver({ view, send, onLeave }: GameOverProps) {
   const isMobile = useIsMobile();
   const [error, setError] = useState("");
-  const { players, history, me, endReason } = view;
+  // Not view.players: the results stay as they were when someone leaves.
+  const { finalStandings: players, history, me, endReason } = view;
   const won = roundsWon(history);
   const top = players[0];
   const winner = top && top.score > 0 ? top : null;
-  const place = players.findIndex((player) => player.id === me.id) + 1;
-  const isHost = players[place - 1]?.isHost === true;
+  const place = players.findIndex((player) => player.playerId === me.id) + 1;
+  const isHost = view.players.some(
+    (player) => player.id === me.id && player.isHost,
+  );
   const best = bestRound(history, me.id);
   const reason = endReason && END_REASONS[endReason];
   // Second, first, third, as they would stand.
@@ -198,7 +202,7 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
               <p className="vs-muted">Winner</p>
               <h1>{winner.nickname}</h1>
               <p className="vs-muted">
-                {`${winner.score} points · won ${won.get(winner.id) ?? 0} of ${rounds(history.length)}`}
+                {`${winner.score} points · won ${won.get(winner.playerId) ?? 0} of ${rounds(history.length)}`}
               </p>
             </>
           ) : (
@@ -215,7 +219,7 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
         {winner && (
           <div className="vs-podium" aria-hidden="true">
             {podium.map(({ player, rank }) => (
-              <div key={player.id} className={`vs-podium__${rank}`}>
+              <div key={player.playerId} className={`vs-podium__${rank}`}>
                 {rank === 1 && <Icon name="crown" />}
                 <span>{player.nickname}</span>
                 <div>
@@ -252,17 +256,17 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
               <tbody>
                 {players.map((player, index) => (
                   <tr
-                    key={player.id}
-                    className={player.id === me.id ? "vs-me" : undefined}
+                    key={player.playerId}
+                    className={player.playerId === me.id ? "vs-me" : undefined}
                   >
                     <td>
                       <strong>{index + 1}</strong>
                     </td>
                     <td>
                       {player.nickname}
-                      {player.id === me.id && <small>you</small>}
+                      {player.playerId === me.id && <small>you</small>}
                     </td>
-                    <td className="vs-num">{won.get(player.id) ?? 0}</td>
+                    <td className="vs-num">{won.get(player.playerId) ?? 0}</td>
                     <td className="vs-num">
                       <strong>{player.score}</strong>
                     </td>

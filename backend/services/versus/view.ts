@@ -1,6 +1,6 @@
 import type { VersusRoomView } from "../../types/versus";
 import { chatFor } from "./chat";
-import { standings, type Player, type Room } from "./room";
+import type { Player, Room } from "./room";
 
 const status = (player: Player) => {
   if (player.away) return "away";
@@ -32,8 +32,6 @@ export function viewFor(
   assetKey: { id: string; key: string } | null = null,
 ): VersusRoomView {
   const { round } = room;
-  const players =
-    room.phase === "game_end" ? standings(room.players) : room.players;
   const between = room.phase === "round_end" || room.phase === "game_end";
   return {
     code: room.code,
@@ -41,7 +39,7 @@ export function viewFor(
     serverNow: now,
     phase: room.phase,
     settings: room.settings,
-    players: players.map((player) => ({
+    players: room.players.map((player) => ({
       id: player.id,
       nickname: player.nickname,
       score: player.score,
@@ -72,6 +70,7 @@ export function viewFor(
         ? room.clockAt
         : null,
     history: between ? room.history : [],
+    finalStandings: room.finalStandings,
     endReason: room.endReason,
     ...chatFor(room, userId),
   };

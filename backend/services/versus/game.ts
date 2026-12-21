@@ -121,6 +121,9 @@ export function finish(room: Room, reason: VersusEndReason, now: number): void {
   }
   moveTo(room, "game_end");
   room.endReason = reason;
+  room.finalStandings = standings(room.players).map(
+    ({ id, nickname, score }) => ({ playerId: id, nickname, score }),
+  );
   room.round = null;
   room.clockAt = null;
   room.pausedAt = null;
