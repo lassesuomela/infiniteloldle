@@ -9,6 +9,7 @@ const HOUR_MS = 3_600_000;
 const HISTORY_HOURS = 7 * 24;
 // The all-time peaks are in the same value, so it has to outlive quiet spells.
 const TTL_SECONDS = 365 * 24 * 3600;
+// A stored value in another format is overwritten, so bumping this resets the peaks.
 const FORMAT = 1;
 
 const GAUGES = ["connections", "players", "rooms", "playing"] as const;

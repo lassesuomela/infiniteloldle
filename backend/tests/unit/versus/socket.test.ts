@@ -434,11 +434,13 @@ describe("statistics", () => {
     client.disconnect();
     await until(() => client.disconnected);
 
+    const deadline = Date.now() + 3000;
     let remaining = 1;
-    while (remaining > 0) {
+    while (remaining > 0 && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 5));
       remaining = (await getVersusStats()).live.connections;
     }
+    expect(remaining).toBe(0);
     expect((await getVersusStats()).peaks.connections.value).toBe(1);
   });
 
