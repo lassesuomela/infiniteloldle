@@ -114,7 +114,7 @@ function HourlyLines({
         />
         <YAxis allowDecimals={false} stroke={AXIS} />
         <Tooltip content={<ChartTooltip format={hourOfDay} />} />
-        <Legend formatter={legendText} />
+        <Legend formatter={legendText} itemSorter={null} />
         {lines.map(({ key, name, color }) => (
           <Line
             key={key}
@@ -169,7 +169,7 @@ export default function VersusCharts({ hourly }: { hourly: Hour[] }) {
             content={<ChartTooltip />}
             cursor={{ fill: GRID, opacity: 0.5 }}
           />
-          <Legend formatter={legendText} />
+          <Legend formatter={legendText} itemSorter={null} />
           {[
             { key: "roomsCreated", name: "Rooms created", color: BLUE },
             { key: "gamesStarted", name: "Games started", color: AQUA },

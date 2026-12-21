@@ -1,3 +1,8 @@
+/* Bootstrap gives a card dark text, which is unreadable on this background. */
+.versusStats {
+  color: #fff;
+}
+
 /* Game.css enlarges every span and centres it with auto margins. */
 .versusStats span {
   font-size: inherit;
@@ -54,14 +59,14 @@
   border: none;
   border-radius: 0.25rem;
   overflow: hidden;
-  background: color-mix(in srgb, var(--level-color) 25%, transparent);
+  background: var(--secondary-color);
 }
 
 /* The browser's own green, yellow and red are replaced by the level's colour. */
 .versusStats__bar::-webkit-meter-bar {
   height: 0.5rem;
   border: none;
-  background: color-mix(in srgb, var(--level-color) 25%, transparent);
+  background: var(--secondary-color);
 }
 
 .versusStats__bar::-webkit-meter-optimum-value {
