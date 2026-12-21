@@ -1,0 +1,1794 @@
+/* Everything is scoped to .versus, and first undoes the global element rules of
+   Game.css and Main.css that the designs don't use. */
+
+.versus {
+  --vs-panel: #212529;
+  --vs-line: #353739;
+  --vs-line-soft: #2c3034;
+  --vs-gold: #c8aa6e;
+  --vs-gold-bg: #2f2a1f;
+  --vs-cream: #f0e6d2;
+  --vs-muted: #a9afb5;
+  --vs-good: #5fd39a;
+  --vs-bad: #f08a84;
+  --vs-warn: #f0a868;
+
+  min-height: 70vh;
+  padding-bottom: 3em;
+  color: #e8e6e3;
+  font-family: Spiegel, system-ui, sans-serif;
+}
+
+/* :where keeps this weaker than any versus class. The dropdown, Guess button and
+   result rows are shared with the solo games, which need the global rules. */
+.versus
+  span:where(
+    :not(
+      .material-symbols-outlined,
+      .vs-picker *,
+      .vs-tiles *,
+      .scroll-container *
+    )
+  ) {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.versus :where(.vs-picker, .vs-tiles, .scroll-container) {
+  font-family: "Beaufort for LOL", "Spiegel", sans-serif;
+}
+
+.versus p {
+  margin: 0;
+  color: inherit;
+}
+
+.versus h1,
+.versus h2,
+.versus h3,
+.versus legend,
+.versus .vs-brand {
+  margin: 0;
+  color: var(--vs-cream);
+  font-family: "Beaufort for LOL", serif;
+}
+
+.versus h2 {
+  font-size: 1.4rem;
+}
+
+.versus h3 {
+  font-size: 1.2rem;
+}
+
+.versus ul,
+.versus ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.versus li {
+  color: inherit;
+}
+
+.versus small {
+  display: inline-block;
+  color: var(--vs-muted);
+  font-size: 0.8em;
+}
+
+.versus .vs-icon {
+  margin: 0;
+  font-size: 1.2em;
+  vertical-align: middle;
+}
+
+.versus .vs-muted {
+  color: var(--vs-muted);
+}
+
+.versus .vs-gold {
+  color: var(--vs-gold);
+}
+
+.versus .vs-good {
+  color: var(--vs-good);
+}
+
+.versus .vs-warn {
+  color: var(--vs-warn);
+}
+
+.versus .vs-error {
+  margin-top: 0.5em;
+  color: var(--vs-bad);
+  font-size: 0.9em;
+}
+
+.versus .vs-center {
+  text-align: center;
+}
+
+.versus .vs-mono {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.versus .vs-title {
+  font-size: 3rem;
+}
+
+/* Controls */
+
+.versus .vs-btn {
+  min-height: 44px;
+  padding: 0 1.2em;
+  border: 1px solid var(--vs-line);
+  border-radius: 8px;
+  background: none;
+  color: #e8e6e3;
+}
+
+.versus .vs-btn--gold {
+  border-color: var(--vs-gold);
+  background: var(--vs-gold);
+  color: #16181a;
+  font-family: "Beaufort for LOL", serif;
+  font-size: 1.1rem;
+}
+
+.versus .vs-btn--outline {
+  border-color: var(--vs-gold);
+}
+
+.versus .vs-btn--danger {
+  border-color: #5a3a3a;
+  color: var(--vs-bad);
+}
+
+.versus .vs-btn--large {
+  min-height: 52px;
+  padding: 0 1.8em;
+}
+
+.versus .vs-btn--block {
+  width: 100%;
+}
+
+.versus button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.versus [aria-pressed="true"]:disabled {
+  opacity: 1;
+}
+
+.versus .vs-link,
+.versus .vs-icon-btn {
+  padding: 0.25em;
+  border: none;
+  background: none;
+  color: var(--vs-gold);
+}
+
+.versus .vs-link {
+  text-decoration: underline;
+}
+
+.versus .vs-input {
+  flex: 1 1 12em;
+  min-width: 0;
+  height: 44px;
+  padding: 0 0.9em;
+  border: 1px solid var(--vs-line);
+  border-radius: 8px;
+  background: var(--primary-color);
+  color: var(--vs-cream);
+}
+
+.versus .vs-input[aria-invalid] {
+  border-color: var(--vs-bad);
+}
+
+.versus .vs-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Page frame */
+
+.versus .vs-topbar {
+  border-bottom: 1px solid var(--vs-line-soft);
+  background: var(--vs-panel);
+}
+
+.versus .vs-topbar__inner,
+.versus .vs-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.versus .vs-topbar__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  min-height: 62px;
+}
+
+.versus .vs-brand {
+  font-size: 1.3rem;
+}
+
+.versus .vs-topbar__end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.versus .vs-page {
+  padding-top: 20px;
+}
+
+.versus .vs-panel {
+  padding: 20px;
+  border: 1px solid var(--vs-line);
+  border-radius: 12px;
+  background: var(--vs-panel);
+}
+
+.versus .vs-chip {
+  padding: 0.25em 0.9em;
+  border-radius: 999px;
+  background: var(--vs-gold-bg);
+  color: var(--vs-gold);
+}
+
+.versus .vs-clock {
+  color: var(--vs-cream);
+  font-size: 1.5rem;
+}
+
+.versus .vs-progress {
+  width: 11em;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--vs-line-soft);
+}
+
+.versus .vs-progress > div {
+  height: 100%;
+  background: var(--vs-gold);
+}
+
+/* Hub and notices */
+
+.versus .vs-hub {
+  max-width: 1000px;
+  margin: 0 auto;
+  /* The bottom gap clears the site's fixed footer. */
+  padding: 0 16px 24px;
+}
+
+.versus .vs-hub__cards,
+.versus .vs-hub__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17em, 1fr));
+  gap: 20px;
+  margin-top: 2em;
+}
+
+/* Shared rows keep the two cards' buttons level with each other. */
+.versus .vs-hub__cards .vs-panel {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-content: start;
+  align-items: start;
+  row-gap: 12px;
+  padding-bottom: 6px;
+}
+
+/* Reserved, so connecting and errors don't move the page. */
+.versus .vs-hub__status {
+  min-height: 1.6rem;
+  margin-top: 8px;
+}
+
+.versus .vs-hub__status .vs-error {
+  margin: 0;
+}
+
+/* The server often answers within a frame or two, and the waiting look would
+   flash, so it only shows for a wait that lasts. */
+.versus .vs-hub button:disabled {
+  transition: opacity 0s 0.4s;
+}
+
+.versus .vs-hub__connecting {
+  animation: vs-appear 0s 0.4s backwards;
+}
+
+@keyframes vs-appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 991px) {
+  /* Only the join card's errors run to a second line. */
+  .versus .vs-hub form .vs-hub__status {
+    min-height: 3.2rem;
+  }
+}
+
+.versus .vs-hub__cards h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.versus .vs-hub__cards label {
+  align-self: end;
+}
+
+.versus .vs-hub .vs-input {
+  flex-basis: 8em;
+}
+
+.versus .vs-hub .vs-btn--outline {
+  font-family: "Beaufort for LOL", serif;
+  font-size: 1.1rem;
+}
+
+.versus .vs-hub__heading {
+  margin-top: 2em;
+  padding-top: 1.2em;
+  border-top: 1px solid var(--vs-line-soft);
+}
+
+.versus .vs-hub__heading + * {
+  margin-top: 1em;
+}
+
+.versus .vs-title__sub {
+  display: block;
+  color: var(--vs-muted);
+  font-family: Spiegel, sans-serif;
+  font-size: 1.15rem;
+  margin-bottom: 0.6em;
+}
+
+.versus .vs-hub__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17em, 1fr));
+  gap: 20px;
+}
+
+.versus .vs-hub__list dt,
+.versus .vs-hub__list h3 {
+  margin-bottom: 4px;
+  color: var(--vs-gold);
+  font-family: "Beaufort for LOL", serif;
+  font-size: 1.05rem;
+}
+
+.versus .vs-hub__list dd {
+  margin: 0;
+}
+
+.versus .vs-step {
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+  border: 1px solid var(--vs-line);
+  border-radius: 12px;
+  background: linear-gradient(160deg, var(--vs-gold-bg), var(--vs-panel) 65%);
+  transition:
+    transform 0.2s,
+    border-color 0.2s;
+  animation: vs-step-in 0.4s ease-out backwards;
+}
+
+.versus .vs-step:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.versus .vs-step:nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+.versus .vs-step:hover {
+  border-color: var(--vs-gold);
+  transform: translateY(-4px);
+}
+
+.versus .vs-step__number {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  color: var(--vs-gold);
+  font-family: "Beaufort for LOL", serif;
+  font-size: 5rem;
+  line-height: 1.1;
+  opacity: 0.18;
+}
+
+.versus .vs-step__icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--vs-gold);
+  color: #16181a;
+  transition: transform 0.2s;
+}
+
+.versus .vs-step:hover .vs-step__icon {
+  transform: rotate(-8deg) scale(1.1);
+}
+
+.versus .vs-step h3 {
+  margin-bottom: 6px;
+  color: var(--vs-gold);
+}
+
+@keyframes vs-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .versus .vs-step,
+  .versus .vs-step__icon {
+    animation: none;
+    transition: none;
+  }
+
+  .versus .vs-step:hover,
+  .versus .vs-step:hover .vs-step__icon {
+    transform: none;
+  }
+}
+
+.versus .vs-notice {
+  max-width: 34em;
+  margin: 4em auto;
+  padding: 0 16px;
+  text-align: center;
+}
+
+.versus .vs-notice .vs-inline {
+  justify-content: center;
+  margin-top: 1.5em;
+}
+
+/* Lobby */
+
+.versus .vs-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.versus .vs-code__room {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.versus .vs-code__value {
+  color: var(--vs-cream);
+  font-size: 1.6rem;
+  letter-spacing: 0.14em;
+}
+
+.versus .vs-code__count {
+  margin-left: auto;
+}
+
+.versus .vs-code__count strong {
+  color: var(--vs-cream);
+  font-family: "Beaufort for LOL", serif;
+  font-size: 1.25em;
+}
+
+.versus .vs-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.versus .vs-columns__main {
+  display: flex;
+  flex: 999 1 560px;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.versus .vs-columns > .vs-settings {
+  flex: 1 1 340px;
+}
+
+.versus .vs-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: var(--vs-gold);
+  background: #24221c;
+}
+
+.versus .vs-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.versus .vs-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 90px;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--vs-line);
+  border-radius: 10px;
+  background: var(--vs-panel);
+}
+
+.versus .vs-slot--me {
+  border-color: var(--vs-gold);
+}
+
+.versus .vs-slot--open,
+.versus .vs-slot--locked {
+  align-items: center;
+  border-style: dashed;
+  background: none;
+  color: var(--vs-muted);
+  font-size: 0.9em;
+}
+
+.versus .vs-slot--locked {
+  flex-direction: row;
+  border-style: solid;
+  opacity: 0.6;
+}
+
+.versus .vs-slot__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-right: 24px;
+  color: var(--vs-gold);
+}
+
+.versus .vs-slot__name small {
+  white-space: nowrap;
+}
+
+.versus .vs-slot__name > span:first-child {
+  color: #e8e6e3;
+}
+
+.versus .vs-slot__kick {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  border: none;
+  background: none;
+  color: var(--vs-muted);
+}
+
+.versus .vs-status {
+  color: var(--vs-muted);
+  font-size: 0.85em;
+}
+
+.versus .vs-status--Ready {
+  color: var(--vs-good);
+}
+
+.versus .vs-status--Host {
+  color: var(--vs-gold);
+}
+
+.versus .vs-status--Disconnected {
+  color: var(--vs-warn);
+}
+
+.versus .vs-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.versus .vs-start__force {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  color: var(--vs-gold);
+}
+
+.versus .vs-settings__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.versus .vs-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 18px 0 0;
+}
+
+.versus .vs-setting--row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.versus .vs-setting legend {
+  float: none;
+  margin-bottom: 8px;
+  color: inherit;
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.versus .vs-stepper,
+.versus .vs-segmented {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--vs-line);
+  border-radius: 8px;
+}
+
+.versus .vs-stepper button,
+.versus .vs-segmented button {
+  min-width: 42px;
+  height: 40px;
+  border: none;
+  background: none;
+  color: var(--vs-cream);
+}
+
+.versus .vs-stepper span {
+  min-width: 2.5em;
+  text-align: center;
+}
+
+.versus .vs-segmented button {
+  flex: 1 1 auto;
+  padding: 0 4px;
+  border-right: 1px solid var(--vs-line);
+  white-space: nowrap;
+}
+
+.versus .vs-segmented button[aria-pressed="true"] {
+  background: var(--vs-gold);
+  color: #16181a;
+}
+
+.versus .vs-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.versus .vs-toggle {
+  padding: 0.35em 0.9em;
+  border: 1px solid var(--vs-line);
+  border-radius: 999px;
+  background: none;
+  color: var(--vs-muted);
+}
+
+.versus .vs-toggle[aria-pressed="true"] {
+  border-color: var(--vs-gold);
+  background: var(--vs-gold-bg);
+  color: var(--vs-cream);
+}
+
+.versus .vs-option {
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--vs-line);
+  border-radius: 8px;
+}
+
+.versus .vs-option:has(input:checked) {
+  border-color: var(--vs-gold);
+  background: var(--vs-gold-bg);
+}
+
+.versus .vs-option input {
+  accent-color: var(--vs-gold);
+}
+
+.versus .vs-option small {
+  display: block;
+}
+
+.versus .vs-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow-y: auto;
+  background: var(--primary-color);
+}
+
+.versus .vs-sheet__body {
+  padding: 0 16px 24px;
+}
+
+/* Chat */
+
+.versus .vs-chat {
+  border: 1px solid var(--vs-line);
+  border-radius: 12px;
+  background: var(--vs-panel);
+}
+
+.versus .vs-chat__toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 18px;
+  font-size: 1.1rem;
+  border: none;
+  background: none;
+  color: var(--vs-cream);
+}
+
+.versus .vs-chat__toggle > :last-child {
+  margin-left: auto;
+}
+
+.versus .vs-badge {
+  min-width: 1.6em;
+  border-radius: 999px;
+  background: var(--vs-gold);
+  color: #16181a;
+  font-size: 0.8em;
+}
+
+.versus .vs-chat__log {
+  max-height: 280px;
+  padding: 8px 18px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--vs-line-soft);
+}
+
+.versus .vs-chat__log li {
+  padding: 3px 0;
+}
+
+.versus .vs-chat__system {
+  color: var(--vs-muted);
+  font-style: italic;
+  font-size: 0.9em;
+}
+
+.versus .vs-chat__form {
+  display: flex;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--vs-line-soft);
+}
+
+.versus .vs-chat > .vs-error {
+  padding: 0 18px 8px;
+}
+
+.versus .vs-nick--0 {
+  color: #c9a0dc;
+}
+
+.versus .vs-nick--1 {
+  color: #9bbcf0;
+}
+
+.versus .vs-nick--2 {
+  color: #6fcf97;
+}
+
+.versus .vs-nick--3 {
+  color: #e6a96b;
+}
+
+.versus .vs-nick--4 {
+  color: #e8919b;
+}
+
+.versus .vs-nick--5 {
+  color: #d8c87a;
+}
+
+/* Game */
+
+.versus .vs-scoreboard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.versus .vs-score {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 8.5em;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--vs-line);
+  border-radius: 10px;
+  background: var(--vs-panel);
+}
+
+.versus .vs-score--solved {
+  border-color: #2f6b4a;
+  background: #1e2b25;
+}
+
+.versus .vs-score--me {
+  border-color: var(--vs-gold);
+}
+
+.versus .vs-score--gone {
+  border-style: dashed;
+  border-color: #a8662c;
+  background: #2b2219;
+}
+
+.versus .vs-score__name small {
+  margin-left: 0.3em;
+}
+
+.versus .vs-score__status {
+  color: var(--vs-muted);
+  font-size: 0.8em;
+}
+
+.versus .vs-score--solved .vs-score__status {
+  color: var(--vs-good);
+}
+
+.versus .vs-score--gone .vs-score__status {
+  color: var(--vs-warn);
+}
+
+.versus .vs-score strong {
+  color: var(--vs-cream);
+  font-family: "Beaufort for LOL", serif;
+  font-size: 1.2rem;
+}
+
+.versus .vs-game {
+  margin-top: 20px;
+}
+
+.versus .vs-game--chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  gap: 24px;
+}
+
+.versus .vs-game__main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-height: 420px;
+}
+
+.versus .vs-banner {
+  align-self: center;
+  padding: 8px 20px;
+  border: 1px solid #2f6b4a;
+  border-radius: 999px;
+  background: #1e2b25;
+}
+
+.versus .vs-banner .vs-icon {
+  margin-right: 0.5em;
+  color: var(--vs-good);
+}
+
+.versus .vs-game__main > h3 {
+  font-size: 1.5rem;
+}
+
+.versus .vs-image {
+  align-self: center;
+  width: 100%;
+  max-width: 620px;
+  overflow: hidden;
+  text-align: center;
+}
+
+.versus .vs-image img {
+  width: 100%;
+}
+
+.versus .vs-image--ability img,
+.versus .vs-image--item img,
+.versus .vs-image--oldItem img {
+  max-width: 17em;
+}
+
+/* The picture's own width, so a blur in cqw scales with it. */
+.versus .vs-image__frame {
+  container-type: inline-size;
+  width: 100%;
+}
+
+/* The blocks are real pixels from the server; keep their edges sharp. */
+.versus .vs-image__frame--blocky img {
+  image-rendering: pixelated;
+}
+
+.versus .vs-image--ability .vs-image__frame,
+.versus .vs-image--item .vs-image__frame,
+.versus .vs-image--oldItem .vs-image__frame {
+  max-width: 17em;
+  margin: 0 auto;
+}
+
+.versus .vs-image__hidden {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1215 / 717;
+  border: 1px solid var(--vs-line);
+  border-radius: 8px;
+  background: var(--vs-panel);
+  color: var(--vs-muted);
+}
+
+.versus .vs-image__hidden .vs-icon {
+  font-size: 2rem;
+}
+
+.versus .vs-image--ability .vs-image__hidden,
+.versus .vs-image--item .vs-image__hidden,
+.versus .vs-image--oldItem .vs-image__hidden {
+  max-width: 17em;
+  margin: 0 auto;
+  aspect-ratio: 1;
+}
+
+.versus .vs-sharpening {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 620px;
+}
+
+.versus .vs-sharpening .vs-progress {
+  flex: 1;
+}
+
+.versus .vs-picker {
+  align-self: center;
+  width: 100%;
+  max-width: 620px;
+}
+
+/* Bootstrap's .row margins would pull the form left and up. */
+.versus .vs-picker #guess-form {
+  width: 100%;
+  margin: 0;
+}
+
+.versus .vs-tiles {
+  align-self: center;
+  width: 100%;
+  max-width: 620px;
+}
+
+.versus .vs-tiles > .container {
+  max-width: 100%;
+  border-radius: 0.25em;
+}
+
+.versus .vs-countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  max-width: 32em;
+  margin: 3em auto;
+  text-align: center;
+}
+
+.versus .vs-countdown h2 {
+  font-size: 2.8rem;
+}
+
+.versus .vs-countdown .vs-ring {
+  width: 11em;
+  height: 11em;
+}
+
+.versus .vs-countdown .vs-ring strong {
+  font-size: 5rem;
+}
+
+.versus .vs-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 8em;
+  height: 8em;
+  margin: 0 auto;
+  border: 5px solid var(--vs-gold);
+  border-radius: 50%;
+}
+
+.versus .vs-ring strong {
+  color: var(--vs-cream);
+  font-family: "Beaufort for LOL", serif;
+  font-size: 2.6rem;
+  line-height: 1.1;
+}
+
+.versus .vs-victory {
+  align-self: center;
+  width: 100%;
+  max-width: 28em;
+  padding: 32px;
+  border: 1px solid #4a9a50;
+  border-radius: 12px;
+  background: linear-gradient(#2d6a31, #357a39);
+  color: #fff;
+  text-align: center;
+}
+
+.versus .vs-victory h2,
+.versus .vs-victory h3 {
+  color: #fff;
+}
+
+.versus .vs-victory h2 {
+  font-size: 2.4rem;
+}
+
+.versus .vs-victory img {
+  width: 8em;
+  max-width: 100%;
+  margin: 12px 0;
+}
+
+.versus .vs-victory .vs-points {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 6px 16px;
+  border-radius: 8px;
+  background: #17191b;
+  font-family: "Beaufort for LOL", serif;
+}
+
+.versus .vs-victory__scores {
+  margin-top: 20px;
+  border-top: 1px solid #4a9a50;
+  text-align: left;
+}
+
+.versus .vs-victory__scores li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding-top: 4px;
+}
+
+/* Green means you won, so everyone else gets the room's usual dark card. */
+.versus .vs-victory--lost {
+  border-color: var(--vs-line);
+  background: var(--vs-panel);
+  color: #e8e6e3;
+}
+
+.versus .vs-victory--lost h2,
+.versus .vs-victory--lost h3 {
+  color: var(--vs-cream);
+}
+
+.versus .vs-victory--lost .vs-victory__scores {
+  border-top-color: var(--vs-line);
+}
+
+.versus .vs-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  overflow-y: auto;
+  padding: 16px;
+  background: rgb(24 26 28 / 85%);
+}
+
+.versus .vs-overlay--reconnect {
+  z-index: 41;
+}
+
+/* auto margins centre the card and still let a tall one scroll. */
+.versus .vs-overlay__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 27em;
+  margin: auto;
+  padding: 36px;
+  border: 1px solid #a8662c;
+  border-radius: 12px;
+  background: var(--vs-panel);
+  text-align: center;
+}
+
+.versus .vs-overlay__card .vs-ring {
+  border-color: #a8662c;
+}
+
+/* While this client is offline, the room's own pause card is stale. */
+.versus:has(.vs-overlay--reconnect) .vs-overlay--pause {
+  display: none;
+}
+
+/* Results */
+
+.versus .vs-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+
+.versus .vs-answer img {
+  max-width: min(18em, 100%);
+  max-height: 11em;
+  border-radius: 10px;
+}
+
+.versus .vs-answer h2 {
+  font-size: 2.2rem;
+}
+
+.versus .vs-table {
+  width: 100%;
+  border: 1px solid var(--vs-line);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 10px;
+  background: var(--vs-panel);
+}
+
+.versus .vs-table th,
+.versus .vs-table td {
+  padding: 11px 14px;
+  border-top: 1px solid var(--vs-line-soft);
+  vertical-align: top;
+}
+
+.versus .vs-table th {
+  border-top: none;
+  color: var(--vs-muted);
+  font-weight: normal;
+  font-size: 0.85em;
+}
+
+.versus .vs-table small {
+  margin-left: 0.4em;
+}
+
+.versus .vs-table .vs-num {
+  text-align: right;
+}
+
+.versus .vs-table .vs-num small {
+  display: block;
+}
+
+.versus .vs-table .vs-me {
+  background: #25231e;
+}
+
+.versus .vs-change {
+  margin-left: 6px;
+  color: var(--vs-muted);
+  font-size: 0.8em;
+}
+
+.versus .vs-change--up {
+  color: var(--vs-good);
+}
+
+.versus .vs-change--down {
+  color: var(--vs-bad);
+}
+
+.versus .vs-scroll {
+  overflow-x: auto;
+}
+
+.versus .vs-winner {
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.versus .vs-winner h1 {
+  font-size: 3.4rem;
+  overflow-wrap: anywhere;
+}
+
+.versus .vs-podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.versus .vs-podium > div {
+  display: flex;
+  flex: 0 1 13em;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.versus .vs-podium > div > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 5em;
+  border: 1px solid var(--vs-line);
+  border-radius: 8px 8px 0 0;
+  background: var(--vs-panel);
+  font-size: 1.1em;
+}
+
+.versus .vs-podium .vs-podium__1 > div {
+  height: 9em;
+  border-color: var(--vs-gold);
+  background: var(--vs-gold-bg);
+}
+
+.versus .vs-podium .vs-podium__2 > div {
+  height: 7em;
+}
+
+.versus .vs-podium .vs-icon {
+  color: var(--vs-gold);
+}
+
+.versus .vs-podium strong {
+  font-family: "Beaufort for LOL", serif;
+  font-size: 1.8em;
+}
+
+.versus .vs-results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+  margin-top: 28px;
+}
+
+.versus .vs-results > section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.versus .vs-results > section:first-child {
+  flex: 1 1 18em;
+}
+
+.versus .vs-results > section:last-child {
+  flex: 3 1 34em;
+}
+
+.versus .vs-winners {
+  border: 1px solid var(--vs-line);
+  border-radius: 10px;
+  background: var(--vs-panel);
+}
+
+.versus .vs-winners li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--vs-line-soft);
+}
+
+.versus .vs-winners li:first-child {
+  border-top: none;
+}
+
+.versus .vs-winners small {
+  display: block;
+}
+
+.versus .vs-winners__who {
+  margin-left: auto;
+  color: var(--vs-gold);
+  text-align: right;
+}
+
+/* Phones */
+
+@media only screen and (max-width: 767px) {
+  .versus .vs-topbar__inner,
+  .versus .vs-page {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .versus .vs-topbar__inner {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .versus .vs-code {
+    column-gap: 10px;
+  }
+
+  .versus .vs-answer {
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
+
+  .versus .vs-answer img {
+    max-width: 8em;
+  }
+
+  .versus .vs-answer > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .versus .vs-answer h2 {
+    font-size: 1.7rem;
+  }
+
+  .versus .vs-topbar__scoring,
+  .versus .vs-topbar .vs-progress {
+    display: none;
+  }
+
+  .versus .vs-code__count {
+    display: none;
+  }
+
+  .versus .vs-code__room {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .versus .vs-code__leave {
+    margin-left: auto;
+  }
+
+  .versus .vs-code__copy {
+    order: 1;
+    width: 100%;
+  }
+
+  .versus .vs-code__copy button {
+    flex: 1;
+  }
+
+  .versus .vs-columns__main {
+    flex-basis: 100%;
+  }
+
+  .versus .vs-columns > .vs-settings {
+    flex-basis: 100%;
+  }
+
+  .versus .vs-slots {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .versus .vs-slot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    margin-top: -1px;
+    border-radius: 0;
+  }
+
+  .versus .vs-slot--locked {
+    display: none;
+  }
+
+  .versus .vs-slot__kick {
+    position: static;
+  }
+
+  .versus .vs-slot__name {
+    margin-right: auto;
+  }
+
+  .versus .vs-start {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .versus .vs-start .vs-btn {
+    width: 100%;
+  }
+
+  .versus .vs-scoreboard {
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+  }
+
+  .versus .vs-score {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    min-width: 4.5em;
+    padding: 6px;
+    text-align: center;
+  }
+
+  /* The colours carry the state here; the text stays for screen readers. */
+  .versus .vs-score__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .versus .vs-score__name small {
+    display: none;
+  }
+
+  .versus .vs-game--chat {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 60px;
+  }
+
+  .versus .vs-game__chat {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+  }
+
+  .versus .vs-chat--game {
+    border-radius: 12px 12px 0 0;
+  }
+
+  .versus .vs-chat--game .vs-chat__log {
+    max-height: 35vh;
+  }
+
+  .versus .vs-topbar__end {
+    gap: 8px;
+  }
+
+  .versus .vs-table th,
+  .versus .vs-table td {
+    padding: 8px 6px;
+    font-size: 0.85em;
+  }
+
+  .versus .vs-winner h1 {
+    font-size: 2.6rem;
+  }
+}
+
+/* Room tools and leaving */
+
+.versus .vs-topbar__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.versus .vs-topbar__end + .vs-topbar__tools,
+.versus .vs-topbar__end .vs-topbar__tools {
+  margin-left: 0;
+}
+
+.versus .vs-btn--compact {
+  min-height: 40px;
+  padding: 0 1em;
+}
+
+.versus .vs-overlay__actions {
+  justify-content: center;
+}
+
+/* Reading aloud and keyboard use */
+
+.versus .vs-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.versus :focus-visible {
+  outline: 2px solid var(--vs-gold);
+  outline-offset: 2px;
+}
+
+/* These clip their buttons, so the ring has to sit inside them. */
+.versus .vs-stepper :focus-visible,
+.versus .vs-segmented :focus-visible {
+  outline-offset: -3px;
+}
+
+/* Focus placed by the page itself, not a control. */
+.versus [tabindex="-1"]:focus {
+  outline: none;
+}
+
+.versus .vs-score__icon {
+  display: none;
+}
+
+/* Hover and press feedback. Pointer devices only: a tap on a phone would leave
+   the hover look stuck on. */
+.versus .vs-btn,
+.versus .vs-link,
+.versus .vs-icon-btn,
+.versus .vs-slot__kick,
+.versus .vs-stepper button,
+.versus .vs-segmented button,
+.versus .vs-toggle {
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    filter 0.15s;
+}
+
+@media (hover: hover) {
+  .versus .vs-btn:not(:disabled):hover {
+    border-color: var(--vs-gold);
+    background: rgb(200 170 110 / 10%);
+  }
+
+  .versus .vs-btn--gold:not(:disabled):hover {
+    background: #d6bb83;
+  }
+
+  .versus .vs-btn--outline:not(:disabled):hover {
+    background: var(--vs-gold-bg);
+  }
+
+  .versus .vs-btn--danger:not(:disabled):hover {
+    border-color: var(--vs-bad);
+    background: rgb(240 138 132 / 10%);
+  }
+
+  .versus .vs-link:not(:disabled):hover {
+    color: var(--vs-cream);
+  }
+
+  .versus .vs-icon-btn:not(:disabled):hover {
+    background: rgb(255 255 255 / 8%);
+    color: var(--vs-cream);
+  }
+
+  .versus .vs-slot__kick:not(:disabled):hover {
+    background: rgb(240 138 132 / 12%);
+    color: var(--vs-bad);
+  }
+
+  .versus .vs-stepper button:not(:disabled):hover,
+  .versus .vs-segmented button:not(:disabled, [aria-pressed="true"]):hover {
+    background: rgb(255 255 255 / 8%);
+  }
+
+  .versus .vs-segmented button[aria-pressed="true"]:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+
+  .versus .vs-toggle:not(:disabled):hover {
+    border-color: var(--vs-gold);
+    color: var(--vs-cream);
+  }
+
+  .versus .vs-btn--pulse:not(:disabled):hover {
+    animation: none;
+  }
+}
+
+.versus .vs-btn:not(:disabled):active,
+.versus .vs-toggle:not(:disabled):active {
+  filter: brightness(0.92);
+}
+
+/* The ready button */
+
+.versus .vs-ready {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+}
+
+.versus .vs-ready--on {
+  border-color: #2f6b4a;
+  background: #1e2b25;
+  color: var(--vs-good);
+  font-family: "Beaufort for LOL", serif;
+  font-size: 1.1rem;
+}
+
+.versus .vs-ready--on small {
+  color: inherit;
+  opacity: 0.75;
+}
+
+/* Slow enough to catch the eye without nagging. Only a glow: a button that
+   changes size can't be clicked while it pulses. */
+@keyframes vs-pulse {
+  0% {
+    box-shadow:
+      0 0 0 0 rgb(200 170 110 / 70%),
+      0 0 12px 2px rgb(200 170 110 / 35%);
+    filter: brightness(1);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 10px rgb(200 170 110 / 0%),
+      0 0 24px 6px rgb(200 170 110 / 60%);
+    filter: brightness(1.18);
+  }
+
+  100% {
+    box-shadow:
+      0 0 0 16px rgb(200 170 110 / 0%),
+      0 0 12px 2px rgb(200 170 110 / 35%);
+    filter: brightness(1);
+  }
+}
+
+/* A fade, not movement, so people who turned animations off still see it. */
+@keyframes vs-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgb(200 170 110 / 25%);
+    filter: brightness(1);
+  }
+
+  50% {
+    box-shadow: 0 0 0 3px rgb(200 170 110 / 70%);
+    filter: brightness(1.15);
+  }
+}
+
+.versus .vs-btn--pulse:not(:disabled) {
+  animation: vs-pulse 2.2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .versus .vs-btn--pulse:not(:disabled) {
+    animation: vs-glow 3s ease-in-out infinite;
+  }
+}
+
+/* Hovering settles the pulse: the button is about to be clicked, so it stops
+   drawing the eye. */
+.versus .vs-ready {
+  transition:
+    transform 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    color 0.15s;
+}
+
+@media (hover: hover) {
+  .versus .vs-ready.vs-btn--pulse:not(:disabled):hover {
+    background: #d6bb83;
+    box-shadow: 0 0 0 3px rgb(200 170 110 / 22%);
+  }
+
+  .versus .vs-ready--on:not(:disabled):hover {
+    border-color: var(--vs-bad);
+    background: rgb(240 138 132 / 10%);
+    color: var(--vs-bad);
+  }
+}
+
+.versus .vs-ready:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .versus .vs-ready,
+  .versus .vs-ready:not(:disabled):active {
+    transform: none;
+    transition-property: background-color, border-color, box-shadow, color;
+  }
+}
+
+/* Fingers need more room than a pointer. */
+@media (pointer: coarse), (max-width: 767px) {
+  .versus .vs-slot__kick,
+  .versus .vs-icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .versus .vs-settings__head .vs-link {
+    min-height: 44px;
+    padding: 0 0.5em;
+  }
+
+  .versus .vs-toggle {
+    min-height: 44px;
+  }
+
+  .versus .vs-stepper button,
+  .versus .vs-segmented button {
+    min-height: 44px;
+  }
+
+  .versus .vs-score__icon {
+    display: inline;
+    margin-left: 0.2em;
+  }
+}

@@ -7,6 +7,9 @@ const directories = {
   splash: "../images/champions/splash",
   abilities: "../images/champions/abilities",
   oldItems: "../old_items",
+  // Copies of frontend/public/items, so versus can send the picture without
+  // the item id that names it.
+  items: "../items",
 };
 
 export type ImageKind = keyof typeof directories;
@@ -19,6 +22,9 @@ export const readBase64 = async (
   fileName: string,
 ): Promise<string> =>
   (await fsp.readFile(imagePath(kind, fileName))).toString("base64");
+
+export const readImage = (kind: ImageKind, fileName: string): Promise<Buffer> =>
+  fsp.readFile(imagePath(kind, fileName));
 
 export const cropCentreBase64 = async (
   kind: ImageKind,

@@ -101,6 +101,23 @@ class Cache {
     }
   }
 
+  async srem(key: string, member: string | number): Promise<void> {
+    try {
+      await this.redis.srem(key, member);
+    } catch (err) {
+      logger.error({ err, key }, "Redis SREM error");
+    }
+  }
+
+  async smembers(key: string): Promise<string[]> {
+    try {
+      return await this.redis.smembers(key);
+    } catch (err) {
+      logger.error({ err, key }, "Redis SMEMBERS error");
+      return [];
+    }
+  }
+
   async increment(
     key: string,
     ttlInSeconds: number | null = null,

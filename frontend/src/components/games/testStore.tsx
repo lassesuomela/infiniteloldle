@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { Provider } from "react-redux";
 import blurModeReducer from "../../store/blurModeSlice";
+import chatReducer from "../../store/chatSlice";
 import colorBlindReducer from "../../store/colorBlindSlice";
 import hideResourceReducer from "../../store/hideResourceSlice";
 import monochromeReducer from "../../store/monochromeSlice";
@@ -13,6 +14,7 @@ export const createTestStore = () =>
     reducer: {
       colorBlindReducer,
       blurModeReducer,
+      chatReducer,
       hideResourceReducer,
       monochromeReducer,
       randomRotateReducer,

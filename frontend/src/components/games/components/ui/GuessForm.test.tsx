@@ -103,4 +103,21 @@ describe("GuessForm", () => {
     await user.click(screen.getByRole("button", { name: "Guess" }));
     expect(onGuess).not.toHaveBeenCalled();
   });
+  it("has no Next or Reroll button without their handlers", () => {
+    const { rerender } = render(
+      <GuessForm
+        options={[]}
+        selectProps={{}}
+        isSolved={false}
+        canReroll
+        onGuess={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Reroll" })).toBeNull();
+
+    rerender(
+      <GuessForm options={[]} selectProps={{}} isSolved onGuess={vi.fn()} />,
+    );
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+  });
 });

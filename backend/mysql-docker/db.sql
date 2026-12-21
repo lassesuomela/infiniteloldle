@@ -344,7 +344,8 @@ CREATE TABLE `users` (
   `currentSplashSkinId` int DEFAULT NULL,
   `currentAbilityId` int DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `id_UNIQUE` (`id`)
+  UNIQUE KEY `id_UNIQUE` (`id`),
+  KEY `token_idx` (`token`)
 ) ENGINE=InnoDB AUTO_INCREMENT=86534 DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

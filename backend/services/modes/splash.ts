@@ -1,7 +1,8 @@
 import * as championV2 from "../../models/v2/champion";
 import * as skin from "../../models/v2/skin";
+import { readImage } from "../images";
 import { splashProgress } from "./progress";
-import type { GameMode } from "./types";
+import type { GameMode, LoadedTarget } from "./types";
 
 export type SplashFeedback = {
   championKey: string | null;
@@ -9,16 +10,25 @@ export type SplashFeedback = {
   title?: string | null;
 };
 
-export const splashMode: GameMode<SplashFeedback> = {
-  progress: splashProgress,
-  unknownGuessMessage: "Nothing found with that champion name",
-  loadRound: async (user) => {
-    if (user.currentSplashSkinId === null) {
-      throw new Error("User has no current splash");
-    }
-    const target = await skin.findById(user.currentSplashSkinId);
-    if (!target) return null;
-    return async (guess) => {
+const loadTarget = async (
+  skinId: number,
+): Promise<LoadedTarget<SplashFeedback> | null> => {
+  const target = await skin.findById(skinId);
+  if (!target) return null;
+  return {
+    answer: {
+      name: target.champion.name ?? "",
+      key: target.champion.championKey ?? "",
+      title: target.champion.title,
+    },
+    asset: async () => ({
+      kind: "image",
+      source: await readImage(
+        "splash",
+        `${target.champion.championKey}_${target.key}.webp`,
+      ),
+    }),
+    evaluate: async (guess) => {
       const guessed = await championV2.findByName(guess);
       if (!guessed) return null;
       const isCorrect = guess === target.champion.name;
@@ -37,6 +47,18 @@ export const splashMode: GameMode<SplashFeedback> = {
               }
             : { championKey: guessed.championKey, name: guessed.name },
       };
-    };
+    },
+  };
+};
+
+export const splashMode: GameMode<SplashFeedback> = {
+  progress: splashProgress,
+  unknownGuessMessage: "Nothing found with that champion name",
+  loadTarget,
+  loadRound: async (user) => {
+    if (user.currentSplashSkinId === null) {
+      throw new Error("User has no current splash");
+    }
+    return (await loadTarget(user.currentSplashSkinId))?.evaluate ?? null;
   },
 };

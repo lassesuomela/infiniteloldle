@@ -117,12 +117,25 @@ describe("settings slices", () => {
     expect(unknown.reducer(undefined, INIT)).toEqual({ blurMode: "default" });
   });
 
+  it("chat: remembers being hidden", async () => {
+    const hidden = async (stored: Record<string, string>) => {
+      const chat = await load<{ isHidden: boolean }>(
+        () => import("./chatSlice"),
+        stored,
+      );
+      return chat.reducer(undefined, INIT).isHidden;
+    };
+    expect(await hidden({})).toBe(false);
+    expect(await hidden({ isChatHidden: "true" })).toBe(true);
+  });
+
   it("store keeps the existing state keys", async () => {
     localStorage.clear();
     vi.resetModules();
     const { default: store } = await import("./store");
     expect(Object.keys(store.getState()).sort()).toEqual([
       "blurModeReducer",
+      "chatReducer",
       "colorBlindReducer",
       "hideResourceReducer",
       "monochromeReducer",

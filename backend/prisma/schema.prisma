@@ -71,6 +71,8 @@ model users {
   solvedSplashes      UserSolvedSplashes[]
   solvedAbilities     UserSolvedAbilities[]
   gameRounds          GameRound[]
+
+  @@index([token], map: "token_idx")
 }
 
 model UserSolvedChampions {

@@ -1,3 +1,5 @@
+import type { VersusErrorCode } from "../types/versus";
+
 export class AppError extends Error {
   constructor(
     message: string,
@@ -18,5 +20,16 @@ export class GameError extends AppError {
 export class NotFoundError extends AppError {
   constructor(message: string) {
     super(message, 404);
+  }
+}
+
+// A rejected versus action. The socket layer sends `code` back in the ack.
+export class VersusError extends Error {
+  constructor(
+    readonly code: VersusErrorCode,
+    readonly details?: { players: number; maxPlayers: number },
+  ) {
+    super(code);
+    this.name = new.target.name;
   }
 }

@@ -16,7 +16,7 @@
 
 [Wordle](https://www.nytimes.com/games/wordle/index.html) like site where users can guess League of Legends champions endlessly. Inspiration taken greatly from another worlde clone that focuses on LoL [loldle.net](https://loldle.net).
 
-Frontend is made with React, TypeScript, Vite, Redux Toolkit and Bootstrap 5 (react-bootstrap). Backend is made with Node.js, Express 5 and TypeScript, using MySQL (through Prisma) and Redis. Nginx serves the frontend build and static images, and acts as a reverse proxy for the backend at `/api`.
+Frontend is made with React, TypeScript, Vite, Redux Toolkit and Bootstrap 5 (react-bootstrap). Backend is made with Node.js, Express 5 and TypeScript, using MySQL (through Prisma) and Redis. Nginx serves the frontend build and static images, and acts as a reverse proxy for the backend at `/api` and for the versus websocket at `/socket.io/`.
 
 Everything is packaged into Docker containers managed by `backend/docker-compose.yml`. GitHub Actions runs the same checks on every PR and on `main`: lint and formatting, frontend typecheck and Docker image build, backend tests and typecheck inside Docker, and the Playwright e2e suite against a throwaway stack with placeholder images. Pushes to `main` deploy the tested commit to a VPS only after all four jobs pass.
 
@@ -69,6 +69,7 @@ REDIS_HOST=localhost
 REDIS_PORT=6379
 NODE_ENV=dev   # dev disables the WAF; use production in prod
 SENTRY_DSN=   # optional; Sentry is disabled when empty
+SOCKET_CORS_ORIGIN=   # optional, local development only: frontend origin allowed to open the versus socket
 LOG_LEVEL=   # optional: trace|debug|info|warn|error|fatal|silent; default debug in dev, silent in test, info otherwise
 ```
 
@@ -154,7 +155,9 @@ API config is in `frontend/src/configs/config.ts`.
 
 Generated in `backend/helpers/redisKeys.ts`:
 
-`userId:${userId}:{champion|splash|item|oldItem|ability}:guessCount`
+- `userId:${userId}:{champion|splash|item|oldItem|ability}:guessCount`
+- `versus:room:${code}`: snapshot of a versus room, 30 minute TTL
+- `versus:rooms`: codes of the stored versus rooms
 
 ---
 

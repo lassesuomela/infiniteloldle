@@ -102,6 +102,14 @@ describe("Header", () => {
     expect(screen.getByRole("status")).toHaveTextContent(icon.path);
   });
 
+  it("links to versus", () => {
+    renderHeader();
+    expect(screen.getByRole("link", { name: "Versus" })).toHaveAttribute(
+      "href",
+      "/game/versus",
+    );
+  });
+
   it("stops the Tab key once on each control", async () => {
     const user = userEvent.setup();
     renderHeader();
@@ -113,12 +121,13 @@ describe("Header", () => {
       "Ability",
       "Item",
       "Legacy item",
+      "Versus",
       "Leaderboard",
       "About",
       "Legal",
       "My stats",
       "Global statistics",
-      "build",
+      "Modifications",
       "settings",
     ];
 
