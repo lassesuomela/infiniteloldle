@@ -57,7 +57,7 @@ const answers = (body: VersusStatsResponse) =>
   vi.mocked(api.get).mockResolvedValue({ data: body });
 
 const tile = (label: string) =>
-  within(screen.getByRole("group", { name: label }));
+  within(screen.getByRole("region", { name: label }));
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -81,7 +81,7 @@ describe("VersusStats", () => {
   it("shows the numbers right now next to their peaks", async () => {
     answers(stats());
     render(<VersusStats />);
-    await screen.findByRole("group", { name: "Connections" });
+    await screen.findByRole("region", { name: "Connections" });
 
     expect(api.get).toHaveBeenCalledWith("/stats/versus");
     expect(tile("Connections").getByText("14")).toBeInTheDocument();
@@ -166,6 +166,17 @@ describe("VersusStats", () => {
 
   it("says so when the request fails", async () => {
     vi.mocked(api.get).mockRejectedValue(new Error("down"));
+    render(<VersusStats />);
+
+    expect(
+      await screen.findByText("Versus statistics are not available."),
+    ).toBeInTheDocument();
+  });
+
+  it("treats an error body like a failed request", async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { status: "error", message: "nope" },
+    });
     render(<VersusStats />);
 
     expect(

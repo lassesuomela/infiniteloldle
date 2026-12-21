@@ -66,7 +66,7 @@ const hourStart = (time: number): number =>
   Math.floor(time / HOUR_MS) * HOUR_MS;
 
 async function load(): Promise<Data> {
-  const parsed = stored.safeParse(await cache.get(VersusKeys.stats));
+  const parsed = stored.safeParse(await cache.getOrThrow(VersusKeys.stats));
   if (!parsed.success) return emptyData();
   const { peaks, hours } = parsed.data;
   return { peaks, hours };
@@ -113,7 +113,7 @@ function prune({ peaks, hours }: Data, now: number): Data {
  */
 export function createVersusStatsRecorder(gauges: () => Gauges) {
   let pending = emptyData();
-  let writing: Promise<void> = Promise.resolve();
+  let queue: Promise<unknown> = Promise.resolve();
   let timer: NodeJS.Timeout | null = null;
 
   const currentHour = (): HourValues =>
@@ -134,26 +134,40 @@ export function createVersusStatsRecorder(gauges: () => Gauges) {
     }
   }
 
+  // One at a time: overlapping writes would drop one of them, and a read during a
+  // write would miss what is being written.
+  function enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const result = queue.then(task);
+    queue = result.catch(() => undefined);
+    return result;
+  }
+
   async function write(): Promise<void> {
     if (Object.keys(pending.hours).length === 0) return;
     const batch = pending;
     pending = emptyData();
-    const before = await load();
-    const after = prune(merge(before, batch), Date.now());
-    if (JSON.stringify(after) === JSON.stringify(before)) return;
-    await cache.set(
-      VersusKeys.stats,
-      { format: FORMAT, ...after },
-      TTL_SECONDS,
-    );
+    try {
+      const before = await load();
+      const after = prune(merge(before, batch), Date.now());
+      if (JSON.stringify(after) === JSON.stringify(before)) return;
+      await cache.setOrThrow(
+        VersusKeys.stats,
+        { format: FORMAT, ...after },
+        TTL_SECONDS,
+      );
+    } catch (err) {
+      // Kept for the next try.
+      pending = merge(batch, pending);
+      throw err;
+    }
   }
 
-  // One at a time: two overlapping read-merge-writes would drop one of them.
-  function flush(): Promise<void> {
-    const result = writing.then(write);
-    writing = result.catch(() => undefined);
-    return result;
-  }
+  const flush = (): Promise<void> => enqueue(write);
+
+  const flushAndLog = (): Promise<void> =>
+    flush().catch((err: unknown) => {
+      logger.error({ err }, "Failed to store versus statistics");
+    });
 
   return {
     sample,
@@ -165,7 +179,9 @@ export function createVersusStatsRecorder(gauges: () => Gauges) {
 
     /** The last 7 days, oldest hour first and zero-filled, and the all-time peaks. */
     async history(): Promise<VersusHistory> {
-      const { peaks, hours } = merge(await load(), pending);
+      const { peaks, hours } = await enqueue(async () =>
+        merge(await load(), pending),
+      );
       const oldest = oldestHour(Date.now());
       const peakOf = (gauge: Gauge): Peak =>
         peaks[gauge] ?? { value: 0, at: null };
@@ -186,9 +202,7 @@ export function createVersusStatsRecorder(gauges: () => Gauges) {
     start(intervalMs: number): void {
       timer = setInterval(() => {
         sample();
-        flush().catch((err: unknown) => {
-          logger.error({ err }, "Failed to store versus statistics");
-        });
+        void flushAndLog();
       }, intervalMs);
       timer.unref();
     },
@@ -196,7 +210,7 @@ export function createVersusStatsRecorder(gauges: () => Gauges) {
     async stop(): Promise<void> {
       if (timer) clearInterval(timer);
       timer = null;
-      await flush();
+      await flushAndLog();
     },
   };
 }

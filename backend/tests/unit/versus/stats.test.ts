@@ -1,4 +1,5 @@
 import cache from "../../../cache/cache";
+import { logger } from "../../../configs/logger";
 import { VersusKeys } from "../../../helpers/redisKeys";
 import {
   createVersusStatsRecorder,
@@ -147,7 +148,7 @@ describe("versus statistics history", () => {
 
   it("writes only when something changed", async () => {
     const stats = recorder();
-    const write = jest.spyOn(cache, "set");
+    const write = jest.spyOn(cache.redis, "set");
 
     stats.sample();
     await stats.flush();
@@ -173,5 +174,70 @@ describe("versus statistics history", () => {
     await stats.stop();
     expect((await recorder().history()).hourly.at(-1)?.gamesStarted).toBe(1);
     expect(jest.getTimerCount()).toBe(0);
+  });
+});
+
+describe("when Redis fails", () => {
+  const stored = async () => {
+    const { peaks, hourly } = await recorder().history();
+    return {
+      peak: peaks.connections.value,
+      created: hourly.at(-1)?.roomsCreated,
+    };
+  };
+
+  // A stored peak of 9, and one more room and a lower value waiting to be written.
+  async function withStoredHistory() {
+    const stats = recorder();
+    now = busy({ connections: 9 });
+    stats.sample();
+    stats.count("roomsCreated");
+    await stats.flush();
+    now = busy({ connections: 2 });
+    stats.sample();
+    stats.count("roomsCreated");
+    return stats;
+  }
+
+  it.each(["get", "set"] as const)(
+    "keeps the history and what is waiting when %s fails",
+    async (command) => {
+      const stats = await withStoredHistory();
+      jest.spyOn(cache.redis, command).mockRejectedValueOnce(new Error("down"));
+
+      await stats.flush().catch(() => undefined);
+      expect(await stored()).toEqual({ peak: 9, created: 1 });
+
+      await stats.flush();
+      expect(await stored()).toEqual({ peak: 9, created: 2 });
+    },
+  );
+
+  it("fails the read rather than showing an empty history", async () => {
+    jest.spyOn(cache.redis, "get").mockRejectedValueOnce(new Error("down"));
+
+    await expect(recorder().history()).rejects.toThrow("down");
+  });
+
+  it("logs a failed last write instead of failing the shutdown", async () => {
+    const error = jest.spyOn(logger, "error").mockImplementation(() => {});
+    const stats = await withStoredHistory();
+    jest.spyOn(cache.redis, "set").mockRejectedValueOnce(new Error("down"));
+
+    await expect(stats.stop()).resolves.toBeUndefined();
+    expect(error).toHaveBeenCalled();
+  });
+});
+
+describe("reading while a write is under way", () => {
+  it("still includes what is being written", async () => {
+    const stats = recorder();
+    stats.count("roomsCreated");
+
+    const writing = stats.flush();
+    const { hourly } = await stats.history();
+    await writing;
+
+    expect(hourly.at(-1)?.roomsCreated).toBe(1);
   });
 });

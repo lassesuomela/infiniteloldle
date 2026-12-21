@@ -39,7 +39,7 @@ function Tile({
   peak: Peak;
 }) {
   return (
-    <fieldset className="versusStats__tile" aria-label={label}>
+    <section className="versusStats__tile" aria-label={label}>
       <h5>{label}</h5>
       <p className="versusStats__value">{value}</p>
       <p className="versusStats__muted">
@@ -47,7 +47,7 @@ function Tile({
           ? "No peak yet"
           : `Peak ${peak.value}, ${when(peak.at)}`}
       </p>
-    </fieldset>
+    </section>
   );
 }
 
@@ -134,8 +134,8 @@ export default function VersusStats() {
         .get<VersusStatsResponse>("/stats/versus")
         .then(({ data }) => {
           if (!active) return;
-          setStats(data);
-          setFailed(false);
+          if (data.status === "success") setStats(data);
+          setFailed(data.status !== "success");
         })
         .catch(() => {
           if (active) setFailed(true);
