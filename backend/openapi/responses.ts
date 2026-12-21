@@ -112,6 +112,42 @@ export const stats = success({
   ),
 });
 
+const versusGauges = {
+  connections: z.int(),
+  players: z.int(),
+  rooms: z.int(),
+  playing: z.int(),
+};
+
+const versusPeak = z.strictObject({
+  value: z.int(),
+  at: z.string().nullable(),
+});
+
+export const versusStats = success({
+  live: z.strictObject({
+    ...versusGauges,
+    lobbies: z.int(),
+    finished: z.int(),
+  }),
+  limits: z.strictObject({ rooms: z.int(), connections: z.int() }),
+  peaks: z.strictObject({
+    connections: versusPeak,
+    players: versusPeak,
+    rooms: versusPeak,
+    playing: versusPeak,
+  }),
+  hourly: z.array(
+    z.strictObject({
+      hour: z.string(),
+      ...versusGauges,
+      roomsCreated: z.int(),
+      gamesStarted: z.int(),
+      refused: z.int(),
+    }),
+  ),
+});
+
 const match = z
   .union([z.boolean(), z.literal("partial")])
   .meta({ description: 'true, false or "partial"' });

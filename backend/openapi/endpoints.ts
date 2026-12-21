@@ -436,6 +436,49 @@ export const endpoints: Endpoint[] = [
     },
   }),
   define({
+    method: "get",
+    path: "/stats/versus",
+    tag: "Statistics",
+    summary: "Versus server statistics",
+    description:
+      "How busy versus is: the numbers right now, the server's limits, the all-time peaks, and hourly maxima and counts for the last 7 days (168 entries, oldest first).",
+    ok: {
+      schema: schemas.versusStats,
+      examples: {
+        stats: {
+          status: "success",
+          live: {
+            connections: 14,
+            players: 12,
+            rooms: 4,
+            playing: 2,
+            lobbies: 1,
+            finished: 1,
+          },
+          limits: { rooms: 500, connections: 2000 },
+          peaks: {
+            connections: { value: 61, at: "2026-12-20T19:04:10.000Z" },
+            players: { value: 55, at: "2026-12-20T19:04:10.000Z" },
+            rooms: { value: 18, at: "2026-12-19T20:41:30.000Z" },
+            playing: { value: 11, at: "2026-12-19T20:45:00.000Z" },
+          },
+          hourly: [
+            {
+              hour: "2026-12-21T13:00:00.000Z",
+              connections: 14,
+              players: 12,
+              rooms: 4,
+              playing: 2,
+              roomsCreated: 3,
+              gamesStarted: 2,
+              refused: 0,
+            },
+          ],
+        },
+      },
+    },
+  }),
+  define({
     method: "post",
     path: "/guess",
     tag: "Champion game",

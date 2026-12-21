@@ -1,7 +1,9 @@
 import { z } from "zod";
 import cache from "../../cache/cache";
 import { logger } from "../../configs/logger";
+import { SOCKET_LIMITS } from "../../configs/versus";
 import { VersusKeys } from "../../helpers/redisKeys";
+import { RULES } from "./room";
 
 const HOUR_MS = 3_600_000;
 const HISTORY_HOURS = 7 * 24;
@@ -196,5 +198,42 @@ export function createVersusStatsRecorder(gauges: () => Gauges) {
       timer = null;
       await flush();
     },
+  };
+}
+
+export type LiveStats = Gauges & { lobbies: number; finished: number };
+type StatsSource = {
+  live: () => LiveStats;
+  history: () => Promise<VersusHistory>;
+};
+
+const idle: LiveStats = {
+  connections: 0,
+  players: 0,
+  rooms: 0,
+  playing: 0,
+  lobbies: 0,
+  finished: 0,
+};
+
+// The running socket server. Without one, only the stored history can be read.
+let source: StatsSource | null = null;
+
+export function setVersusStatsSource(next: StatsSource | null): void {
+  source = next;
+}
+
+/** The numbers right now, the server's limits, the all-time peaks and the last 7 days. */
+export async function getVersusStats() {
+  const history = source
+    ? source.history()
+    : createVersusStatsRecorder(() => idle).history();
+  return {
+    live: source?.live() ?? idle,
+    limits: {
+      rooms: RULES.maxRooms,
+      connections: SOCKET_LIMITS.maxConnections,
+    },
+    ...(await history),
   };
 }

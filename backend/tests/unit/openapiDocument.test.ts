@@ -65,7 +65,7 @@ const sorted = (values: string[]) => [...values].sort();
 
 describe("OpenAPI document", () => {
   it("documents exactly the registered routes", () => {
-    expect(registeredRoutes()).toHaveLength(29);
+    expect(registeredRoutes()).toHaveLength(30);
     expect(sorted(documented.map((d) => d.operation))).toEqual(
       sorted(registeredRoutes().map((r) => r.operation)),
     );

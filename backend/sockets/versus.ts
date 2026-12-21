@@ -2,10 +2,16 @@ import type { Server as HttpServer } from "http";
 import { Server, type Socket } from "socket.io";
 import type { z } from "zod";
 import { logger } from "../configs/logger";
+import { SOCKET_LIMITS } from "../configs/versus";
 import * as userV2 from "../models/v2/user";
 import * as schemas from "../schemas/versus";
 import { VersusError } from "../services/errors";
 import { createVersusEngine, type VersusUser } from "../services/versus/engine";
+import {
+  createVersusStatsRecorder,
+  setVersusStatsSource,
+  type LiveStats,
+} from "../services/versus/stats";
 import type { ServerToClientEvents, VersusRequests } from "../types/versus";
 import { addressKey } from "./address";
 import { createRateLimiter } from "./rateLimit";
@@ -19,10 +25,8 @@ type VersusSocket = Socket<
   SocketData
 >;
 
-export const SOCKET_LIMITS = {
-  maxConnections: 2000,
-  maxConnectionsPerAddress: 32,
-};
+// How stale a stored peak or the current hour can be if the process dies.
+const STATS_INTERVAL_MS = 10_000;
 // Every client payload is a few dozen bytes.
 const MAX_MESSAGE_BYTES = 4096;
 // randomBytes(46).toString("base64"). Anything else can't be a user, so it
@@ -80,6 +84,14 @@ export function attachVersus(
     logger.error({ err }, "Failed to restore versus rooms");
   });
 
+  const liveStats = (): LiveStats => ({
+    connections: io.engine.clientsCount,
+    ...engine.summary(),
+  });
+  const stats = createVersusStatsRecorder(liveStats);
+  setVersusStatsSource({ live: liveStats, history: () => stats.history() });
+  stats.start(STATS_INTERVAL_MS);
+
   async function authenticate(socket: VersusSocket): Promise<void> {
     const ip = clientIp(socket);
     const fromSameIp = () =>
@@ -109,6 +121,7 @@ export function attachVersus(
       () => next(),
       (err: unknown) => {
         if (err instanceof VersusError) {
+          if (err.code === "SERVER_FULL") stats.count("refused");
           logger.warn(
             { code: err.code, ip: clientIp(socket) },
             "Versus handshake refused",
@@ -160,6 +173,7 @@ export function attachVersus(
           reply({ ok: true, ...data });
         } catch (err) {
           if (err instanceof VersusError) {
+            if (err.code === "SERVER_FULL") stats.count("refused");
             if (err.code === "RATE_LIMITED") {
               logger.warn(
                 { userId: user.id, event },
@@ -190,12 +204,17 @@ export function attachVersus(
       return {};
     };
 
-    on("room:create", "create", schemas.noBody, () =>
-      engine.create(user, socket.data.ip),
-    );
-    on("room:join", "join", schemas.roomCodeBody, ({ code }) =>
-      engine.join(user, code),
-    );
+    on("room:create", "create", schemas.noBody, () => {
+      const created = engine.create(user, socket.data.ip);
+      stats.count("roomsCreated");
+      stats.sample();
+      return created;
+    });
+    on("room:join", "join", schemas.roomCodeBody, ({ code }) => {
+      const joined = engine.join(user, code);
+      stats.sample();
+      return joined;
+    });
     on(
       "room:leave",
       "other",
@@ -216,6 +235,8 @@ export function attachVersus(
     });
     on("game:start", "other", schemas.startBody, ({ force }) => {
       engine.start(user.id, force ?? false);
+      stats.count("gamesStarted");
+      stats.sample();
       return {};
     });
     on(
@@ -262,6 +283,7 @@ export function attachVersus(
       previous.disconnect(true);
     }
     listen(socket);
+    stats.sample();
     socket.on("disconnect", (reason) => {
       logger.info(
         { userId: id, socketId: socket.id, reason },
@@ -281,6 +303,8 @@ export function attachVersus(
       );
       engine.close();
       await io.close();
+      setVersusStatsSource(null);
+      await stats.stop();
     },
   };
 }
