@@ -29,7 +29,7 @@ describe("announcement", () => {
 
   it("says nothing when nothing worth saying changed", () => {
     expect(
-      said({}, { players: [player(1, "Lasse"), player(2, "Mikko")] }),
+      said({}, { players: [player(1, "Player 1"), player(2, "Player 2")] }),
     ).toBe("");
   });
 
@@ -49,19 +49,19 @@ describe("announcement", () => {
   it("announces who won a round and the answer", () => {
     const history = [
       summary(1, [
-        result(1, "Lasse"),
-        result(2, "Mikko", { solved: true, elapsedMs: 4000, points: 1 }),
+        result(1, "Player 1"),
+        result(2, "Player 2", { solved: true, elapsedMs: 4000, points: 1 }),
       ]),
     ];
     expect(said({ phase: "in_round" }, { phase: "round_end", history })).toBe(
-      "Round 1 is over. Mikko solved it first. The answer was Jinx.",
+      "Round 1 is over. Player 2 solved it first. The answer was Jinx.",
     );
     expect(
       said(
         { phase: "in_round" },
         {
           phase: "round_end",
-          history: [summary(1, [result(1, "Lasse")])],
+          history: [summary(1, [result(1, "Player 1")])],
         },
       ),
     ).toBe("Round 1 is over. Nobody solved it. The answer was Jinx.");
@@ -73,10 +73,10 @@ describe("announcement", () => {
         { phase: "round_end" },
         {
           phase: "game_end",
-          finalStandings: [{ playerId: 2, nickname: "Mikko", score: 3 }],
+          finalStandings: [{ playerId: 2, nickname: "Player 2", score: 3 }],
         },
       ),
-    ).toBe("Game over. Mikko wins with 3 points.");
+    ).toBe("Game over. Player 2 wins with 3 points.");
     expect(said({ phase: "round_end" }, { phase: "game_end" })).toBe(
       "Game over. No winner.",
     );
@@ -86,23 +86,23 @@ describe("announcement", () => {
     const pause = {
       since: 0,
       resumesAt: 30_000,
-      waitingFor: [{ playerId: 2, nickname: "Mikko", until: 30_000 }],
+      waitingFor: [{ playerId: 2, nickname: "Player 2", until: 30_000 }],
     };
-    expect(said({}, { pause })).toBe("Game paused. Mikko lost connection.");
+    expect(said({}, { pause })).toBe("Game paused. Player 2 lost connection.");
     expect(said({ pause }, {})).toBe("Game resumed.");
   });
 
   it("reads out new events from the chat, but not the ones it has said", () => {
-    const before = { chat: [chat(1, "joined", "Mikko")] };
+    const before = { chat: [chat(1, "joined", "Player 2")] };
     expect(
       said(before, {
         chat: [
-          chat(1, "joined", "Mikko"),
-          chat(2, "solved", "Mikko"),
+          chat(1, "joined", "Player 2"),
+          chat(2, "solved", "Player 2"),
           chat(3, "round_started"),
         ],
       }),
-    ).toBe("Mikko solved round 1.");
+    ).toBe("Player 2 solved round 1.");
   });
 
   it("tells the player about their own guesses and solve", () => {

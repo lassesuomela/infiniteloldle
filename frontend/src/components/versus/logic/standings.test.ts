@@ -17,14 +17,14 @@ const solved = (elapsedMs: number, total: number, points = 1) => ({
 
 // The server lists each round's results in standings order.
 const first = summary(1, [
-  result(1, "Lasse", solved(14_000, 100)),
-  result(2, "Mikko", solved(22_000, 80)),
-  result(3, "Aino"),
+  result(1, "Player 1", solved(14_000, 100)),
+  result(2, "Player 2", solved(22_000, 80)),
+  result(3, "Player 3"),
 ]);
 const second = summary(2, [
-  result(2, "Mikko", solved(18_000, 180)),
-  result(1, "Lasse", solved(44_000, 140)),
-  result(3, "Aino"),
+  result(2, "Player 2", solved(18_000, 180)),
+  result(1, "Player 1", solved(44_000, 140)),
+  result(3, "Player 3"),
 ]);
 
 describe("roundRows", () => {
@@ -37,9 +37,9 @@ describe("roundRows", () => {
         r.solveOrder,
       ]),
     ).toEqual([
-      ["Mikko", 1, 1, 1],
-      ["Lasse", 2, -1, 2],
-      ["Aino", 3, 0, null],
+      ["Player 2", 1, 1, 1],
+      ["Player 1", 2, -1, 2],
+      ["Player 3", 3, 0, null],
     ]);
   });
 
@@ -48,15 +48,15 @@ describe("roundRows", () => {
   });
 
   it("ignores players who have left since the round before", () => {
-    const later = summary(2, [result(1, "Lasse"), result(3, "Aino")]);
+    const later = summary(2, [result(1, "Player 1"), result(3, "Player 3")]);
     expect(roundRows([first, later]).map((r) => r.change)).toEqual([0, 0]);
   });
 
   it("shares the solve order on a tie", () => {
     const tie = summary(1, [
-      result(1, "Lasse", solved(5000, 1)),
-      result(2, "Mikko", solved(5000, 1)),
-      result(3, "Aino", solved(9000, 1)),
+      result(1, "Player 1", solved(5000, 1)),
+      result(2, "Player 2", solved(5000, 1)),
+      result(3, "Player 3", solved(9000, 1)),
     ]);
     expect(roundRows([tie]).map((r) => r.solveOrder)).toEqual([1, 1, 3]);
   });
@@ -67,10 +67,10 @@ describe("roundRows", () => {
 });
 
 describe("round winners", () => {
-  const nobody = summary(3, [result(1, "Lasse"), result(2, "Mikko")]);
+  const nobody = summary(3, [result(1, "Player 1"), result(2, "Player 2")]);
 
   it("is the fastest solver", () => {
-    expect(firstSolver(second)?.nickname).toBe("Mikko");
+    expect(firstSolver(second)?.nickname).toBe("Player 2");
   });
 
   it("is nobody when nobody solved it", () => {
@@ -86,7 +86,7 @@ describe("round winners", () => {
   });
 
   it("finds a player's fastest solve", () => {
-    const fast = summary(3, [result(1, "Lasse", solved(9000, 200))], {
+    const fast = summary(3, [result(1, "Player 1", solved(9000, 200))], {
       answer: { name: "Garen", key: "Garen", title: null },
     });
     expect(bestRound([first, second, fast], 1)).toEqual({

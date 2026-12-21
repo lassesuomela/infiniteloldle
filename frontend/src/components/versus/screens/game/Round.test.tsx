@@ -104,10 +104,10 @@ const playing = (
     phase: "in_round",
     round: round({ mode, number: 3, startsAt: 0, endsAt: 90_000 }),
     players: [
-      player(1, "Lasse", { isHost: true, score: 240, tries: 2 }),
-      player(2, "Mikko", { score: 310, solvedInMs: 18_000 }),
-      player(3, "Jere", { score: 90, tries: 1 }),
-      player(4, "Aino", { status: "disconnected" }),
+      player(1, "Player 1", { isHost: true, score: 240, tries: 2 }),
+      player(2, "Player 2", { score: 310, solvedInMs: 18_000 }),
+      player(3, "Player 3", { score: 90, tries: 1 }),
+      player(4, "Player 4", { status: "disconnected" }),
     ],
     ...overrides,
   });
@@ -203,13 +203,15 @@ describe("a round in progress", () => {
     const scores = screen.getByRole("list", { name: "Scoreboard" });
     const card = (name: string) =>
       within(within(scores).getByText(name).closest("li") as HTMLElement);
-    expect(card("Lasse").getByText("Guessing · 2 tries")).toBeInTheDocument();
-    expect(card("Mikko").getByText("Solved · 18 s")).toBeInTheDocument();
-    expect(card("Jere").getByText("Guessing · 1 try")).toBeInTheDocument();
-    expect(card("Aino").getByText("Disconnected")).toBeInTheDocument();
-    expect(card("Mikko").getByText("310")).toBeInTheDocument();
     expect(
-      screen.getByText("Mikko solved it in 18 s · 1 of 3 done"),
+      card("Player 1").getByText("Guessing · 2 tries"),
+    ).toBeInTheDocument();
+    expect(card("Player 2").getByText("Solved · 18 s")).toBeInTheDocument();
+    expect(card("Player 3").getByText("Guessing · 1 try")).toBeInTheDocument();
+    expect(card("Player 4").getByText("Disconnected")).toBeInTheDocument();
+    expect(card("Player 2").getByText("310")).toBeInTheDocument();
+    expect(
+      screen.getByText("Player 2 solved it in 18 s · 1 of 3 done"),
     ).toBeInTheDocument();
   });
 
@@ -476,9 +478,9 @@ describe("a round in progress", () => {
     await setup(
       playing({
         players: [
-          player(1, "Lasse", { solvedInMs: 14_000, tries: 4 }),
-          player(2, "Mikko"),
-          player(3, "Aino"),
+          player(1, "Player 1", { solvedInMs: 14_000, tries: 4 }),
+          player(2, "Player 2"),
+          player(3, "Player 3"),
         ],
         me: {
           id: 1,

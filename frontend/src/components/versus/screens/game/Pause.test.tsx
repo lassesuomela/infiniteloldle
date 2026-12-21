@@ -9,7 +9,7 @@ afterEach(cleanup);
 const pause = {
   since: 0,
   resumesAt: 30_000,
-  waitingFor: [{ playerId: 3, nickname: "Jere", until: 30_000 }],
+  waitingFor: [{ playerId: 3, nickname: "Player 3", until: 30_000 }],
 };
 
 function setup(isHost: boolean, waitingFor = pause.waitingFor) {
@@ -29,7 +29,7 @@ describe("PauseOverlay", () => {
   it("says who is missing and how long the game waits", () => {
     setup(false);
     expect(screen.getByText("Game paused")).toBeInTheDocument();
-    expect(screen.getByText("Jere lost connection.")).toBeInTheDocument();
+    expect(screen.getByText("Player 3 lost connection.")).toBeInTheDocument();
     expect(screen.getByRole("timer")).toHaveTextContent("24");
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -37,10 +37,10 @@ describe("PauseOverlay", () => {
   it("names everyone who is missing", () => {
     setup(false, [
       ...pause.waitingFor,
-      { playerId: 4, nickname: "Aino", until: 30_000 },
+      { playerId: 4, nickname: "Player 4", until: 30_000 },
     ]);
     expect(
-      screen.getByText("Jere and Aino lost connection."),
+      screen.getByText("Player 3 and Player 4 lost connection."),
     ).toBeInTheDocument();
   });
 

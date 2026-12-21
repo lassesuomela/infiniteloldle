@@ -33,7 +33,7 @@ export const round = (overrides: Partial<VersusRound> = {}): VersusRound => ({
   ...overrides,
 });
 
-// Player 1 ("Lasse") is the viewer and the host.
+// Player 1 is the viewer and the host.
 export const roomView = (
   overrides: Partial<VersusRoomView> = {},
 ): VersusRoomView => ({
@@ -52,7 +52,7 @@ export const roomView = (
     simpleResource: false,
     blur: "smooth",
   },
-  players: [player(1, "Lasse", { isHost: true }), player(2, "Mikko")],
+  players: [player(1, "Player 1", { isHost: true }), player(2, "Player 2")],
   round: null,
   pause: null,
   me: { id: 1, guesses: [], answer: null, points: null },

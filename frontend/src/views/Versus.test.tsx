@@ -399,12 +399,12 @@ describe("for screen readers", () => {
       pause: {
         since: 500_000,
         resumesAt: 530_000,
-        waitingFor: [{ playerId: 2, nickname: "Mikko", until: 530_000 }],
+        waitingFor: [{ playerId: 2, nickname: "Player 2", until: 530_000 }],
       },
     });
 
     expect(
-      screen.getByText("Game paused. Mikko lost connection."),
+      screen.getByText("Game paused. Player 2 lost connection."),
     ).toHaveAttribute("aria-live", "polite");
   });
 });

@@ -46,7 +46,7 @@ const message = (id: number, text: string): VersusChatEntry => ({
   at: 0,
   kind: "message",
   playerId: 2,
-  nickname: "Mikko",
+  nickname: "Player 2",
   text,
 });
 
@@ -86,20 +86,20 @@ describe("Chat", () => {
   it("writes out system lines and messages", () => {
     setup({
       chat: [
-        system(1, "joined", "Aino"),
+        system(1, "joined", "Player 3"),
         system(2, "settings_changed"),
-        system(3, "solved", "Aino", 3),
+        system(3, "solved", "Player 3", 3),
         system(4, "time_up", null, 4),
-        system(5, "host_changed", "Aino"),
+        system(5, "host_changed", "Player 3"),
         message(6, "speed scoring pls"),
       ],
     });
     for (const line of [
-      "Aino joined the room",
+      "Player 3 joined the room",
       "Host changed the settings",
-      "Aino solved round 3",
+      "Player 3 solved round 3",
       "Time ran out on round 4",
-      "Aino is now the host",
+      "Player 3 is now the host",
       "speed scoring pls",
     ]) {
       expect(screen.getByText(line)).toBeInTheDocument();

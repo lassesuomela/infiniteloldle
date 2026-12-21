@@ -39,7 +39,7 @@ function setup(
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 
-const host = player(1, "Lasse", { isHost: true });
+const host = player(1, "Player 1", { isHost: true });
 const guestView = {
   me: { id: 2, guesses: [], answer: null, points: null },
 };
@@ -89,29 +89,29 @@ describe("players", () => {
     setup({
       players: [
         host,
-        player(2, "Mikko", { ready: true }),
-        player(3, "Jere"),
-        player(4, "Aino", { status: "disconnected" }),
+        player(2, "Player 2", { ready: true }),
+        player(3, "Player 3"),
+        player(4, "Player 4", { status: "disconnected" }),
       ],
     });
     const card = (name: string) =>
       within(screen.getByText(name).closest("li") as HTMLElement);
-    expect(card("Lasse").getByText("Host")).toBeInTheDocument();
-    expect(card("Mikko").getByText("Ready")).toBeInTheDocument();
-    expect(card("Jere").getByText("Not ready")).toBeInTheDocument();
-    expect(card("Aino").getByText("Disconnected")).toBeInTheDocument();
+    expect(card("Player 1").getByText("Host")).toBeInTheDocument();
+    expect(card("Player 2").getByText("Ready")).toBeInTheDocument();
+    expect(card("Player 3").getByText("Not ready")).toBeInTheDocument();
+    expect(card("Player 4").getByText("Disconnected")).toBeInTheDocument();
   });
 
   it("lets the host kick, but not themselves", async () => {
     const { user, calls } = setup();
     expect(
-      screen.queryByRole("button", { name: "Kick Lasse" }),
+      screen.queryByRole("button", { name: "Kick Player 1" }),
     ).not.toBeInTheDocument();
-    await user.click(button("Kick Mikko"));
+    await user.click(button("Kick Player 2"));
     // Asks first, since it can't be taken back.
     expect(calls).not.toContainEqual(["room:kick", { playerId: 2 }]);
     expect(
-      screen.getByRole("alertdialog", { name: "Remove Mikko?" }),
+      screen.getByRole("alertdialog", { name: "Remove Player 2?" }),
     ).toBeInTheDocument();
     await user.click(button("Remove"));
     expect(calls).toContainEqual(["room:kick", { playerId: 2 }]);
@@ -127,7 +127,9 @@ describe("players", () => {
 
 describe("starting", () => {
   it("needs two connected players", () => {
-    setup({ players: [host, player(2, "Mikko", { status: "disconnected" })] });
+    setup({
+      players: [host, player(2, "Player 2", { status: "disconnected" })],
+    });
     expect(button("Start game")).toBeDisabled();
     expect(screen.getByText("Needs at least 2 players")).toBeInTheDocument();
     expect(
@@ -139,7 +141,7 @@ describe("starting", () => {
     const { user, calls } = setup();
     expect(button("Start game")).toBeDisabled();
     expect(
-      screen.getByText("Waiting for Mikko to ready up"),
+      screen.getByText("Waiting for Player 2 to ready up"),
     ).toBeInTheDocument();
 
     await user.click(button("Start anyway"));
@@ -149,7 +151,7 @@ describe("starting", () => {
 
   it("starts once everyone is ready", async () => {
     const { user, calls } = setup({
-      players: [host, player(2, "Mikko", { ready: true })],
+      players: [host, player(2, "Player 2", { ready: true })],
     });
     await user.click(button("Start game"));
     expect(calls).toContainEqual(["game:start", {}]);
@@ -168,7 +170,7 @@ describe("starting", () => {
 
   it("shows why an action was refused", async () => {
     const { user } = setup(
-      { players: [host, player(2, "Mikko", { ready: true })] },
+      { players: [host, player(2, "Player 2", { ready: true })] },
       { ok: false, error: "NOT_ENOUGH_PLAYERS" },
     );
     await user.click(button("Start game"));
@@ -383,7 +385,7 @@ describe("the ready button", () => {
   it("turns into a calm confirmation once ready, saying how to undo it", async () => {
     const { user, calls } = setup({
       ...guestView,
-      players: [host, player(2, "Mikko", { ready: true })],
+      players: [host, player(2, "Player 2", { ready: true })],
     });
     const ready = button(/You're ready/);
     expect(ready).not.toHaveClass("vs-btn--pulse");
@@ -396,22 +398,22 @@ describe("the ready button", () => {
   });
 
   it("pulses the host's start button once everyone is ready", () => {
-    setup({ players: [host, player(2, "Mikko", { ready: true })] });
+    setup({ players: [host, player(2, "Player 2", { ready: true })] });
     expect(button("Start game")).toHaveClass("vs-btn--pulse");
   });
 
   it("doesn't list every player who still has to ready up", () => {
-    setup({ players: [host, player(2, "Mikko"), player(3, "Aino")] });
+    setup({ players: [host, player(2, "Player 2"), player(3, "Player 3")] });
     expect(button("Start game")).toHaveAccessibleDescription(
       "Waiting for everyone to be ready",
     );
-    expect(screen.queryByText(/Mikko to ready up/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Player 2 to ready up/)).not.toBeInTheDocument();
   });
 
   it("explains a disabled start button", () => {
     setup();
     expect(button("Start game")).toHaveAccessibleDescription(
-      "Waiting for Mikko to ready up",
+      "Waiting for Player 2 to ready up",
     );
   });
 });

@@ -18,16 +18,16 @@ const solved = (elapsedMs: number, points: number, total: number) => ({
 
 const speed = [
   summary(2, [
-    result(1, "Lasse", { total: 240 }),
-    result(2, "Mikko", { total: 210 }),
-    result(3, "Aino", { total: 180 }),
+    result(1, "Player 1", { total: 240 }),
+    result(2, "Player 2", { total: 210 }),
+    result(3, "Player 3", { total: 180 }),
   ]),
   summary(
     3,
     [
-      result(2, "Mikko", solved(18_000, 100, 310)),
-      result(1, "Lasse", solved(44_000, 40, 280)),
-      result(3, "Aino", { tries: 7, total: 180 }),
+      result(2, "Player 2", solved(18_000, 100, 310)),
+      result(1, "Player 1", solved(44_000, 40, 280)),
+      result(3, "Player 3", { tries: 7, total: 180 }),
     ],
     {
       mode: "splash",
@@ -90,19 +90,23 @@ describe("round result with speed scoring", () => {
       screen.getByText("Splash art · Daughter of the Void"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Mikko solved it first, in 18 s"),
+      screen.getByText("Player 2 solved it first, in 18 s"),
     ).toBeInTheDocument();
-    expect(rowOf("Mikko")).toHaveTextContent("1▲1MikkoSolved, 1st0:18+100310");
-    expect(rowOf("Lasse")).toHaveTextContent(
-      "2▼1LasseyouSolved, 2nd0:44+40280",
+    expect(rowOf("Player 2")).toHaveTextContent(
+      "1▲1Player 2Solved, 1st0:18+100310",
     );
-    expect(rowOf("Aino")).toHaveTextContent("3–AinoNot solved · 7 tries–0180");
+    expect(rowOf("Player 1")).toHaveTextContent(
+      "2▼1Player 1youSolved, 2nd0:44+40280",
+    );
+    expect(rowOf("Player 3")).toHaveTextContent(
+      "3–Player 3Not solved · 7 tries–0180",
+    );
     expect(screen.getByText("Next round in 4 s")).toBeInTheDocument();
   });
 
   it("says when nobody got it", () => {
     setup({
-      history: [summary(3, [result(1, "Lasse"), result(2, "Mikko")])],
+      history: [summary(3, [result(1, "Player 1"), result(2, "Player 2")])],
     });
     expect(
       screen.getByRole("heading", { name: "Nobody got it" }),
@@ -132,8 +136,8 @@ describe("round result when the first correct guess wins", () => {
   const settings = { ...roomView().settings, scoring: "first" as const };
   const wonBy = (winner: number) => [
     summary(3, [
-      result(1, "Lasse", winner === 1 ? solved(26_000, 1, 3) : { total: 3 }),
-      result(2, "Mikko", winner === 2 ? solved(26_000, 1, 1) : { total: 1 }),
+      result(1, "Player 1", winner === 1 ? solved(26_000, 1, 3) : { total: 3 }),
+      result(2, "Player 2", winner === 2 ? solved(26_000, 1, 1) : { total: 1 }),
     ]),
   ];
 
@@ -156,7 +160,7 @@ describe("round result when the first correct guess wins", () => {
       "vs-victory--lost",
     );
     expect(
-      screen.getByRole("heading", { name: "Mikko got it first" }),
+      screen.getByRole("heading", { name: "Player 2 got it first" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("+1 point")).toBeNull();
   });
