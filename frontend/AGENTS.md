@@ -71,7 +71,7 @@ The frontend uses `strict: true` with no `any`; the settings store is six `creat
 - The versus specs play in one browser context per player, and read the round's answer from the agent stack's Redis (`e2e/support/versus.ts`). Import `test` from `e2e/support/versusRoom.ts`: it adds the `newGuest` fixture, and the file has the steps for lobbies, guesses and leaving. `e2e/support/versusFaults.ts` cuts a player's connection and restarts `loldle-agent-api`.
   - Leave every room at the end of a test. One address can have 4 open, and an abandoned lobby lives for 5 minutes.
   - The page repeats events in a line for screen readers, so match on a role or with `exact: true`.
-  - A guess refused with "The round hasn't started yet." after the round visibly started means the machine's clock stepped back, which WSL does. Run it again.
+  - WSL's clock can step back a few seconds, over and over. Early in a round that refuses a guess with "The round hasn't started yet.", or brings the countdown back so `guess` hangs. Run the test again; don't retry guesses, which would hide a real bug.
 - Each test creates its own user with the `player` fixture. Targets are read from the DB through `e2e/support/db.ts`, which runs only `SELECT` on a container whose name starts with `loldle-agent-`. Tests never assert which target is picked. They read the answer from the DB.
 - Config: one worker, no retries, traces and screenshots kept on failure in `frontend/test-results/`.
 - CI: the `e2e` job in `.github/workflows/ci.yml` runs the same agent stack, with `scripts/agent/agent-stack.sh placeholders` standing in for the game images. The suite checks that images load, not their artwork. A failed run uploads the `playwright-traces` artifact.
