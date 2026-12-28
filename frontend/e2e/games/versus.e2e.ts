@@ -1,46 +1,19 @@
 import type { Page, WebSocket } from "@playwright/test";
-import { findUserByToken } from "../support/db";
-import { expect, test } from "../support/fixtures";
+import { wrongNames } from "../support/play";
 import {
-  assertNoProductionHits,
-  installNetworkGuard,
-} from "../support/network";
-import { exactText, wrongNames } from "../support/play";
-import { roundAnswer } from "../support/versus";
-
-async function guess(page: Page, name: string): Promise<void> {
-  const input = page.locator("#guess-form").getByRole("combobox");
-  await input.click();
-  await input.fill(name);
-  await page
-    .getByRole("listbox")
-    .getByRole("option")
-    .filter({ hasText: exactText(name) })
-    .click();
-  await page.getByRole("button", { name: "Guess", exact: true }).click();
-}
-
-async function answerOf(code: string, number: number): Promise<string> {
-  await expect
-    .poll(() => roundAnswer(code, number), { timeout: 30_000 })
-    .not.toBeNull();
-  return roundAnswer(code, number) ?? "";
-}
-
-async function nickname(page: Page): Promise<string> {
-  const token = await page.evaluate(() => localStorage.getItem("token"));
-  const user = findUserByToken(token ?? "");
-  if (!user) throw new Error("No user row for the player's token");
-  return user.nickname;
-}
-
-function versusSockets(page: Page): WebSocket[] {
-  const sockets: WebSocket[] = [];
-  page.on("websocket", (socket) => {
-    if (socket.url().includes("/socket.io/")) sockets.push(socket);
-  });
-  return sockets;
-}
+  answerOf,
+  createLobby,
+  expect,
+  guess,
+  joinByLink,
+  leaveRoom,
+  nickname,
+  setOnlyMode,
+  setRounds,
+  startGame,
+  test,
+  versusSockets,
+} from "../support/versusRoom";
 
 const openCount = (sockets: WebSocket[]) =>
   sockets.filter((socket) => !socket.isClosed()).length;
@@ -49,7 +22,7 @@ const rows = (page: Page) => page.locator("#champions .champion-container");
 
 test("two players join by invite link and play champion rounds", async ({
   player,
-  browser,
+  newGuest,
   request,
   e2eEnv,
 }) => {
@@ -68,35 +41,19 @@ test("two players join by invite link and play champion rounds", async ({
     "https://www.infiniteloldle.com/game/versus",
   );
   await expect(host.locator('meta[name="description"]')).toHaveCount(1);
-  await host.getByRole("button", { name: "Create lobby" }).click();
-  await expect(host.getByText("Invite players to start")).toBeVisible();
-  await host.getByRole("button", { name: "Show room code" }).click();
-  const code = (await host.locator(".vs-code__value").innerText()).replace(
-    /\s/g,
-    "",
-  );
-  const link = await host.getByLabel("Invite link").inputValue();
+  const { code, link } = await createLobby(host);
   expect(link).toBe(`${e2eEnv.webUrl}/game/versus/${code}`);
 
-  for (let rounds = 10; rounds > 2; rounds--) {
-    await host.getByRole("button", { name: "Fewer rounds" }).click();
-  }
-  for (const mode of ["Splash", "Ability", "Item", "Legacy item"]) {
-    await host.getByRole("button", { name: mode, exact: true }).click();
-  }
+  await setRounds(host, 2);
+  await setOnlyMode(host, "Champion");
   await expect(
     host.getByRole("button", { name: "Champion", exact: true }),
   ).toBeDisabled();
 
   // The guest has never visited, so the app creates a profile and reloads.
-  const context = await browser.newContext({ baseURL: e2eEnv.webUrl });
-  const network = await installNetworkGuard(context);
-  const guest = await context.newPage();
+  const guest = await newGuest();
   const guestSockets = versusSockets(guest);
-  await guest.goto(link, { waitUntil: "commit" });
-  await expect(guest.getByRole("button", { name: "Ready up" })).toBeVisible({
-    timeout: 30_000,
-  });
+  await joinByLink(guest, link);
   await expect(guest).toHaveURL(`${e2eEnv.webUrl}/game/versus`);
 
   await guest.getByLabel("Message").fill("good luck");
@@ -104,8 +61,7 @@ test("two players join by invite link and play champion rounds", async ({
   await expect(host.getByText("good luck")).toBeVisible();
 
   await expect(host.getByRole("button", { name: "Start game" })).toBeDisabled();
-  await guest.getByRole("button", { name: "Ready up" }).click();
-  await host.getByRole("button", { name: "Start game" }).click();
+  await startGame(host, [guest]);
 
   // Round 1: the guest misses, refreshes, and the host solves it.
   const first = await answerOf(code, 1);
@@ -148,16 +104,12 @@ test("two players join by invite link and play champion rounds", async ({
   await host.getByRole("button", { name: "Play again" }).click();
   await expect(guest.getByRole("button", { name: "Ready up" })).toBeVisible();
 
-  await guest.getByRole("button", { name: "Leave" }).click();
-  await expect(
-    guest.getByRole("button", { name: "Create lobby" }),
-  ).toBeVisible();
+  await leaveRoom(guest);
   await expect(host.getByText("Invite players to start")).toBeVisible();
   // Only the newest: Playwright never reports a reloaded page's socket closed.
   await expect.poll(() => guestSockets.at(-1)?.isClosed()).toBe(true);
 
-  assertNoProductionHits(network);
-  await context.close();
+  await leaveRoom(host);
 });
 
 test("refuses a burst of new lobbies and drops the connection", async ({
