@@ -6,7 +6,12 @@ import type {
   VersusSend,
   VersusStanding,
 } from "../../../types/versus";
-import { actionMessage, elapsedSeconds, MODE_NAMES } from "../logic/messages";
+import {
+  actionMessage,
+  elapsedSeconds,
+  MODE_NAMES,
+  roundCount,
+} from "../logic/messages";
 import { formatClock } from "../logic/roundClock";
 import { bestRound, firstSolver, ordinal, roundsWon } from "../logic/standings";
 import CopyButton from "../../CopyButton";
@@ -27,12 +32,9 @@ const END_REASONS: Record<VersusEndReason, string | null> = {
 
 const clock = (ms: number) => formatClock(elapsedSeconds(ms) * 1000);
 
-const rounds = (count: number) =>
-  `${count} ${count === 1 ? "round" : "rounds"}`;
-
 function resultText(standings: VersusStanding[], played: number): string {
   return [
-    `Infinite LoLdle Versus, ${rounds(played)}`,
+    `Infinite LoLdle Versus, ${roundCount(played)}`,
     ...standings.map(
       (player, index) => `${index + 1}. ${player.nickname} ${player.score}`,
     ),
@@ -158,7 +160,7 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
   return (
     <>
       <TopBar>
-        <span className="vs-brand">{`Game over · ${rounds(history.length)}`}</span>
+        <span className="vs-brand">{`Game over · ${roundCount(history.length)}`}</span>
         <div className="vs-topbar__end">
           <CopyButton
             text={resultText(players, history.length)}
@@ -202,7 +204,7 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
               <p className="vs-muted">Winner</p>
               <h1>{winner.nickname}</h1>
               <p className="vs-muted">
-                {`${winner.score} points · won ${won.get(winner.playerId) ?? 0} of ${rounds(history.length)}`}
+                {`${winner.score} points · won ${won.get(winner.playerId) ?? 0} of ${roundCount(history.length)}`}
               </p>
             </>
           ) : (

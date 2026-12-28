@@ -44,7 +44,7 @@ test("two players on phones set up and finish a game", async ({
 
   const guest = await newGuest();
   await joinByLink(guest, link);
-  await expect(guest.getByText(/^8 players · 1 rounds? · 90 s$/)).toBeVisible();
+  await expect(guest.getByText("8 players · 1 round · 90 s")).toBeVisible();
   await startGame(host, [guest]);
   await guess(guest, await answerOf(code, 1));
   await expect(guest.getByRole("heading", { name: "Victory!" })).toBeVisible();

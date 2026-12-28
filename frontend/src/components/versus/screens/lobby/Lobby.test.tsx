@@ -442,4 +442,10 @@ describe("the settings panel on a small screen", () => {
       await within(screen.getByRole("dialog")).findByRole("alert"),
     ).toHaveTextContent("There are already more players than that.");
   });
+
+  it("says one round in the singular", () => {
+    stubMobile(true);
+    setup({ settings: { ...roomView().settings, rounds: 1 } });
+    expect(screen.getByText("6 players · 1 round · 90 s")).toBeInTheDocument();
+  });
 });

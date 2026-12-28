@@ -185,6 +185,9 @@ export function joinNames(names: string[]): string {
     : `${names.slice(0, -1).join(", ")} and ${last}`;
 }
 
+export const roundCount = (count: number): string =>
+  `${count} ${count === 1 ? "round" : "rounds"}`;
+
 export const tries = (count: number): string =>
   `${count} ${count === 1 ? "try" : "tries"}`;
 
