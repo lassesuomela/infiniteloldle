@@ -67,4 +67,36 @@ describe("rerollTarget", () => {
     );
     expect(tracking.markCurrentRoundAsGaveUp).not.toHaveBeenCalled();
   });
+
+  it("moves to another target when the current one is drawn", async () => {
+    const random = jest.spyOn(Math, "random").mockReturnValue(0);
+    const progress: Progress = {
+      ...itemProgress,
+      allIds: async () => [1, 2],
+      solvedIds: async () => [],
+    };
+    const user = userFixture({ currentItemId: 1 });
+
+    await rerollTarget(progress, user);
+    random.mockRestore();
+
+    expect(users.updateById).toHaveBeenCalledWith(user.id, {
+      currentItemId: 2,
+    });
+  });
+
+  it("keeps the current target when no other is unsolved", async () => {
+    const progress: Progress = {
+      ...itemProgress,
+      allIds: async () => [1],
+      solvedIds: async () => [],
+    };
+    const user = userFixture({ currentItemId: 1 });
+
+    await rerollTarget(progress, user);
+
+    expect(users.updateById).toHaveBeenCalledWith(user.id, {
+      currentItemId: 1,
+    });
+  });
 });

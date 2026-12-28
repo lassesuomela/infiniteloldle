@@ -3,6 +3,7 @@ import {
   BLUR_NAMES,
   limitLabel,
   MODE_NAMES,
+  roundCount,
   SCORING_NAMES,
 } from "../../logic/messages";
 
@@ -60,7 +61,7 @@ export function SettingsSummary({ settings }: { settings: VersusSettings }) {
   return (
     <div className="vs-muted">
       <p>
-        {`${settings.maxPlayers} players · ${settings.rounds} rounds · ${limitLabel(settings.timeLimitSec)}`}
+        {`${settings.maxPlayers} players · ${roundCount(settings.rounds)} · ${limitLabel(settings.timeLimitSec)}`}
       </p>
       <p>
         {MODES.filter((mode) => settings.modes.includes(mode))

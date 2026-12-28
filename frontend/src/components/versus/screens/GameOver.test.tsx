@@ -67,6 +67,13 @@ function setup(overrides: Partial<VersusRoomView> = {}) {
 const table = (name: string) => within(screen.getByRole("table", { name }));
 
 describe("GameOver", () => {
+  it("says one point in the singular", () => {
+    setup({
+      finalStandings: [{ playerId: 2, nickname: "Player 2", score: 1 }],
+    });
+    expect(screen.getByText("1 point · won 1 of 2 rounds")).toBeInTheDocument();
+  });
+
   it("shows the winner and the player's own result", () => {
     setup();
     expect(screen.getByText("Game over · 2 rounds")).toBeInTheDocument();

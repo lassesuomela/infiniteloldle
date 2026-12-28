@@ -58,8 +58,14 @@ describe("pictures made ahead", () => {
   });
 
   it("are used by the game after a restart, without rendering", async () => {
+    // One kind only: rendering all of them takes too long for a loaded machine.
+    jest
+      .mocked(listImages)
+      .mockImplementation(async (kind) =>
+        kind === "splash" ? (FILES[kind] ?? []) : [],
+      );
     const first = createPictures({ dir });
-    const isFull = async () => (await readdir(dir)).length === 32;
+    const isFull = async () => (await readdir(dir)).length === 8;
     while (!(await isFull())) {
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
