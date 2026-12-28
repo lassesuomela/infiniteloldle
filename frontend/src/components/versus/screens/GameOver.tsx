@@ -204,7 +204,7 @@ export default function GameOver({ view, send, onLeave }: GameOverProps) {
               <p className="vs-muted">Winner</p>
               <h1>{winner.nickname}</h1>
               <p className="vs-muted">
-                {`${winner.score} points · won ${won.get(winner.playerId) ?? 0} of ${roundCount(history.length)}`}
+                {`${winner.score} ${winner.score === 1 ? "point" : "points"} · won ${won.get(winner.playerId) ?? 0} of ${roundCount(history.length)}`}
               </p>
             </>
           ) : (
