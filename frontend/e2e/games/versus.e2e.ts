@@ -6,6 +6,7 @@ import {
   expect,
   guess,
   joinByLink,
+  leaveGame,
   leaveRoom,
   nickname,
   setOnlyMode,
@@ -20,13 +21,13 @@ const openCount = (sockets: WebSocket[]) =>
 
 const rows = (page: Page) => page.locator("#champions .champion-container");
 
-test("two players join by invite link and play champion rounds", async ({
+test("two players join by invite link and play champion rounds, then a second game", async ({
   player,
   newGuest,
   request,
   e2eEnv,
 }) => {
-  test.slow();
+  test.setTimeout(150_000);
   const host = player.page;
   const hostSockets = versusSockets(host);
   await host.getByRole("link", { name: "Versus", exact: true }).click();
@@ -104,7 +105,38 @@ test("two players join by invite link and play champion rounds", async ({
   await host.getByRole("button", { name: "Play again" }).click();
   await expect(guest.getByRole("button", { name: "Ready up" })).toBeVisible();
 
-  await leaveRoom(guest);
+  // The second game starts from nothing, so the first game's guess can be made again.
+  await startGame(host, [guest]);
+  const third = await answerOf(code, 1);
+  for (const page of [host, guest]) {
+    const scores = page
+      .getByRole("list", { name: "Scoreboard" })
+      .locator("li > strong");
+    await expect(scores).toHaveText(["0", "0"]);
+  }
+  const [again] = await wrongNames(
+    request,
+    e2eEnv.apiUrl,
+    "/champions",
+    third,
+    1,
+  );
+  if (!again) throw new Error("Needs a second champion");
+  // The countdown shows no guesses either way.
+  await expect(guest.locator("#guess-form")).toBeVisible({ timeout: 20_000 });
+  await expect(rows(guest)).toHaveCount(0);
+  await guess(guest, again);
+  await expect(rows(guest)).toHaveCount(1);
+  await guess(guest, third);
+  await expect(guest.getByRole("heading", { name: "Victory!" })).toBeVisible();
+
+  await expect(guest.locator(".vs-victory__scores strong")).toHaveText([
+    "1",
+    "0",
+  ]);
+
+  await leaveGame(guest);
+  await host.getByRole("button", { name: "Play again" }).click();
   await expect(host.getByText("Invite players to start")).toBeVisible();
   // Only the newest: Playwright never reports a reloaded page's socket closed.
   await expect.poll(() => guestSockets.at(-1)?.isClosed()).toBe(true);
