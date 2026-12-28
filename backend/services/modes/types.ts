@@ -1,6 +1,6 @@
 import type { Prisma, users } from "../../generated/prisma";
 
-type NextTarget = {
+export type NextTarget = {
   update: Prisma.usersUpdateInput;
   targetId: number;
   targetVariantId?: number;
