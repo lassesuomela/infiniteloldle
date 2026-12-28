@@ -7,6 +7,7 @@ import * as userV2 from "../models/v2/user";
 import * as schemas from "../schemas/versus";
 import { VersusError } from "../services/errors";
 import { createVersusEngine, type VersusUser } from "../services/versus/engine";
+import { createPictures } from "../services/versus/pictures";
 import {
   createVersusStatsRecorder,
   setVersusStatsSource,
@@ -54,7 +55,15 @@ function clientIp(socket: VersusSocket): string {
 
 export function attachVersus(
   server: HttpServer,
-  { corsOrigin }: { corsOrigin?: string | undefined } = {},
+  {
+    corsOrigin,
+    pictureDir,
+    pictureRefreshHour,
+  }: {
+    corsOrigin?: string | undefined;
+    pictureDir?: string | undefined;
+    pictureRefreshHour?: number;
+  } = {},
 ) {
   const io = new Server<
     Incoming,
@@ -71,15 +80,22 @@ export function attachVersus(
   const sessions = new Map<number, VersusSocket>();
   const limiters = createLimiters();
 
-  const engine = createVersusEngine({
-    state: (userId, view) => sessions.get(userId)?.emit("room:state", view),
-    asset: (userId, payload) =>
-      sessions.get(userId)?.emit("round:asset", payload),
-    stage: (userId, payload) =>
-      sessions.get(userId)?.emit("round:stage", payload),
-    removed: (userId, reason) =>
-      sessions.get(userId)?.emit("room:removed", { reason }),
+  const pictures = createPictures({
+    dir: pictureDir,
+    refreshHour: pictureRefreshHour,
   });
+  const engine = createVersusEngine(
+    {
+      state: (userId, view) => sessions.get(userId)?.emit("room:state", view),
+      asset: (userId, payload) =>
+        sessions.get(userId)?.emit("round:asset", payload),
+      stage: (userId, payload) =>
+        sessions.get(userId)?.emit("round:stage", payload),
+      removed: (userId, reason) =>
+        sessions.get(userId)?.emit("room:removed", { reason }),
+    },
+    { pictures: pictures.cache },
+  );
   const restored = engine.restore().catch((err: unknown) => {
     logger.error({ err }, "Failed to restore versus rooms");
   });
@@ -296,11 +312,21 @@ export function attachVersus(
   });
 
   return {
+    /**
+     * Pauses and saves every game before the process exits. The sockets stay
+     * open, so the clients see a lost connection and reconnect by themselves.
+     */
+    async suspend(): Promise<void> {
+      pictures.stop();
+      await Promise.all([engine.suspend(), stats.stop()]);
+    },
+
     async close(): Promise<void> {
       logger.info(
         { connections: io.engine.clientsCount },
         "Closing versus server",
       );
+      pictures.stop();
       engine.close();
       await io.close();
       setVersusStatsSource(null);

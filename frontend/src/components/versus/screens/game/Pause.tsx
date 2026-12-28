@@ -20,6 +20,7 @@ export function PauseOverlay({
   send: VersusSend;
 }) {
   const [error, setError] = useState("");
+  const isWaitingForPlayers = pause.waitingFor.length > 0;
   const names = pause.waitingFor.map((waiting) => waiting.nickname);
 
   const resume = () => {
@@ -31,18 +32,22 @@ export function PauseOverlay({
   return (
     <Overlay title="Game paused" className="vs-overlay--pause">
       <p>
-        {names.length > 0
+        {isWaitingForPlayers
           ? `${joinNames(names)} lost connection.`
-          : "Waiting for players."}
+          : "Getting the game ready again."}
       </p>
-      <div className="vs-ring" role="timer" aria-label="Time until resume">
-        <strong>{secondsUntil(pause.resumesAt, now)}</strong>
-        <small>seconds</small>
-      </div>
+      {isWaitingForPlayers && (
+        <div className="vs-ring" role="timer" aria-label="Time until resume">
+          <strong>{secondsUntil(pause.resumesAt, now)}</strong>
+          <small>seconds</small>
+        </div>
+      )}
       <p className="vs-muted">
-        {`The game resumes when they're back or the ${GAME_HOLD_MS / 1000} s run out.`}
+        {isWaitingForPlayers
+          ? `The game resumes when they're back or the ${GAME_HOLD_MS / 1000} s run out.`
+          : "It resumes by itself, with the time that was left."}
       </p>
-      {isHost && (
+      {isHost && isWaitingForPlayers && (
         <button type="button" className="vs-btn vs-btn--gold" onClick={resume}>
           Resume now
         </button>

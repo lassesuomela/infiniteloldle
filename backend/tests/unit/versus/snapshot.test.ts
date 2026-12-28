@@ -11,6 +11,7 @@ import {
   fakeTarget,
   lobby,
   playing,
+  rejection,
   user,
   type Harness,
 } from "../../helpers/versus";
@@ -131,6 +132,43 @@ describe("room modifiers", () => {
   });
 });
 
+describe("suspending for a restart", () => {
+  it("pauses running games and tells the players", async () => {
+    await playing(h, 2);
+
+    await h.engine.suspend();
+
+    expect(h.view(2).pause).toMatchObject({ waitingFor: [] });
+    await expect(rejection(h.engine.guess(1, "Ahri"))).resolves.toBe("PAUSED");
+  });
+
+  it("keeps the time played and the guesses made since the last save", async () => {
+    const code = await playing(h, 2, { timeLimitSec: 60 });
+    await h.engine.guess(1, "Ahri");
+    await advance(20_000);
+
+    await h.engine.suspend();
+    await restart();
+    await advance(5000);
+    restarted.engine.join(user(1), code);
+    restarted.engine.join(user(2), code);
+    await advance(0);
+
+    const { me, pause, round, serverNow } = restarted.view(1);
+    expect(pause).toBeNull();
+    expect(me.guesses.map((entry) => entry.guess)).toEqual(["Ahri"]);
+    expect((round?.endsAt ?? 0) - serverNow).toBe(40_000);
+  });
+
+  it("doesn't pause a lobby", async () => {
+    lobby(h, 2);
+
+    await h.engine.suspend();
+
+    expect(h.view(1)).toMatchObject({ phase: "lobby", pause: null });
+  });
+});
+
 describe("after a restart", () => {
   const speed = { scoring: "speed", timeLimitSec: 60 } as const;
 
@@ -146,13 +184,13 @@ describe("after a restart", () => {
       2,
     ]);
     restarted.engine.join(user(2), code);
+    await advance(0);
 
     expect(restarted.view(2)).toMatchObject({
       phase: "in_round",
       pause: null,
       players: [{ score: 100 }, { score: 0 }],
     });
-    await advance(0);
     expect(restarted.assets.map((a) => a.userId)).toContain(2);
     await advance(60_000);
     expect(restarted.view(2).phase).toBe("round_end");
@@ -162,12 +200,102 @@ describe("after a restart", () => {
     const code = await playing(h, 3);
     await restart();
     for (const id of [1, 2, 3]) restarted.engine.join(user(id), code);
+    await advance(0);
 
     for (let n = 0; n < 2; n++) {
       restarted.engine.disconnect(3);
       expect(restarted.view(1).pause).not.toBeNull();
       restarted.engine.join(user(3), code);
     }
+  });
+
+  describe("while the picture is being made again", () => {
+    let finishPicture: () => void;
+    let failPicture: () => void;
+
+    beforeEach(() => {
+      const made = new Promise<void>((resolve, reject) => {
+        finishPicture = resolve;
+        failPicture = () => reject(new Error("broken"));
+      });
+      restarted.engine.close();
+      restarted = createHarness(async (...args) => {
+        await made;
+        return fakePrepare(...args);
+      });
+    });
+
+    async function backInRound() {
+      const code = await playing(h, 2, speed);
+      await advance(10_000);
+      await h.engine.suspend();
+      await restart();
+      restarted.engine.join(user(1), code);
+      restarted.engine.join(user(2), code);
+      await advance(20_000);
+      return code;
+    }
+
+    it("stays paused with everyone back, and refuses guesses at once", async () => {
+      await backInRound();
+
+      expect(restarted.view(1).pause).toMatchObject({ waitingFor: [] });
+      await expect(
+        rejection(restarted.engine.guess(1, answerName(1))),
+      ).resolves.toBe("PAUSED");
+    });
+
+    it("resumes with the time that was left once it is ready", async () => {
+      await backInRound();
+
+      finishPicture();
+      await advance(0);
+
+      const { pause, round, serverNow } = restarted.view(1);
+      expect(pause).toBeNull();
+      expect((round?.endsAt ?? 0) - serverNow).toBe(50_000);
+      expect(round?.asset).not.toBeNull();
+      expect(restarted.assets.map((a) => a.userId)).toEqual([1, 2]);
+      await expect(restarted.engine.guess(1, answerName(1))).resolves.toEqual({
+        correct: true,
+      });
+    });
+
+    it("can't be resumed early by the host", async () => {
+      await backInRound();
+
+      restarted.engine.resume(1);
+
+      expect(restarted.view(1).pause).not.toBeNull();
+    });
+
+    it("ends the game when the picture can't be made", async () => {
+      const error = jest
+        .spyOn(logger, "error")
+        .mockImplementation(() => undefined);
+      await backInRound();
+
+      failPicture();
+      await advance(0);
+
+      expect(restarted.view(1)).toMatchObject({
+        phase: "game_end",
+        endReason: "content_unavailable",
+      });
+      error.mockRestore();
+    });
+
+    it("leaves a new game alone when the picture comes too late", async () => {
+      await backInRound();
+      restarted.engine.leave(2);
+      expect(restarted.view(1).phase).toBe("game_end");
+
+      finishPicture();
+      await advance(0);
+
+      expect(restarted.view(1).phase).toBe("game_end");
+      expect(restarted.assets).toEqual([]);
+    });
   });
 
   it("never sends an older state version than before", async () => {

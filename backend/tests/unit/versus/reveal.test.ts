@@ -8,6 +8,7 @@ import {
   answerName,
   createHarness,
   fakeContent,
+  fakePrepare,
   lobby,
   playing,
   user,
@@ -29,6 +30,7 @@ let h: Harness;
 beforeEach(() => {
   jest.useFakeTimers();
   let n = 0;
+  jest.mocked(loadContent).mockClear();
   jest.mocked(loadContent).mockImplementation(async () => fakeContent(++n));
   h = createHarness();
 });
@@ -177,5 +179,149 @@ describe("the round picture", () => {
     expect(h.assets[0]?.payload.asset).toEqual({ kind: "none" });
     expect(h.view(1).round?.asset).toBeNull();
     expect(h.stages).toEqual([]);
+  });
+});
+
+describe("the next round's picture", () => {
+  // Rounds take 15 s to follow each other; the picture is wanted at once then.
+  const solveRound = (n: number) => h.engine.guess(1, answerName(n));
+  const TWO_ROUNDS = { ...SETTINGS, rounds: 2 };
+
+  it("is prepared on the result screen and sent when the round is due", async () => {
+    await playing(h, 2, TWO_ROUNDS);
+    expect(loadContent).toHaveBeenCalledTimes(1);
+
+    await solveRound(1);
+    await advance(0);
+    expect(loadContent).toHaveBeenCalledTimes(2);
+    expect(jest.mocked(loadContent).mock.lastCall?.[1].answers).toEqual([
+      answerName(1),
+    ]);
+    // Nothing about it leaves the server before its round.
+    expect(h.assets).toHaveLength(2);
+    expect(JSON.stringify(h.view(1))).not.toContain(answerName(2));
+
+    await advance(RULES.nextRoundMs);
+    expect(loadContent).toHaveBeenCalledTimes(2);
+    expect(h.view(1).round?.number).toBe(2);
+    expect(h.assets).toHaveLength(4);
+  });
+
+  it("is prepared once, whatever else happens on the result screen", async () => {
+    await playing(h, 2, TWO_ROUNDS);
+    await solveRound(1);
+    h.engine.chat(1, "hello");
+    h.engine.chat(2, "hi");
+    await advance(1000);
+
+    expect(loadContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("is loaded again when preparing it early failed", async () => {
+    await playing(h, 2, TWO_ROUNDS);
+    jest.mocked(loadContent).mockRejectedValueOnce(new Error("no database"));
+    await solveRound(1);
+    await advance(RULES.nextRoundMs);
+
+    expect(loadContent).toHaveBeenCalledTimes(3);
+    expect(h.view(1)).toMatchObject({
+      phase: "preparing_round",
+      round: { number: 2 },
+    });
+  });
+
+  it("lets a first round go ahead of it", async () => {
+    h.engine.close();
+    const order: string[] = [];
+    const unblock: (() => void)[] = [];
+    h = createHarness(async (asset) => {
+      order.push(asset.kind === "none" ? "none" : asset.name);
+      if (order.length > 1) {
+        await new Promise<void>((resolve) => unblock.push(resolve));
+      }
+      return fakePrepare(asset);
+    });
+    await playing(h, 2, TWO_ROUNDS);
+    await solveRound(1);
+    await advance(0);
+    expect(order).toEqual(["art/1", "art/2"]);
+
+    // The early picture is still rendering, and doesn't hold up a new game.
+    const code = h.engine.create(user(11)).roomCode;
+    h.engine.join(user(12), code);
+    h.engine.start(11, true);
+    await advance(0);
+    expect(order).toEqual(["art/1", "art/2", "art/3"]);
+    for (const resolve of unblock) resolve();
+  });
+
+  it("is not prepared after the last round", async () => {
+    await playing(h, 2, { ...SETTINGS, rounds: 1 });
+    await solveRound(1);
+    await advance(RULES.nextRoundMs);
+
+    expect(loadContent).toHaveBeenCalledTimes(1);
+    expect(h.view(1).phase).toBe("game_end");
+  });
+
+  it("is dropped when the game ends before its round", async () => {
+    await playing(h, 2, TWO_ROUNDS);
+    await solveRound(1);
+    h.engine.leave(2);
+    await advance(RULES.nextRoundMs);
+
+    expect(h.view(1).phase).toBe("game_end");
+    expect(h.assets).toHaveLength(2);
+  });
+});
+
+describe("a picture two rooms draw", () => {
+  it("is rendered once, but each room gets its own id and key", async () => {
+    h.engine.close();
+    const prepare = jest.fn(fakePrepare);
+    h = createHarness(prepare);
+    jest.mocked(loadContent).mockImplementation(async () => fakeContent(1));
+    lobby(h, 2, SETTINGS);
+    const code = h.engine.create(user(11)).roomCode;
+    h.engine.join(user(12), code);
+    h.engine.start(1, true);
+    h.engine.start(11, true);
+    await advance(0);
+
+    expect(prepare).toHaveBeenCalledTimes(1);
+    const [first, second] = [sealedFor(1), sealedFor(11)];
+    expect(first.id).not.toBe(second.id);
+    expect(first.data).not.toBe(second.data);
+    expect(sealedFor(2)).toEqual(first);
+    // The name would give the answer away.
+    expect(JSON.stringify([h.assets, h.sent, h.stages])).not.toContain("art/1");
+  });
+});
+
+describe("a picture that can't be made", () => {
+  const broken = async () => {
+    throw new Error("no such file");
+  };
+
+  it("is replaced by another pick", async () => {
+    h.engine.close();
+    h = createHarness(jest.fn(fakePrepare).mockImplementationOnce(broken));
+    await playing(h, 2, SETTINGS);
+
+    expect(loadContent).toHaveBeenCalledTimes(2);
+    expect(h.view(1).phase).toBe("in_round");
+  });
+
+  it("ends the game when no pick works", async () => {
+    h.engine.close();
+    h = createHarness(broken);
+    lobby(h, 2, SETTINGS);
+    h.engine.start(1, true);
+    await advance(0);
+
+    expect(h.view(1)).toMatchObject({
+      phase: "game_end",
+      endReason: "content_unavailable",
+    });
   });
 });

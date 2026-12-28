@@ -11,14 +11,16 @@ import type { LoadedTarget } from "../modes/types";
 import type { VersusFeedback } from "../../types/versus";
 import {
   MAX_BLUR,
+  pictureKey,
   prepareAsset,
+  reissue,
   stageBlur,
   type PictureModifiers,
   type PrepareAsset,
   type PreparedAsset,
 } from "./assets";
 import { addMessage } from "./chat";
-import { loadContent, loadTarget } from "./content";
+import { loadContent, loadTarget, type Content } from "./content";
 import {
   advanceClock,
   applyGuess,
@@ -39,6 +41,8 @@ import {
   type Round,
   type VersusUser,
 } from "./room";
+import { createPictureCache, type PictureCache } from "./pictureCache";
+import type { RenderJob } from "./renderQueue";
 import { isRevealed, nextStageAt, stageFor } from "./reveal";
 import { deleteRoom, loadRooms, saveRoom, touchRoom } from "./snapshot";
 import { viewFor } from "./view";
@@ -56,6 +60,12 @@ export type VersusNotifier = {
   removed: (userId: number, reason: "kicked" | "closed") => void;
 };
 
+type PreparedRound = {
+  content: Content;
+  asset: PreparedAsset | null;
+  isCached: boolean;
+};
+
 type Runtime = {
   room: Room;
   // Guesses and timers run one at a time, in the order they arrived.
@@ -69,6 +79,16 @@ type Runtime = {
     sent: Map<number, number>;
   } | null;
   loading: string | null;
+  // The round this room was restored in. Its game stays paused until the round
+  // is loaded again.
+  restoredRound: string | null;
+  reloading: string | null;
+  // The next round, prepared while the result screen shows. Null when it failed.
+  upcoming: {
+    key: string;
+    job: RenderJob;
+    round: Promise<PreparedRound | null>;
+  } | null;
   saved: string;
   // Who opened the room. Not stored, so restored rooms don't count against anyone.
   creatorIp: string | null;
@@ -79,6 +99,9 @@ type Runtime = {
 };
 
 const CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+// An image file can be missing or broken, and another pick may well work.
+const PICTURE_ATTEMPTS = 5;
 
 const randomCode = (): string =>
   Array.from({ length: 8 }, () =>
@@ -114,15 +137,24 @@ const isAbandoned = (room: Room): boolean =>
  * Creates the in-memory room manager: the rooms, their timers, and what gets sent
  * to whom. The rules live in the sibling modules.
  *
- * Call `restore()` once at startup, and `close()` on shutdown. Guesses and timers
+ * Call `restore()` once at startup, `suspend()` before the process exits and
+ * `close()` to drop everything. Guesses and timers
  * for a room run one at a time, in arrival order.
  */
 export function createVersusEngine(
   notifier: VersusNotifier,
-  { prepare = prepareAsset }: { prepare?: PrepareAsset } = {},
+  {
+    prepare = prepareAsset,
+    pictures = createPictureCache(),
+  }: { prepare?: PrepareAsset; pictures?: PictureCache } = {},
 ) {
   const rooms = new Map<string, Runtime>();
   const roomOf = new Map<number, string>();
+  let isSuspended = false;
+
+  const mayResume = ({ room, restoredRound }: Runtime): boolean =>
+    !isSuspended &&
+    (restoredRound === null || room.round?.id !== restoredRound);
 
   const runtimeFor = (
     room: Room,
@@ -134,6 +166,9 @@ export function createVersusEngine(
     timer: null,
     current: null,
     loading: null,
+    restoredRound: null,
+    reloading: null,
+    upcoming: null,
     saved: "",
     activeAt: Date.now(),
     activePhase: room.phase,
@@ -252,7 +287,7 @@ export function createVersusEngine(
             close(runtime);
             return;
           }
-          advanceClock(room, Date.now());
+          advanceClock(room, Date.now(), mayResume(runtime));
           commit(runtime);
         }).catch((err: unknown) => {
           logger.error({ err, code: room.code }, "Versus timer failed");
@@ -279,7 +314,7 @@ export function createVersusEngine(
   function commit(runtime: Runtime): void {
     const { room } = runtime;
     const now = Date.now();
-    settle(room, now);
+    settle(room, now, mayResume(runtime));
     // A game that just ended is counted from its end, not from the last guess.
     if (isPlaying(room) || room.phase !== runtime.activePhase) {
       runtime.activeAt = now;
@@ -293,6 +328,7 @@ export function createVersusEngine(
     pushStages(runtime, now);
     persist(runtime, now);
     schedule(runtime, now);
+    prepareUpcoming(runtime);
     if (
       room.phase === "preparing_round" &&
       !room.round &&
@@ -328,10 +364,93 @@ export function createVersusEngine(
     pushStages(runtime, Date.now());
   }
 
+  async function pictureFor(
+    asset: Content["asset"],
+    settings: VersusSettings,
+    job: RenderJob = { isUrgent: true },
+  ): Promise<{ asset: PreparedAsset | null; isCached: boolean }> {
+    if (asset.kind === "none") return { asset: null, isCached: false };
+    const modifiers = pictureOf(settings);
+    const { picture, isHit } = await pictures.get(
+      pictureKey(asset.name, modifiers),
+      job,
+      async () => {
+        const made = await prepare(asset, modifiers);
+        if (!made) throw new Error("No round picture was made");
+        return made;
+      },
+    );
+    return { asset: reissue(picture), isCached: isHit };
+  }
+
+  async function prepareRound(
+    room: Room,
+    job?: RenderJob,
+  ): Promise<PreparedRound> {
+    let failure: unknown;
+    for (let attempt = 0; attempt < PICTURE_ATTEMPTS; attempt++) {
+      // Each retry only runs if the picture before it failed.
+      // oxlint-disable-next-line no-await-in-loop
+      const content = await loadContent(room.settings.modes, {
+        targets: room.usedTargets,
+        answers: room.usedAnswers,
+      });
+      try {
+        // oxlint-disable-next-line no-await-in-loop
+        const picture = await pictureFor(content.asset, room.settings, job);
+        return { content, ...picture };
+      } catch (err) {
+        failure = err;
+        logger.warn(
+          {
+            err,
+            mode: content.mode,
+            attempt: attempt + 1,
+            of: PICTURE_ATTEMPTS,
+          },
+          "Versus picture failed",
+        );
+      }
+    }
+    throw new Error("Could not make a versus picture", { cause: failure });
+  }
+
+  // Rendering a picture takes long enough to wait for, and the result screen is
+  // time nobody notices. Settings are locked until the game ends.
+  function prepareUpcoming(runtime: Runtime): void {
+    const { room } = runtime;
+    if (!isPlaying(room)) {
+      runtime.upcoming = null;
+      return;
+    }
+    const key = roundKey(room);
+    if (
+      room.phase !== "round_end" ||
+      room.roundNumber >= room.settings.rounds ||
+      runtime.upcoming?.key === key
+    ) {
+      return;
+    }
+    const job: RenderJob = { isUrgent: false };
+    logger.debug(
+      { code: room.code, roundNumber: room.roundNumber + 1 },
+      "Preparing the next versus round early",
+    );
+    const round = prepareRound(room, job).catch((err: unknown) => {
+      logger.warn(
+        { err, code: room.code },
+        "Failed to prepare a versus round early",
+      );
+      return null;
+    });
+    runtime.upcoming = { key, job, round };
+  }
+
   async function load(runtime: Runtime): Promise<void> {
     const { room } = runtime;
     const key = roundKey(room);
     runtime.loading = key;
+    const startedAt = Date.now();
     // The room may have moved on while the content was loading.
     const isWanted = () =>
       rooms.get(room.code) === runtime &&
@@ -339,15 +458,21 @@ export function createVersusEngine(
       room.phase === "preparing_round" &&
       !room.round;
     try {
-      const content = await loadContent(room.settings.modes, {
-        targets: room.usedTargets,
-        answers: room.usedAnswers,
-      });
+      const { upcoming } = runtime;
+      runtime.upcoming = null;
+      if (upcoming) pictures.hurry(upcoming.job);
+      const early = upcoming?.key === key ? await upcoming.round : null;
+      if (upcoming && !early) {
+        logger.debug(
+          { code: room.code, isStale: upcoming.key !== key },
+          "Versus round prepared early was not usable",
+        );
+      }
+      if (!isWanted()) return;
+      const { content, asset, isCached } = early ?? (await prepareRound(room));
       if (!isWanted()) return;
       const id = randomUUID();
       const { target, mode, pickedId, targetRef } = content;
-      const asset = await prepare(content.asset, pictureOf(room.settings));
-      if (!isWanted()) return;
       attachRound(
         room,
         { id, mode, pickedId, targetRef, answer: target.answer },
@@ -362,6 +487,10 @@ export function createVersusEngine(
           gameNumber: room.gameNumber,
           roundNumber: room.roundNumber,
           hasAsset: asset !== null,
+          isCached,
+          wasEarly: early !== null,
+          loadMs: Date.now() - startedAt,
+          cacheBytes: pictures.bytes(),
         },
         "Versus round loaded",
       );
@@ -378,17 +507,37 @@ export function createVersusEngine(
   }
 
   // Rooms restored from Redis have a round but nothing loaded for it yet.
-  async function currentTarget(runtime: Runtime, round: Round) {
-    if (runtime.current?.roundId === round.id) return runtime.current;
-    const target = await loadTarget(round.mode, round.targetRef);
-    if (!target) throw new Error("Round target no longer exists");
-    const asset = await prepare(
-      await target.asset(),
-      pictureOf(runtime.room.settings),
-    );
-    if (runtime.current?.roundId === round.id) return runtime.current;
-    runtime.current = { roundId: round.id, target, asset, sent: new Map() };
-    return runtime.current;
+  async function reload(runtime: Runtime, round: Round): Promise<void> {
+    const { room } = runtime;
+    // The room may have moved on while the picture was made.
+    const isWanted = () =>
+      rooms.get(room.code) === runtime && room.round?.id === round.id;
+    runtime.reloading = round.id;
+    try {
+      const target = await loadTarget(round.mode, round.targetRef);
+      if (!target) throw new Error("Round target no longer exists");
+      const { asset } = await pictureFor(await target.asset(), room.settings);
+      if (!isWanted()) return;
+      runtime.current = { roundId: round.id, target, asset, sent: new Map() };
+      runtime.restoredRound = null;
+      logger.info(
+        { code: room.code, roundId: round.id, mode: round.mode },
+        "Versus round reloaded after a restart",
+      );
+      sendAsset(
+        runtime,
+        room.players.filter((p) => p.connected).map((p) => p.id),
+      );
+    } catch (err) {
+      logger.error({ err, code: room.code }, "Failed to reload a versus round");
+      if (!isWanted()) return;
+      if (room.phase !== "round_end") {
+        finish(room, "content_unavailable", Date.now());
+      }
+    } finally {
+      if (runtime.reloading === round.id) runtime.reloading = null;
+    }
+    commit(runtime);
   }
 
   function resendAsset(runtime: Runtime, userId: number): void {
@@ -398,16 +547,11 @@ export function createVersusEngine(
       sendAsset(runtime, [userId]);
       return;
     }
-    currentTarget(runtime, round)
-      .then(() => {
-        if (rooms.get(runtime.room.code) !== runtime) return;
-        sendAsset(runtime, [userId]);
-        // The key of a picture prepared again after a restart is new.
-        publish(runtime, Date.now());
-      })
-      .catch((err: unknown) => {
-        logger.error({ err, userId }, "Failed to resend a versus round");
-      });
+    // A reload sends the round to everyone who is connected by then.
+    if (runtime.reloading === round.id) return;
+    reload(runtime, round).catch((err: unknown) => {
+      logger.error({ err, userId }, "Failed to resend a versus round");
+    });
   }
 
   function leaveCurrent(userId: number): void {
@@ -555,7 +699,11 @@ export function createVersusEngine(
       const { room } = runtime;
       return enqueue(runtime, async () => {
         const round = checkGuess(room, userId, guess, receivedAt);
-        const { target } = await currentTarget(runtime, round);
+        const { current } = runtime;
+        if (current?.roundId !== round.id) {
+          throw new Error("Versus round is not loaded");
+        }
+        const { target } = current;
         const result = await target.evaluate(guess, {
           simpleResource: room.settings.simpleResource,
         });
@@ -600,12 +748,35 @@ export function createVersusEngine(
       const saved = await loadRooms();
       for (const { room, savedAt } of saved) {
         const runtime = runtimeFor(room);
+        // The result screen can be shown without the picture.
+        if (room.phase !== "round_end") {
+          runtime.restoredRound = room.round?.id ?? null;
+        }
         presence.disconnectAll(room, savedAt, Date.now());
         rooms.set(room.code, runtime);
         for (const { id } of room.players) roomOf.set(id, room.code);
         commit(runtime);
       }
       logger.info({ rooms: saved.length }, "Restored versus rooms");
+    },
+
+    /**
+     * Pauses every running game and saves all rooms as they are now, so the next
+     * process continues from this moment. Nothing resumes afterwards.
+     */
+    async suspend() {
+      isSuspended = true;
+      const now = Date.now();
+      await Promise.all(
+        [...rooms.values()].map((runtime) => {
+          const { room } = runtime;
+          if (isPlaying(room)) room.pausedAt ??= now;
+          commit(runtime);
+          // `commit` skips the write when only guesses changed.
+          return saveRoom(room, now);
+        }),
+      );
+      logger.info({ rooms: rooms.size }, "Versus rooms suspended");
     },
 
     /** How many rooms there are, by what they are doing, and who is connected to them. */

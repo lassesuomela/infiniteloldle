@@ -5,3 +5,4 @@
 .vscode
 .agent/
 node_modules/
+docs/superpowers*

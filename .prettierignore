@@ -14,3 +14,4 @@ package-lock.json
 *.md
 
 venv/
+backend/load-reports/

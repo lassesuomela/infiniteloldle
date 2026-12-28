@@ -37,6 +37,9 @@ services:
     restart: unless-stopped
     environment:
       - DOCKER_APP_PORT=8080
+      - PICTURE_CACHE_DIR=/app/picture-cache
+    volumes:
+      - loldle-pictures:/app/picture-cache
     networks:
       - mynetwork
     healthcheck:
@@ -82,4 +85,5 @@ services:
 
 volumes:
   loldle-mysql:
+  loldle-pictures:
   loldle-redis:

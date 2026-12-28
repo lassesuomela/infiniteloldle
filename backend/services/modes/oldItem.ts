@@ -1,5 +1,5 @@
 import * as oldItemV2 from "../../models/v2/oldItem";
-import { readImage } from "../images";
+import { imageAsset } from "./imageAsset";
 import { oldItemProgress } from "./progress";
 import type { GameMode, LoadedTarget } from "./types";
 
@@ -16,10 +16,7 @@ const loadTarget = async (
       key: target.old_item_key ?? "",
       title: null,
     },
-    asset: async () => ({
-      kind: "image",
-      source: await readImage("oldItems", `${target.old_item_key}.webp`),
-    }),
+    asset: async () => imageAsset("oldItems", `${target.old_item_key}.webp`),
     evaluate: async (guess) => {
       const guessed = await oldItemV2.findByName(guess);
       if (!guessed) return null;

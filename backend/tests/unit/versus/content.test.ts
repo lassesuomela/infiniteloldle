@@ -59,7 +59,7 @@ describe("picking a round", () => {
     await expect(loadContent(["splash"], unused)).resolves.toMatchObject({
       pickedId: 1,
       targetRef: 40,
-      asset: { kind: "image", source: Buffer.from("art") },
+      asset: { kind: "image", name: "splash/Ahri_1.webp" },
     });
   });
 
@@ -106,14 +106,10 @@ describe("picking a round", () => {
     jest
       .mocked(oldItemV2.findById)
       .mockResolvedValue({ id: 12, name: "Wriggle", old_item_key: "w" });
-    images
-      .mockRejectedValueOnce(new Error("ENOENT"))
-      .mockResolvedValue(Buffer.from("png"));
-
     await expect(loadContent(["oldItem"], unused)).resolves.toMatchObject({
-      asset: { source: Buffer.from("png") },
+      asset: { name: "oldItems/w.webp" },
     });
-    expect(logger.warn).toHaveBeenCalledTimes(2);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
   });
 
   it("fails when there is nothing to pick", async () => {

@@ -26,6 +26,12 @@ export const readBase64 = async (
 export const readImage = (kind: ImageKind, fileName: string): Promise<Buffer> =>
   fsp.readFile(imagePath(kind, fileName));
 
+/** The file names of every image of one kind. */
+export const listImages = async (kind: ImageKind): Promise<string[]> =>
+  (await fsp.readdir(imagePath(kind, ""))).filter((name) =>
+    name.endsWith(".webp"),
+  );
+
 export const cropCentreBase64 = async (
   kind: ImageKind,
   fileName: string,

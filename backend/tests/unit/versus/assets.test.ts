@@ -2,7 +2,9 @@ import { createDecipheriv } from "crypto";
 import sharp from "sharp";
 import {
   MAX_BLUR,
+  pictureKey,
   prepareAsset,
+  reissue,
   stageBlur,
   STAGES,
 } from "../../../services/versus/assets";
@@ -34,6 +36,14 @@ const unseal = (sealed: { iv: string; data: string }, key: Buffer): Buffer => {
   ]);
 };
 
+const plain = { monochrome: false, flipped: false, blur: "smooth" } as const;
+
+const image = (bytes: Buffer) => ({
+  kind: "image" as const,
+  name: "art",
+  read: async () => bytes,
+});
+
 describe("stageBlur", () => {
   it("falls evenly from the full blur to none", () => {
     expect(STAGES).toBe(24);
@@ -49,7 +59,7 @@ describe("prepareAsset", () => {
   });
 
   it("makes the stages, from small and blurred to a full sharp picture", async () => {
-    const prepared = await prepareAsset({ kind: "image", source });
+    const prepared = await prepareAsset(image(source));
     if (!prepared) throw new Error("Nothing prepared");
 
     expect(prepared.stages).toHaveLength(STAGES);
@@ -68,7 +78,7 @@ describe("prepareAsset", () => {
   });
 
   it("seals the first stage with its key", async () => {
-    const prepared = await prepareAsset({ kind: "image", source });
+    const prepared = await prepareAsset(image(source));
     if (!prepared) throw new Error("Nothing prepared");
 
     expect(prepared.key).toHaveLength(32);
@@ -76,10 +86,10 @@ describe("prepareAsset", () => {
     expect(() => unseal(prepared.sealed, Buffer.alloc(32, 1))).toThrow();
   });
 
-  it("never sends the same bytes twice", async () => {
+  it("looks different each time it is rendered", async () => {
     const [first, second] = await Promise.all([
-      prepareAsset({ kind: "image", source }),
-      prepareAsset({ kind: "image", source }),
+      prepareAsset(image(source)),
+      prepareAsset(image(source)),
     ]);
     if (!first || !second) throw new Error("Nothing prepared");
 
@@ -91,6 +101,48 @@ describe("prepareAsset", () => {
       );
     }
     expect(first.stages.some((stage) => stage.equals(source))).toBe(false);
+  });
+});
+
+describe("a round's own copy of a shared picture", () => {
+  it("has its own id and key, and shares the stages", async () => {
+    const shared = await prepareAsset(image(source));
+    if (!shared) throw new Error("Nothing prepared");
+    const [first, second] = [reissue(shared), reissue(shared)];
+
+    expect(new Set([shared.id, first.id, second.id]).size).toBe(3);
+    expect(first.key.equals(second.key)).toBe(false);
+    expect(first.sealed.data).not.toBe(second.sealed.data);
+    expect(() => unseal(first.sealed, second.key)).toThrow();
+    expect(unseal(first.sealed, first.key)).toEqual(shared.stages[0]);
+    for (const [index, stage] of shared.stages.entries()) {
+      expect(first.stages[index]).toBe(stage);
+    }
+  });
+});
+
+describe("the memory of a picture", () => {
+  it("is one block of exactly its size", async () => {
+    const prepared = await prepareAsset(image(source));
+    if (!prepared) throw new Error("Nothing prepared");
+    const blocks = new Set(prepared.stages.map((stage) => stage.buffer));
+    expect([...blocks].map((block) => block.byteLength)).toEqual([
+      prepared.stages.reduce((sum, { length }) => sum + length, 0),
+    ]);
+  });
+});
+
+describe("pictureKey", () => {
+  it("differs for every picture and way of altering it", () => {
+    const keys = [
+      pictureKey("a", plain),
+      pictureKey("b", plain),
+      pictureKey("a", { ...plain, blur: "blocky" }),
+      pictureKey("a", { ...plain, monochrome: true }),
+      pictureKey("a", { ...plain, flipped: true }),
+    ];
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(pictureKey("a", { ...plain })).toBe(keys[0]);
   });
 });
 
@@ -130,14 +182,12 @@ const colourSpread = (data: Buffer): number => {
   return spread;
 };
 
-const plain = { monochrome: false, flipped: false, blur: "smooth" } as const;
-
 describe("monochrome", () => {
   it("takes the colour out of every stage", async () => {
-    const prepared = await prepareAsset(
-      { kind: "image", source },
-      { ...plain, monochrome: true },
-    );
+    const prepared = await prepareAsset(image(source), {
+      ...plain,
+      monochrome: true,
+    });
     if (!prepared) throw new Error("Nothing prepared");
 
     for (const stage of prepared.stages) {
@@ -147,7 +197,7 @@ describe("monochrome", () => {
   });
 
   it("leaves a coloured picture coloured otherwise", async () => {
-    const prepared = await prepareAsset({ kind: "image", source }, plain);
+    const prepared = await prepareAsset(image(source), plain);
     if (!prepared) throw new Error("Nothing prepared");
 
     const last = prepared.stages[STAGES - 1] ?? source;
@@ -170,10 +220,11 @@ describe("a picture with transparency", () => {
         .webp({ lossless: true })
         .toBuffer();
 
-      const prepared = await prepareAsset(
-        { kind: "image", source: icon },
-        { monochrome: true, flipped: false, blur },
-      );
+      const prepared = await prepareAsset(image(icon), {
+        monochrome: true,
+        flipped: false,
+        blur,
+      });
 
       for (const stage of prepared?.stages ?? []) {
         // eslint-disable-next-line no-await-in-loop
@@ -194,14 +245,11 @@ describe("flipped", () => {
 
   it("turns the sharp picture upside down", async () => {
     const marked = await markedSource();
-    const flipped = await prepareAsset(
-      { kind: "image", source: marked },
-      { ...plain, flipped: true },
-    );
-    const upright = await prepareAsset(
-      { kind: "image", source: marked },
-      plain,
-    );
+    const flipped = await prepareAsset(image(marked), {
+      ...plain,
+      flipped: true,
+    });
+    const upright = await prepareAsset(image(marked), plain);
     if (!flipped || !upright) throw new Error("Nothing prepared");
 
     const [first, last] = [
@@ -240,10 +288,10 @@ describe("blocky blur", () => {
   const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
   it("makes square blocks that get finer at every stage", async () => {
-    const prepared = await prepareAsset(
-      { kind: "image", source },
-      { ...plain, blur: "blocky" },
-    );
+    const prepared = await prepareAsset(image(source), {
+      ...plain,
+      blur: "blocky",
+    });
     if (!prepared) throw new Error("Nothing prepared");
 
     const counts: number[] = [];
@@ -266,11 +314,11 @@ describe("blocky blur", () => {
   });
 
   it("ends on the sharp picture", async () => {
-    const smooth = await prepareAsset({ kind: "image", source }, plain);
-    const blocky = await prepareAsset(
-      { kind: "image", source },
-      { ...plain, blur: "blocky" },
-    );
+    const smooth = await prepareAsset(image(source), plain);
+    const blocky = await prepareAsset(image(source), {
+      ...plain,
+      blur: "blocky",
+    });
     if (!smooth || !blocky) throw new Error("Nothing prepared");
 
     const [a, b] = [smooth.stages[STAGES - 1], blocky.stages[STAGES - 1]];
@@ -286,10 +334,11 @@ describe("blocky blur", () => {
   });
 
   it("combines with monochrome and flipping", async () => {
-    const prepared = await prepareAsset(
-      { kind: "image", source },
-      { monochrome: true, flipped: true, blur: "blocky" },
-    );
+    const prepared = await prepareAsset(image(source), {
+      monochrome: true,
+      flipped: true,
+      blur: "blocky",
+    });
     if (!prepared) throw new Error("Nothing prepared");
 
     expect(prepared.stages).toHaveLength(STAGES);
@@ -305,10 +354,10 @@ describe("blocky blur", () => {
       .webp({ lossless: true })
       .toBuffer();
 
-    const prepared = await prepareAsset(
-      { kind: "image", source: tiny },
-      { ...plain, blur: "blocky" },
-    );
+    const prepared = await prepareAsset(image(tiny), {
+      ...plain,
+      blur: "blocky",
+    });
 
     expect(prepared?.stages).toHaveLength(STAGES);
   });

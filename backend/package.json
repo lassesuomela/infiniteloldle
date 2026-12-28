@@ -7,6 +7,7 @@
     "start": "node dist/server.js",
     "dev": "tsx watch server.ts",
     "test": "jest --detectOpenHandles --runInBand --forceExit",
+    "load:versus": "tsx tests/load/versus.ts",
     "db:gen": "npx prisma generate",
     "db:migrate": "npx prisma migrate dev",
     "db:push": "npx prisma db push",

@@ -22,7 +22,10 @@ export type Progress = {
 };
 
 // The source picture of a versus round, before versus/assets.ts prepares it.
-export type RoundAsset = { kind: "none" } | { kind: "image"; source: Buffer };
+// `name` says which picture it is, so it must stay on the server.
+export type RoundAsset =
+  | { kind: "none" }
+  | { kind: "image"; name: string; read: () => Promise<Buffer> };
 
 export type TargetAnswer = {
   name: string;

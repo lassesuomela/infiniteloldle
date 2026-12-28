@@ -1,0 +1,28 @@
+# Used only by `agent-stack.sh load`, on top of the base and e2e files: the stack held to the production server's size.
+services:
+  loldle-agent-api:
+    environment:
+      NODE_ENV: production
+      # A backend/.env copied into the image must not send load errors to Sentry.
+      SENTRY_DSN: ""
+      PICTURE_CACHE_DIR: /app/picture-cache
+    volumes:
+      - loldle-agent-pictures:/app/picture-cache
+    cpuset: ${LOAD_CPUSET:-0,1}
+    cpus: ${LOAD_API_CPUS:-2}
+    mem_limit: 1100m
+    memswap_limit: 1100m
+
+  loldle-agent-mysql:
+    cpuset: ${LOAD_CPUSET:-0,1}
+    mem_limit: 600m
+    memswap_limit: 600m
+
+  loldle-agent-redis:
+    cpuset: ${LOAD_CPUSET:-0,1}
+    mem_limit: 100m
+    memswap_limit: 100m
+
+volumes:
+  loldle-agent-pictures:
+    name: loldle-agent-pictures

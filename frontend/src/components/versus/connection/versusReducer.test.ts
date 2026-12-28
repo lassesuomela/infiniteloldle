@@ -105,6 +105,27 @@ describe("versusReducer", () => {
     expect(run(receive(1, { serverNow: 61_000 })).clockOffset).toBe(60_000);
   });
 
+  // Each snapshot below is sent at 61_000 + its version by the server.
+  const delayed = (version: number, delayMs: number, code = "ROOM0000") =>
+    ({
+      type: "state",
+      view: roomView({ version, code, serverNow: 61_000 + version }),
+      receivedAt: 1000 + version + delayMs,
+    }) satisfies VersusAction;
+
+  it("doesn't turn the clock back for a snapshot that was slow to arrive", () => {
+    expect(run(delayed(1, 50), delayed(2, 800)).clockOffset).toBe(59_950);
+    expect(run(delayed(1, 800), delayed(2, 50)).clockOffset).toBe(59_950);
+  });
+
+  it("measures the clock again for another room, or when it was changed", () => {
+    const other = run(delayed(1, 50), delayed(2, 800, "OTHER000"));
+    expect(other.clockOffset).toBe(59_200);
+    expect(run(delayed(1, 50), delayed(2, 3_600_000)).clockOffset).toBe(
+      -3_540_000,
+    );
+  });
+
   it.each(["kicked", "room_closed", "replaced", "unauthorized"] as const)(
     "drops the room when it is %s",
     (reason) => {

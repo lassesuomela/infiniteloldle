@@ -52,6 +52,18 @@ export const initialVersusState: VersusState = {
   exit: null,
 };
 
+// A sample this far below the estimate means this client's clock was changed,
+// not that the snapshot was slow.
+const CLOCK_CHANGED_MS = 5000;
+
+// Each sample is short by the time the snapshot spent on its way, so the
+// highest one is the closest. Taking every sample would rewind the timers
+// whenever a snapshot is slower than the one before.
+const estimateOffset = (previous: number | null, sample: number): number =>
+  previous === null || previous - sample > CLOCK_CHANGED_MS
+    ? sample
+    : Math.max(previous, sample);
+
 export function versusReducer(
   state: VersusState,
   action: VersusAction,
@@ -92,7 +104,10 @@ export function versusReducer(
         disconnectedAt:
           state.connection === "rejoining" ? null : state.disconnectedAt,
         room: view,
-        clockOffset: view.serverNow - action.receivedAt,
+        clockOffset: estimateOffset(
+          state.room?.code === view.code ? state.clockOffset : null,
+          view.serverNow - action.receivedAt,
+        ),
         receivedAt: action.receivedAt,
         exit: null,
       };

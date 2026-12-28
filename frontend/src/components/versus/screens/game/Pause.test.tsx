@@ -44,6 +44,15 @@ describe("PauseOverlay", () => {
     ).toBeInTheDocument();
   });
 
+  it("has no countdown or button when only the server is being waited for", () => {
+    setup(true, []);
+    expect(
+      screen.getByText("Getting the game ready again."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("lets the host resume", async () => {
     const calls = setup(true);
     await userEvent
