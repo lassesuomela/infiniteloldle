@@ -105,6 +105,51 @@ test("a dropped player pauses the game and comes back to it", async ({
   await leaveRoom(host);
 });
 
+test("the host role passes on when the host leaves or drops out", async ({
+  player,
+  newGuest,
+}) => {
+  test.setTimeout(180_000);
+  const first = player.page;
+  const { code, link } = await createLobby(first);
+  await setUpRound(first, "Champion");
+  const second = await newGuest();
+  const line = await controlLine(second);
+  await joinByLink(second, link);
+  const third = await newGuest();
+  await joinByLink(third, link);
+
+  await leaveRoom(first);
+  await expect(
+    second.getByRole("button", { name: "Start game" }),
+  ).toBeVisible();
+  await joinByLink(first, link);
+  await startGame(second, [third, first]);
+  const answer = await answerOf(code, 1);
+
+  await line.cut();
+  await expect(paused(third)).toBeVisible();
+  // Nobody left can cut the wait short, so the held seat runs out after 30 s.
+  await expect(paused(third)).toHaveCount(0, { timeout: 45_000 });
+  await guess(first, answer);
+  await expect(first.getByRole("heading", { name: "Victory!" })).toBeVisible();
+
+  // The third player joined before the first one came back.
+  const playAgain = { name: "Play again" };
+  await expect(third.getByRole("button", playAgain)).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(first.getByText(/^Game over/).first()).toBeVisible();
+  await expect(first.getByRole("button", playAgain)).toHaveCount(0);
+  await third.getByRole("button", playAgain).click();
+  await startGame(third, [first]);
+  await expect(first.getByRole("list", { name: "Scoreboard" })).toBeVisible();
+
+  await leaveGame(first);
+  await expect(third.getByText(/^Game over/).first()).toBeVisible();
+  await leaveRoom(third);
+});
+
 test("a server restart keeps the round and its guesses", async ({
   player,
   newGuest,
