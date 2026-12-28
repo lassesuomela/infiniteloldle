@@ -60,7 +60,7 @@ test("a kicked guest rejoins by code and the host starts anyway", async ({
   await leaveRoom(host);
 });
 
-test("leaving mid-game asks first and ends a two-player game", async ({
+test("a running game refuses newcomers, and leaving it asks first", async ({
   player,
   newGuest,
 }) => {
@@ -72,6 +72,13 @@ test("leaving mid-game asks first and ends a two-player game", async ({
   await joinByLink(guest, link);
   await startGame(host, [guest]);
   await answerOf(code, 1);
+
+  const late = await newGuest();
+  await late.goto(link, { waitUntil: "commit" });
+  await expect(late.getByRole("alert")).toHaveText(
+    "That game has already started. Wait for it to end, or ask the host for a new room.",
+    { timeout: 30_000 },
+  );
 
   // Not goBack(): the page cancels the navigation.
   await guest.evaluate(() => history.back());
@@ -86,10 +93,6 @@ test("leaving mid-game asks first and ends a two-player game", async ({
     host.getByText("The game ended early: not enough players were left."),
   ).toBeVisible();
 
-  await guest.goto(link);
-  await expect(guest.getByRole("alert")).toHaveText(
-    "That game has already started. Wait for it to end, or ask the host for a new room.",
-  );
   await leaveRoom(host);
 });
 
