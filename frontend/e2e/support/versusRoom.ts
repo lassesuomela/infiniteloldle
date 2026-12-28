@@ -1,4 +1,5 @@
 import type { BrowserContext, Page, WebSocket } from "@playwright/test";
+import { io } from "socket.io-client";
 import { findUserByToken } from "./db";
 import { expect, test as base } from "./fixtures";
 import { assertNoProductionHits, installNetworkGuard } from "./network";
@@ -10,14 +11,64 @@ export type Mode = "Champion" | "Splash" | "Ability" | "Item" | "Legacy item";
 export type Lobby = { code: string; link: string };
 
 type VersusFixtures = {
+  // A failed test stops before its players leave, and an address can only have 4 rooms.
+  roomCleanup: void;
   // A blank page in a browser of its own, so another player.
   newGuest: () => Promise<Page>;
 };
 
 const MODES: Mode[] = ["Champion", "Splash", "Ability", "Item", "Legacy item"];
 
+const LEAVE_TIMEOUT_MS = 5_000;
+
+// Straight to the server, since a failed page can be on any screen.
+async function leaveAs(token: string, apiUrl: string): Promise<void> {
+  const socket = io(new URL(apiUrl).origin, {
+    transports: ["websocket"],
+    auth: { token },
+    reconnection: false,
+  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      socket.on("connect_error", reject);
+      socket
+        .timeout(LEAVE_TIMEOUT_MS)
+        .emit("room:leave", {}, (error: Error | null) =>
+          error ? reject(error) : resolve(),
+        );
+    });
+  } finally {
+    socket.disconnect();
+  }
+}
+
+async function leaveRooms(
+  context: BrowserContext,
+  apiUrl: string,
+): Promise<void> {
+  const { origins } = await context.storageState();
+  const tokens = origins
+    .flatMap(({ localStorage }) => localStorage)
+    .filter(({ name }) => name === "token");
+  for (const { value } of tokens) {
+    // Only a warning, so the test's own failure stays the one reported.
+    await leaveAs(value, apiUrl).catch((error: unknown) => {
+      console.warn(`Could not leave the versus room: ${String(error)}`);
+    });
+  }
+}
+
 export const test = base.extend<VersusFixtures>({
-  newGuest: async ({ browser, e2eEnv }, use) => {
+  roomCleanup: [
+    async ({ context, e2eEnv }, use, testInfo) => {
+      await use();
+      if (testInfo.status !== testInfo.expectedStatus) {
+        await leaveRooms(context, e2eEnv.apiUrl);
+      }
+    },
+    { auto: true },
+  ],
+  newGuest: async ({ browser, e2eEnv }, use, testInfo) => {
     const guests: { context: BrowserContext; network: NetworkLog }[] = [];
     await use(async () => {
       const context = await browser.newContext({ baseURL: e2eEnv.webUrl });
@@ -25,6 +76,11 @@ export const test = base.extend<VersusFixtures>({
       guests.push({ context, network });
       return context.newPage();
     });
+    if (testInfo.status !== testInfo.expectedStatus) {
+      for (const { context } of guests) {
+        await leaveRooms(context, e2eEnv.apiUrl);
+      }
+    }
     await Promise.all(guests.map(({ context }) => context.close()));
     for (const { network } of guests) assertNoProductionHits(network);
   },
@@ -33,6 +89,8 @@ export const test = base.extend<VersusFixtures>({
 export { expect };
 
 export async function createLobby(host: Page): Promise<Lobby> {
+  const menu = host.getByRole("button", { name: "Toggle navigation" });
+  if (await menu.isVisible()) await menu.click();
   await host.getByRole("link", { name: "Versus", exact: true }).click();
   await host.getByRole("button", { name: "Create lobby" }).click();
   await expect(host.getByText("Invite players to start")).toBeVisible();
@@ -52,25 +110,30 @@ export async function joinByLink(guest: Page, link: string): Promise<void> {
   });
 }
 
-export async function setRounds(host: Page, rounds: number): Promise<void> {
-  const fewer = host.getByRole("button", { name: "Fewer rounds" });
+export async function lowerSetting(
+  host: Page,
+  name: "rounds" | "max players",
+  target: number,
+): Promise<void> {
+  const fewer = host.getByRole("button", { name: `Fewer ${name}` });
   const value = host
     .locator(".vs-stepper")
     .filter({ has: fewer })
     .locator("span");
   // The value comes back from the server, so a quick second click would send the old one again.
-  for (let now = Number(await value.innerText()); now > rounds; now--) {
+  for (let now = Number(await value.innerText()); now > target; now--) {
     await fewer.click();
     await expect(value).toHaveText(String(now - 1));
   }
-  await expect(value).toHaveText(String(rounds));
+  await expect(value).toHaveText(String(target));
 }
+
+export const setRounds = (host: Page, rounds: number): Promise<void> =>
+  lowerSetting(host, "rounds", rounds);
 
 export async function setOnlyMode(host: Page, mode: Mode): Promise<void> {
   const setMode = async (name: Mode, isOn: boolean) => {
-    const toggle = host
-      .locator(".vs-settings")
-      .getByRole("button", { name, exact: true });
+    const toggle = host.getByRole("button", { name, exact: true });
     const pressed = String(isOn);
     if ((await toggle.getAttribute("aria-pressed")) !== pressed) {
       await toggle.click();
