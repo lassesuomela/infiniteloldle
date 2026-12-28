@@ -5,6 +5,7 @@ import {
   joinByLink,
   leaveGame,
   leaveRoom,
+  lowerSetting,
   nickname,
   setOnlyMode,
   startGame,
@@ -51,8 +52,11 @@ test("a kicked guest rejoins by code and the host starts anyway", async ({
   await joinWith(`${code.slice(0, 4)} ${code.slice(4)}`.toLowerCase());
   await expect(guest.getByRole("button", { name: "Ready up" })).toBeVisible();
 
+  // Shows once the host sees the guest, and "Start game" is disabled without one too.
+  const startAnyway = host.getByRole("button", { name: "Start anyway" });
+  await expect(startAnyway).toBeVisible();
   await expect(host.getByRole("button", { name: "Start game" })).toBeDisabled();
-  await host.getByRole("button", { name: "Start anyway" }).click();
+  await startAnyway.click();
   await expect(guest.getByRole("list", { name: "Scoreboard" })).toBeVisible();
 
   await leaveGame(guest);
@@ -93,6 +97,30 @@ test("a running game refuses newcomers, and leaving it asks first", async ({
     host.getByText("The game ended early: not enough players were left."),
   ).toBeVisible();
 
+  await leaveRoom(host);
+});
+
+test("a full room turns players away until someone leaves", async ({
+  player,
+  newGuest,
+}) => {
+  test.slow();
+  const host = player.page;
+  const { link } = await createLobby(host);
+  await lowerSetting(host, "max players", 2);
+  const guest = await newGuest();
+  await joinByLink(guest, link);
+
+  const late = await newGuest();
+  await late.goto(link, { waitUntil: "commit" });
+  await expect(late.getByRole("alert")).toHaveText(
+    "This room is full (2/2). Ask the host to raise the player limit, or wait for a spot.",
+    { timeout: 30_000 },
+  );
+
+  await leaveRoom(guest);
+  await joinByLink(late, link);
+  await leaveRoom(late);
   await leaveRoom(host);
 });
 
