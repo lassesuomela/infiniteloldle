@@ -56,6 +56,11 @@ small {
   width: 10ch;
 }
 
+/* At some screen widths the column is narrower than the image's max-width. */
+.champion-container img.championData {
+  width: min(10ch, 100% - 0.75rem);
+}
+
 .correct {
   background-color: var(--correct-color);
 }

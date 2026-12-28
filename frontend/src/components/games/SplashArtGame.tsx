@@ -5,28 +5,14 @@ import {
   getSkinGuessHistory,
 } from "./history";
 import type { ChampionOption } from "./components/champion/championOptions";
-import {
-  championRow,
-  championVictory,
-} from "./components/champion/championRow";
 import ImageGuessGame, {
   type ImageGuessGameConfig,
 } from "./components/ui/ImageGuessGame";
-import {
-  base64Image,
-  fetchChampionOptions,
-  imageLoader,
-  postGuess,
-} from "./components/core/loaders";
-import { championSelect } from "./components/selectPresets";
+import { base64Image, imageLoader, postGuess } from "./components/core/loaders";
+import { splashPresentation } from "./modes";
 
 const config: ImageGuessGameConfig<ChampionResult, ChampionOption> = {
-  heading: "Whose splash art is this?",
-  image: {
-    containerId: "spriteContainer",
-    id: "spriteImg",
-    alt: "Champion splash art.",
-  },
+  ...splashPresentation,
   rerollType: "splash",
   rerollThreshold: 15,
   history: {
@@ -35,7 +21,6 @@ const config: ImageGuessGameConfig<ChampionResult, ChampionOption> = {
     clear: clearSkinHistory,
   },
   getRowName: (result) => result.name,
-  fetchOptions: fetchChampionOptions,
   fetchImage: imageLoader("/splash", base64Image),
   submitGuess: async (guess) => {
     const data = await postGuess<SplashGuessResponse>("/splash", guess);
@@ -54,7 +39,6 @@ const config: ImageGuessGameConfig<ChampionResult, ChampionOption> = {
       title: data.title,
     };
   },
-  selectProps: championSelect,
   clues: {
     gameType: "splash",
     endpoints: [
@@ -66,8 +50,6 @@ const config: ImageGuessGameConfig<ChampionResult, ChampionOption> = {
       },
     ],
   },
-  renderRow: championRow,
-  getVictory: championVictory,
 };
 
 export default function SplashArtGame() {

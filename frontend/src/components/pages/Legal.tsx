@@ -1,9 +1,6 @@
-import { useState } from "react";
-import { CopyToClipboard } from "react-copy-to-clipboard";
+import CopyButton from "../CopyButton";
 
 export default function Legal() {
-  const [isCopied, setIsCopied] = useState(false);
-
   return (
     <div id="legal">
       <div id="disclaimer">
@@ -490,15 +487,10 @@ export default function Legal() {
           If you have any questions, concerns, or requests regarding this
           Privacy Policy or the privacy practices of Infiniteloldle.com, please
           contact us at: <strong>infiniteloldle@gmail.com</strong>.{" "}
-          <CopyToClipboard text="infiniteloldle@gmail.com">
-            <button
-              type="button"
-              className="btn btn-dark"
-              onClick={() => setIsCopied(true)}
-            >
-              {isCopied ? "Copied!" : "Copy"}
-            </button>
-          </CopyToClipboard>
+          <CopyButton
+            text="infiniteloldle@gmail.com"
+            className="btn btn-dark"
+          />
         </p>
         <p>
           Please review this Privacy Policy carefully. By using

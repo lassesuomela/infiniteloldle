@@ -8,6 +8,7 @@ export type ResultTileProps = {
   tooltip: string;
   isCorrect: boolean;
   isColorBlindMode: boolean;
+  caption?: string;
 };
 
 export default function ResultTile(props: ResultTileProps) {
@@ -21,6 +22,7 @@ export default function ResultTile(props: ResultTileProps) {
         alt={props.alt}
         className="championData mx-auto"
       />
+      {props.caption && <span className="d-block">{props.caption}</span>}
       <Tooltip anchorSelect={`#${props.id}`} place="bottom">
         {props.tooltip}
       </Tooltip>

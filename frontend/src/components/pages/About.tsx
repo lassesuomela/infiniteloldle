@@ -1,9 +1,7 @@
-import { useState } from "react";
-import { CopyToClipboard } from "react-copy-to-clipboard";
 import { useAppSelector } from "../../store/hooks";
+import CopyButton from "../CopyButton";
 
 export default function About() {
-  const [isCopied, setIsCopied] = useState(false);
   const isColorBlindMode = useAppSelector(
     (state) => state.colorBlindReducer.isColorBlindMode,
   );
@@ -83,15 +81,7 @@ export default function About() {
       <p>
         If you want to contact us regarding this site. You can do that by
         sending email to <strong>infiniteloldle@gmail.com</strong>.{" "}
-        <CopyToClipboard text="infiniteloldle@gmail.com">
-          <button
-            type="button"
-            className="btn btn-dark"
-            onClick={() => setIsCopied(true)}
-          >
-            {isCopied ? "Copied!" : "Copy"}
-          </button>
-        </CopyToClipboard>
+        <CopyButton text="infiniteloldle@gmail.com" className="btn btn-dark" />
       </p>
     </div>
   );

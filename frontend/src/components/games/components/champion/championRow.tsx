@@ -4,6 +4,7 @@ import ResultTile from "../ui/ResultTile";
 export const championRow = (
   result: ChampionResult,
   isColorBlindMode: boolean,
+  hasCaption = false,
 ) => (
   <ResultTile
     key={result.key}
@@ -13,6 +14,7 @@ export const championRow = (
     tooltip={result.name}
     isCorrect={result.isCorrect}
     isColorBlindMode={isColorBlindMode}
+    {...(hasCaption ? { caption: result.name } : {})}
   />
 );
 

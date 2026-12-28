@@ -17,7 +17,7 @@ Put new checks in `ci.yml` so PRs and deploys stay in sync. Workflows use `permi
 ## Docker
 
 `backend/docker-compose.yml` defines the production stack:
-- `loldle-frontend`: nginx serving the Vite build, also the reverse proxy for `/api`. Config is in `frontend/nginx.conf`. TLS certs are mounted from the host.
+- `loldle-frontend`: nginx serving the Vite build, also the reverse proxy for `/api` and for the versus websocket at `/socket.io/`. Config is in `frontend/nginx.conf`. TLS certs are mounted from the host.
 - `loldle-api`: Node 24
 - `loldle-mysql`: built from `backend/mysql-docker`
 - `loldle-redis`

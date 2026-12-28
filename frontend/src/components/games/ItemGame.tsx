@@ -8,23 +8,11 @@ import type { GuessOption } from "./components/ui/GuessForm";
 import ImageGuessGame, {
   type ImageGuessGameConfig,
 } from "./components/ui/ImageGuessGame";
-import {
-  imageLoader,
-  itemOptionsLoader,
-  postGuess,
-} from "./components/core/loaders";
-import ResultTile from "./components/ui/ResultTile";
-import { itemSelect } from "./components/selectPresets";
-
-const imageSrc = (itemId: number) => `/items/${itemId}.webp`;
+import { imageLoader, postGuess } from "./components/core/loaders";
+import { itemPresentation, itemSrc } from "./modes";
 
 const config: ImageGuessGameConfig<ItemResult, GuessOption> = {
-  heading: "Which item is this?",
-  image: {
-    containerId: "itemContainer",
-    id: "spriteImg",
-    alt: "Item sprite.",
-  },
+  ...itemPresentation,
   rerollType: "item",
   rerollThreshold: 10,
   history: {
@@ -33,8 +21,7 @@ const config: ImageGuessGameConfig<ItemResult, GuessOption> = {
     clear: clearItemHistory,
   },
   getRowName: (result) => result.name,
-  fetchOptions: itemOptionsLoader("/items"),
-  fetchImage: imageLoader("/item", imageSrc),
+  fetchImage: imageLoader("/item", itemSrc),
   submitGuess: async (guess) => {
     const data = await postGuess<ItemGuessResponse>("/item", guess);
     if (data.status !== "success") {
@@ -50,23 +37,6 @@ const config: ImageGuessGameConfig<ItemResult, GuessOption> = {
       guessCount: data.guessCount,
     };
   },
-  selectProps: itemSelect,
-  renderRow: (result, isColorBlindMode) => (
-    <ResultTile
-      key={result.itemId}
-      id={`itemImg-${result.itemId}`}
-      imageSrc={imageSrc(result.itemId)}
-      alt={result.name}
-      tooltip={result.name}
-      isCorrect={result.isCorrect}
-      isColorBlindMode={isColorBlindMode}
-    />
-  ),
-  getVictory: (result) => ({
-    name: result.name,
-    imageSrc: imageSrc(result.itemId),
-    imageClassName: "itemImg",
-  }),
 };
 
 export default function ItemGame() {

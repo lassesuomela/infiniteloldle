@@ -51,6 +51,7 @@ export default function Modifications() {
         type="button"
         onClick={() => setIsShown(!isShown)}
         className="btn btn-dark darkBtn p-2 pb-0 ps-3 pe-3"
+        aria-label="Modifications"
         data-tooltip-id="modifications-tooltip"
         data-tooltip-content="Modifications"
       >

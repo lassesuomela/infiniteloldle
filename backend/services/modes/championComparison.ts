@@ -1,5 +1,6 @@
 import type { champions } from "../../generated/prisma";
 import { GetPartialSimilarites } from "../../helpers/compare";
+import type { GuessRules } from "./types";
 
 const required = (champion: champions, field: keyof champions): string => {
   const value = champion[field];
@@ -14,10 +15,19 @@ const compareYears = (guessed: string, correct: string): "=" | ">" | "<" => {
   return correct > guessed ? ">" : "<";
 };
 
-export const describeChampion = (champion: champions) => ({
+// Every resource but mana reads as Manaless, as the solo "Simplify resource".
+export const simplifyResource = (resource: string | null): string =>
+  resource === "Mana" ? "Mana" : "Manaless";
+
+export const describeChampion = (
+  champion: champions,
+  { simpleResource = false }: GuessRules = {},
+) => ({
   guessedChampion: champion.name,
   championKey: champion.championKey,
-  resource: champion.resource,
+  resource: simpleResource
+    ? simplifyResource(champion.resource)
+    : champion.resource,
   gender: champion.gender,
   position: champion.position,
   rangeType: champion.rangeType,
