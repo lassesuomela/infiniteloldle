@@ -428,3 +428,49 @@ describe("idle rooms", () => {
     expect(closed()).toHaveLength(2);
   });
 });
+
+describe("summary", () => {
+  const openRoom = (hostId: number, guestId: number) => {
+    const { roomCode } = h.engine.create(user(hostId));
+    h.engine.join(user(guestId), roomCode);
+  };
+
+  it("is empty without rooms", () => {
+    expect(h.engine.summary()).toEqual({
+      players: 0,
+      rooms: 0,
+      lobbies: 0,
+      playing: 0,
+      finished: 0,
+    });
+  });
+
+  it("counts rooms by what they are doing, and the connected players", async () => {
+    await playing(h, 2);
+    openRoom(3, 4);
+    openRoom(5, 6);
+    h.engine.disconnect(6);
+
+    expect(h.engine.summary()).toEqual({
+      players: 5,
+      rooms: 3,
+      lobbies: 2,
+      playing: 1,
+      finished: 0,
+    });
+  });
+
+  it("counts a room showing its results as finished", async () => {
+    await playing(h, 2, { rounds: 1 });
+
+    h.engine.disconnect(2);
+    await advance(RULES.holdMs);
+
+    expect(h.engine.summary()).toMatchObject({
+      rooms: 1,
+      lobbies: 0,
+      playing: 0,
+      finished: 1,
+    });
+  });
+});

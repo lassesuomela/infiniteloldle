@@ -15,4 +15,8 @@ describe("VersusKeys", () => {
     expect(VersusKeys.room("QX7K2M9P")).toBe("versus:room:QX7K2M9P");
     expect(VersusKeys.rooms).toBe("versus:rooms");
   });
+
+  it("names the statistics value", () => {
+    expect(VersusKeys.stats).toBe("versus:stats");
+  });
 });

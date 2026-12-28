@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Versus load test</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --page: #f9f9f9;
+        --surface: #ffffff;
+        --ink: #191919;
+        --ink-2: #666666;
+        --grid: #e7e7e7;
+        --axis: #c2c2c2;
+        --border: rgba(11, 11, 11, 0.1);
+        --series-1: #257de0;
+        --series-2: #f47230;
+        --good: #0aac23;
+        --critical: #dc3c3d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --page: #0b0b0b;
+          --surface: #191919;
+          --ink: #efefef;
+          --ink-2: #9c9c9c;
+          --grid: #303030;
+          --axis: #474747;
+          --border: rgba(255, 255, 255, 0.1);
+          --series-1: #338ced;
+          --series-2: #e76624;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: 24px 16px 48px;
+        max-width: 1200px;
+        background: var(--page);
+        color: var(--ink);
+        font:
+          14px/1.5 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      h1 {
+        margin: 0;
+        font-size: 24px;
+      }
+      h2 {
+        margin: 0;
+        font-size: 15px;
+      }
+      .muted {
+        color: var(--ink-2);
+      }
+      .verdict {
+        margin: 16px 0;
+        padding: 12px 16px;
+        border-left: 4px solid var(--good);
+        background: var(--surface);
+      }
+      .verdict.failed {
+        border-color: var(--critical);
+      }
+      .tiles,
+      .charts {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .tiles {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      }
+      .charts {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+      }
+      .card {
+        position: relative;
+        min-width: 0;
+        padding: 14px 16px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+      .value {
+        font-size: 24px;
+        font-weight: 600;
+      }
+      .legend {
+        display: flex;
+        gap: 16px;
+        min-height: 21px;
+        color: var(--ink-2);
+      }
+      .key {
+        display: inline-block;
+        width: 14px;
+        height: 3px;
+        margin-right: 6px;
+        border-radius: 2px;
+        vertical-align: middle;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: 200px;
+        outline-offset: 2px;
+      }
+      svg text {
+        fill: var(--ink-2);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      .tooltip {
+        position: absolute;
+        z-index: 1;
+        padding: 6px 10px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 4px 10px;
+        border-bottom: 1px solid var(--grid);
+        text-align: right;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      .stack > * {
+        margin-bottom: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Versus load test</h1>
+      <div class="muted" id="setup"></div>
+    </header>
+    <div class="verdict" id="verdict"></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="charts" id="charts"></div>
+    <div class="stack" id="tables"></div>
+    <script type="application/json" id="data">
+      "__REPORT__"
+    </script>
+    <script>
+      const report = JSON.parse(document.getElementById("data").textContent);
+      const { points } = report;
+      const HEIGHT = 200;
+      const PAD = { top: 18, right: 12, bottom: 24, left: 52 };
+
+      function el(parent, tag, props = {}, text) {
+        const node = document.createElement(tag);
+        Object.assign(node, props);
+        if (text !== undefined) node.textContent = text;
+        parent.append(node);
+        return node;
+      }
+      function mark(parent, tag, attributes, text) {
+        const node = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          tag,
+        );
+        for (const [name, value] of Object.entries(attributes)) {
+          node.setAttribute(name, value);
+        }
+        if (text !== undefined) node.textContent = text;
+        parent.append(node);
+        return node;
+      }
+      const format = (value) =>
+        value === null
+          ? "no data"
+          : value.toLocaleString("en", { maximumFractionDigits: 1 });
+
+      // Four clean steps that cover the highest value.
+      function niceStep(max) {
+        const rough = Math.max(max, 4) / 4;
+        const power = 10 ** Math.floor(Math.log10(rough));
+        return [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= rough);
+      }
+
+      function chart({ title, unit, series, limit }) {
+        const card = el(document.getElementById("charts"), "section", {
+          className: "card",
+        });
+        el(card, "h2", {}, `${title} (${unit})`);
+        const legend = el(card, "div", { className: "legend" });
+        if (series.length > 1) {
+          series.forEach(({ name }, i) => {
+            const item = el(legend, "span");
+            const key = el(item, "span", { className: "key" });
+            key.style.background = `var(--series-${i + 1})`;
+            item.append(name);
+          });
+        }
+        const svg = mark(card, "svg", { tabindex: 0, role: "img" });
+        svg.setAttribute(
+          "aria-label",
+          `${title}. The values are in the table "All samples".`,
+        );
+        const tooltip = el(card, "div", { className: "tooltip", hidden: true });
+        let active = null;
+
+        const highest = Math.max(
+          0,
+          ...series.flatMap(({ key }) => points.map((p) => p[key] ?? 0)),
+        );
+        // A limit far above the data would flatten the lines, so it is only named.
+        const isLimitShown = limit !== undefined && limit <= highest * 4;
+        const step = niceStep(
+          isLimitShown ? Math.max(highest, limit) : highest,
+        );
+        const top = step * 4;
+        if (limit !== undefined && !isLimitShown) {
+          el(
+            legend,
+            "span",
+            {},
+            `Limit ${format(limit)} ${unit}, off the scale`,
+          );
+        }
+
+        function draw() {
+          svg.replaceChildren();
+          const width = svg.clientWidth;
+          const last = points.at(-1).seconds;
+          const x = (seconds) =>
+            PAD.left + (seconds / last) * (width - PAD.left - PAD.right);
+          const y = (value) =>
+            HEIGHT -
+            PAD.bottom -
+            (value / top) * (HEIGHT - PAD.top - PAD.bottom);
+          for (let i = 0; i <= 4; i++) {
+            const at = y(i * step);
+            mark(svg, "line", {
+              x1: PAD.left,
+              x2: width - PAD.right,
+              y1: at,
+              y2: at,
+              stroke: i ? "var(--grid)" : "var(--axis)",
+            });
+            mark(
+              svg,
+              "text",
+              { x: PAD.left - 8, y: at + 4, "text-anchor": "end" },
+              format(i * step),
+            );
+          }
+          for (let i = 0; i <= 4; i++) {
+            const seconds = (last / 4) * i;
+            mark(
+              svg,
+              "text",
+              {
+                x: x(seconds),
+                y: HEIGHT - 6,
+                "text-anchor": ["start", "middle", "middle", "middle", "end"][
+                  i
+                ],
+              },
+              `${Math.round(seconds)} s`,
+            );
+          }
+          if (isLimitShown) {
+            mark(svg, "line", {
+              x1: PAD.left,
+              x2: width - PAD.right,
+              y1: y(limit),
+              y2: y(limit),
+              stroke: "var(--ink-2)",
+              "stroke-width": 1.5,
+              "stroke-dasharray": "6 4",
+            });
+            mark(
+              svg,
+              "text",
+              { x: PAD.left + 4, y: y(limit) - 5 },
+              `Limit ${format(limit)}`,
+            );
+          }
+          if (active !== null) {
+            const at = x(points[active].seconds);
+            mark(svg, "line", {
+              x1: at,
+              x2: at,
+              y1: PAD.top,
+              y2: HEIGHT - PAD.bottom,
+              stroke: "var(--axis)",
+            });
+          }
+          series.forEach(({ key }, i) => {
+            const color = `var(--series-${i + 1})`;
+            let path = "";
+            let isGap = true;
+            for (const point of points) {
+              if (point[key] === null) {
+                isGap = true;
+                continue;
+              }
+              path += `${isGap ? "M" : "L"}${x(point.seconds)} ${y(point[key])}`;
+              isGap = false;
+            }
+            mark(svg, "path", {
+              d: path,
+              fill: "none",
+              stroke: color,
+              "stroke-width": 2,
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+            });
+            points.forEach((point, index) => {
+              if (point[key] === null) return;
+              const isAlone =
+                (points[index - 1]?.[key] ?? null) === null &&
+                (points[index + 1]?.[key] ?? null) === null;
+              if (index !== active && !isAlone) return;
+              mark(svg, "circle", {
+                cx: x(point.seconds),
+                cy: y(point[key]),
+                r: 4,
+                fill: color,
+                stroke: "var(--surface)",
+                "stroke-width": 2,
+              });
+            });
+          });
+        }
+
+        function show(index) {
+          active = index;
+          draw();
+          tooltip.hidden = index === null;
+          if (index === null) return;
+          tooltip.replaceChildren();
+          el(
+            tooltip,
+            "div",
+            { className: "muted" },
+            `${points[index].seconds} s`,
+          );
+          series.forEach(({ key, name }, i) => {
+            const line = el(tooltip, "div");
+            el(line, "span", { className: "key" }).style.background =
+              `var(--series-${i + 1})`;
+            const value = points[index][key];
+            el(
+              line,
+              "strong",
+              {},
+              value === null ? "no data" : `${format(value)} ${unit}`,
+            );
+            el(line, "span", { className: "muted" }, ` ${name}`);
+          });
+          const share = points[index].seconds / points.at(-1).seconds;
+          const at =
+            PAD.left + share * (svg.clientWidth - PAD.left - PAD.right);
+          const left = share > 0.5 ? at - tooltip.offsetWidth - 8 : at + 24;
+          tooltip.style.left = `${Math.max(left, 4)}px`;
+          tooltip.style.top = `${svg.offsetTop || 60}px`;
+        }
+
+        svg.addEventListener("pointermove", (event) => {
+          const box = svg.getBoundingClientRect();
+          const share =
+            (event.clientX - box.left - PAD.left) /
+            (box.width - PAD.left - PAD.right);
+          const seconds = share * points.at(-1).seconds;
+          const distance = (i) => Math.abs(points[i].seconds - seconds);
+          show(
+            points.reduce(
+              (best, _, i) => (distance(i) < distance(best) ? i : best),
+              0,
+            ),
+          );
+        });
+        svg.addEventListener("pointerleave", () => show(null));
+        svg.addEventListener("focus", () => show(points.length - 1));
+        svg.addEventListener("blur", () => show(null));
+        svg.addEventListener("keydown", (event) => {
+          const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+          if (!move) return;
+          event.preventDefault();
+          const next = (active ?? points.length - 1) + move;
+          show(Math.min(Math.max(next, 0), points.length - 1));
+        });
+        new ResizeObserver(draw).observe(svg);
+      }
+
+      function table(title, head, rows, isFolded) {
+        const card = el(
+          document.getElementById("tables"),
+          isFolded ? "details" : "section",
+          { className: "card" },
+        );
+        const heading = isFolded ? el(card, "summary") : card;
+        el(heading, "h2", {}, title).style.display = "inline";
+        const node = el(el(card, "div", { className: "scroll" }), "table");
+        const header = el(el(node, "thead"), "tr");
+        for (const name of head) el(header, "th", { scope: "col" }, name);
+        const body = el(node, "tbody");
+        for (const cells of rows) {
+          const line = el(body, "tr");
+          for (const cell of cells) {
+            el(line, "td", {}, typeof cell === "string" ? cell : format(cell));
+          }
+        }
+      }
+
+      document.getElementById("setup").textContent = report.setup;
+      const verdict = document.getElementById("verdict");
+      verdict.classList.toggle("failed", report.failures.length > 0);
+      el(
+        verdict,
+        "strong",
+        {},
+        report.failures.length ? "✕ Failed" : "✓ Passed",
+      );
+      if (report.failures.length)
+        verdict.append(`: ${report.failures.join(", ")}`);
+      if (report.warning) el(verdict, "div", {}, `⚠ ${report.warning}`);
+
+      for (const [label, value] of report.tiles) {
+        const card = el(document.getElementById("tiles"), "div", {
+          className: "card",
+        });
+        el(card, "div", { className: "muted" }, label);
+        el(card, "div", { className: "value" }, value);
+      }
+
+      const SERIES = [
+        ["players", "Players connected"],
+        ["rooms", "Rooms open"],
+        ["guess", "Guess p95 ms"],
+        ["delivery", "State delivery p95 ms"],
+        ["load", "Round load p95 ms"],
+        ["cpu", "API CPU %"],
+        ["memory", "API memory MiB"],
+        ["megabits", "Received Mbit/s"],
+        ["errors", "New errors"],
+      ];
+      if (points.length > 0) {
+        chart({
+          title: "Players connected",
+          unit: "players",
+          series: [{ key: "players", name: "Players" }],
+        });
+        chart({
+          title: "Latency, 95th percentile",
+          unit: "ms",
+          limit: report.limits.latency,
+          series: [
+            { key: "guess", name: "Guess answered" },
+            { key: "delivery", name: "Room state delivered" },
+          ],
+        });
+        chart({
+          title: "Round load, 95th percentile",
+          unit: "ms",
+          limit: report.limits.load,
+          series: [{ key: "load", name: "Round load" }],
+        });
+        chart({
+          title: "API CPU, 100 % is one core",
+          unit: "%",
+          series: [{ key: "cpu", name: "CPU" }],
+        });
+        chart({
+          title: "API memory",
+          unit: "MiB",
+          series: [{ key: "memory", name: "Memory" }],
+        });
+        chart({
+          title: "Received by the players",
+          unit: "Mbit/s",
+          series: [{ key: "megabits", name: "Traffic" }],
+        });
+      }
+      table(
+        "Latency by event (ms)",
+        ["Event", "Count", "p50", "p95", "p99", "Max"],
+        report.latencies,
+      );
+      if (report.errors.length) {
+        table("Errors", ["Error", "Count"], report.errors);
+      }
+      table(
+        "All samples",
+        ["Second", ...SERIES.map(([, name]) => name)],
+        points.map((p) => [`${p.seconds}`, ...SERIES.map(([key]) => p[key])]),
+        true,
+      );
+    </script>
+  </body>
+</html>

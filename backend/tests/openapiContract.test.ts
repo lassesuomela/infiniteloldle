@@ -55,6 +55,7 @@ describe("OpenAPI response schemas match the real API", () => {
     "/oldItems",
     "/config",
     "/stats",
+    "/stats/versus",
   ])("public GET %s", async (path) => {
     const res = await request(app).get(`/api${path}`);
 

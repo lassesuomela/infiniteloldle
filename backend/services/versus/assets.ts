@@ -66,8 +66,8 @@ export type PreparedAsset = {
   stages: Buffer[];
 };
 
-// 1-3 % off each edge, so the picture's bytes differ from round to round and
-// can't be looked up from an earlier round.
+// 1-3 % off each edge, so a picture that is rendered again has other pixels than
+// last time.
 const cropShare = (): number => randomInt(10, 31) / 1000;
 
 const quality = (): number => randomInt(80, 91);
@@ -166,9 +166,24 @@ async function makeStages(
 ): Promise<Buffer[]> {
   const base = await basePicture(source, modifiers);
   const stage = modifiers.blur === "blocky" ? blockyStage : smoothStage;
-  return Promise.all(
+  const stages = await Promise.all(
     Array.from({ length: STAGES }, (_, index) => stage(base, stageBlur(index))),
   );
+  return packed(stages);
+}
+
+// Pictures are kept for hours. sharp's own buffers lie scattered among the large
+// ones it renders with, and keeping them stops that memory from being given back.
+function packed(images: Buffer[]): Buffer[] {
+  const block = Buffer.allocUnsafeSlow(
+    images.reduce((sum, { length }) => sum + length, 0),
+  );
+  let end = 0;
+  return images.map((image) => {
+    const start = end;
+    end += image.copy(block, start);
+    return block.subarray(start, end);
+  });
 }
 
 /**
@@ -193,8 +208,19 @@ export async function prepareAsset(
   modifiers: PictureModifiers = NO_MODIFIERS,
 ): Promise<PreparedAsset | null> {
   if (asset.kind === "none") return null;
-  return sealStages(await makeStages(asset.source, modifiers));
+  return sealStages(await makeStages(await asset.read(), modifiers));
 }
+
+/** A round's own id and key for a picture that rooms share. */
+export const reissue = ({
+  stages,
+}: Pick<PreparedAsset, "stages">): PreparedAsset => sealStages(stages);
+
+/** Names a rendered picture: the same key always looks the same. */
+export const pictureKey = (
+  name: string,
+  { monochrome, flipped, blur }: PictureModifiers,
+): string => [name, blur, monochrome, flipped].join("|");
 
 /** The type of `prepareAsset`, so the engine can take a stub in tests. */
 export type PrepareAsset = typeof prepareAsset;

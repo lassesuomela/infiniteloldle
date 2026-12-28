@@ -12,9 +12,9 @@ const LAST = STAGES - 1;
  * keeps a stage time divided back to its exact stage, so a timer can't fire a hair
  * early and loop.
  */
-export const stageMs = (room: Room): number =>
+export const stageMs = ({ settings }: Pick<Room, "settings">): number =>
   Math.ceil(
-    (SHARP_AT * (room.settings.timeLimitSec ?? UNLIMITED_SEC) * 1000) / LAST,
+    (SHARP_AT * (settings.timeLimitSec ?? UNLIMITED_SEC) * 1000) / LAST,
   );
 
 // Pauses don't count: the round's times only move forward when one ends.

@@ -15,6 +15,7 @@ jest.mock("../../controllers/statsController", () => ({
   getStatistics: async (): Promise<void> => {
     throw new Error("boom");
   },
+  getVersusStatistics: async (): Promise<void> => {},
 }));
 
 describe("app error handler", () => {

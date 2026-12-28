@@ -39,10 +39,16 @@ export const fakePrepare: PrepareAsset = async (asset) =>
         ),
       );
 
+const fakeImage = (n: number): Content["asset"] => ({
+  kind: "image",
+  name: `art/${n}`,
+  read: async () => TEST_WEBP,
+});
+
 // Guessing "Nobody" is an unknown name.
 export const fakeTarget = (n: number): Content["target"] => ({
   answer: { name: answerName(n), key: `Key${n}`, title: `Title${n}` },
-  asset: async () => ({ kind: "image", source: TEST_WEBP }),
+  asset: async () => fakeImage(n),
   evaluate: async (guess) =>
     guess === "Nobody"
       ? null
@@ -61,7 +67,7 @@ export const fakeContent = (n: number): Content => ({
   pickedId: n,
   targetRef: n,
   target: fakeTarget(n),
-  asset: { kind: "image", source: TEST_WEBP },
+  asset: fakeImage(n),
 });
 
 export function createHarness(prepare: PrepareAsset = fakePrepare) {

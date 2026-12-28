@@ -195,3 +195,36 @@ export const oldItemResult = z.object({
   name: z.string(),
   isCorrect: z.boolean(),
 });
+
+const versusGauges = {
+  connections: z.number(),
+  players: z.number(),
+  rooms: z.number(),
+  playing: z.number(),
+};
+
+const versusPeak = z.object({ value: z.number(), at: z.string().nullable() });
+
+export const versusStats = success({
+  live: z.object({
+    ...versusGauges,
+    lobbies: z.number(),
+    finished: z.number(),
+  }),
+  limits: z.object({ rooms: z.number(), connections: z.number() }),
+  peaks: z.object({
+    connections: versusPeak,
+    players: versusPeak,
+    rooms: versusPeak,
+    playing: versusPeak,
+  }),
+  hourly: z.array(
+    z.object({
+      hour: z.string(),
+      ...versusGauges,
+      roomsCreated: z.number(),
+      gamesStarted: z.number(),
+      refused: z.number(),
+    }),
+  ),
+});

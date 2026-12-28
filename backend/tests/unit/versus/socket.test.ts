@@ -3,10 +3,15 @@ import type { AddressInfo } from "net";
 import { io, type Socket } from "socket.io-client";
 import cache from "../../../cache/cache";
 import { logger } from "../../../configs/logger";
+import { SOCKET_LIMITS } from "../../../configs/versus";
 import * as userV2 from "../../../models/v2/user";
 import { loadContent } from "../../../services/versus/content";
 import { RULES } from "../../../services/versus/room";
-import { attachVersus, SOCKET_LIMITS } from "../../../sockets/versus";
+import {
+  createVersusStatsRecorder,
+  getVersusStats,
+} from "../../../services/versus/stats";
+import { attachVersus } from "../../../sockets/versus";
 import type {
   ClientToServerEvents,
   ServerToClientEvents,
@@ -400,5 +405,90 @@ describe("a round over sockets", () => {
     expect(JSON.stringify([info.mock.calls, warn.mock.calls])).not.toMatch(
       /T0{50}|Ahri|Answer1/,
     );
+  });
+});
+
+describe("statistics", () => {
+  const lastHour = async () => (await getVersusStats()).hourly.at(-1);
+
+  it("serves the live numbers", async () => {
+    await twoInARoom();
+
+    const { live, peaks } = await getVersusStats();
+
+    expect(live).toEqual({
+      connections: 2,
+      players: 2,
+      rooms: 1,
+      lobbies: 1,
+      playing: 0,
+      finished: 0,
+    });
+    expect(peaks.connections.value).toBe(2);
+    expect(peaks.players.value).toBe(2);
+    expect(peaks.rooms.value).toBe(1);
+  });
+
+  it("remembers a peak that is over before anyone asks", async () => {
+    const client = await player(1);
+    client.disconnect();
+    await until(() => client.disconnected);
+
+    const deadline = Date.now() + 3000;
+    let remaining = 1;
+    while (remaining > 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      remaining = (await getVersusStats()).live.connections;
+    }
+    expect(remaining).toBe(0);
+    expect((await getVersusStats()).peaks.connections.value).toBe(1);
+  });
+
+  it("counts rooms created and games started", async () => {
+    const { host } = await twoInARoom();
+
+    await ask(host, "game:start", { force: true });
+
+    expect(await lastHour()).toMatchObject({
+      roomsCreated: 1,
+      gamesStarted: 1,
+      playing: 1,
+      refused: 0,
+    });
+  });
+
+  it("counts only the refusals that mean the server is full", async () => {
+    jest.replaceProperty(SOCKET_LIMITS, "maxConnections", 1);
+    jest.replaceProperty(RULES, "maxRooms", 0);
+    const host = await player(1);
+    await expect(connected(open({ token: tokenFor(2) }))).resolves.toBe(
+      "SERVER_FULL",
+    );
+    await expect(ask(host, "room:create", {})).resolves.toEqual({
+      ok: false,
+      error: "SERVER_FULL",
+    });
+    await ask(host, "game:start", {});
+
+    expect(await lastHour()).toMatchObject({ refused: 2, roomsCreated: 0 });
+  });
+
+  it("stores the history when closed", async () => {
+    await twoInARoom();
+
+    await versus.close();
+
+    const stored = await createVersusStatsRecorder(() => ({
+      connections: 0,
+      players: 0,
+      rooms: 0,
+      playing: 0,
+    })).history();
+    expect(stored.hourly.at(-1)).toMatchObject({
+      connections: 2,
+      roomsCreated: 1,
+    });
+    server = createServer();
+    versus = attachVersus(server);
   });
 });

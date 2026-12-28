@@ -35,6 +35,7 @@ export type AbilityGuessResponse = z.infer<typeof responses.abilityGuess>;
 export type ClueConfigResponse = z.infer<typeof responses.clueConfig>;
 export type ClueResponse = z.infer<typeof responses.clue>;
 
+export type VersusStatsResponse = z.infer<typeof responses.versusStats>;
 export type MessageResponse = z.infer<typeof responses.message>;
 export type CreateUserResponse = z.infer<typeof responses.createUser>;
 export type Player = z.infer<typeof responses.player>;

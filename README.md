@@ -158,6 +158,7 @@ Generated in `backend/helpers/redisKeys.ts`:
 - `userId:${userId}:{champion|splash|item|oldItem|ability}:guessCount`
 - `versus:room:${code}`: snapshot of a versus room, 30 minute TTL
 - `versus:rooms`: codes of the stored versus rooms
+- `versus:stats`: versus peaks and 7 days of hourly history for the statistics page, 1 year TTL
 
 ---
 

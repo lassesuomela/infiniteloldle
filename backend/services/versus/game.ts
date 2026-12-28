@@ -214,9 +214,9 @@ function resume(room: Room, now: number): void {
  * Moves the game on after anything that changed who is here or what they did.
  * Ends the game when too few players are active and nobody is held, resumes a
  * pause once nobody is held, and starts or ends the round when everyone active
- * has caught up.
+ * has caught up. `mayResume` is false while the server itself isn't ready.
  */
-export function settle(room: Room, now: number): void {
+export function settle(room: Room, now: number, mayResume = true): void {
   if (!isPlaying(room)) {
     passHost(room, now);
     return;
@@ -226,7 +226,7 @@ export function settle(room: Room, now: number): void {
       finish(room, "not_enough_players", now);
       return;
     }
-    if (room.pausedAt !== null) resume(room, now);
+    if (room.pausedAt !== null && mayResume) resume(room, now);
   }
   const { round } = room;
   if (room.pausedAt !== null || !round) return;
@@ -249,9 +249,9 @@ export function settle(room: Room, now: number): void {
  * Handles whatever is due: expired holds, settling, and the clock deadline. Called
  * by the room timer. Safe to call early or twice.
  */
-export function advanceClock(room: Room, now: number): void {
+export function advanceClock(room: Room, now: number, mayResume = true): void {
   expireHeld(room, now);
-  settle(room, now);
+  settle(room, now, mayResume);
   if (room.pausedAt !== null || room.clockAt === null || now < room.clockAt) {
     return;
   }

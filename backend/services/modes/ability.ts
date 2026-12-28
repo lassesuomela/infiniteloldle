@@ -1,6 +1,6 @@
 import * as ability from "../../models/v2/ability";
 import * as championV2 from "../../models/v2/champion";
-import { readImage } from "../images";
+import { imageAsset } from "./imageAsset";
 import { abilityProgress } from "./progress";
 import type { GameMode, LoadedTarget } from "./types";
 
@@ -21,13 +21,11 @@ const loadTarget = async (
       key: target.champion.championKey ?? "",
       title: target.name,
     },
-    asset: async () => ({
-      kind: "image",
-      source: await readImage(
+    asset: async () =>
+      imageAsset(
         "abilities",
         `${target.champion.championKey}_${target.key}.webp`,
       ),
-    }),
     evaluate: async (guess) => {
       const guessed = await championV2.findByName(guess);
       if (!guessed) return null;

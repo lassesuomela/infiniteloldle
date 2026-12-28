@@ -20,4 +20,5 @@ export const GuessCountKeys = {
 export const VersusKeys = {
   room: (code: string) => `versus:room:${code}`,
   rooms: "versus:rooms",
+  stats: "versus:stats",
 };

@@ -1,3 +1,4 @@
+import type { RoundAsset } from "../../services/modes/types";
 import * as ability from "../../models/v2/ability";
 import * as championV2 from "../../models/v2/champion";
 import * as itemV2 from "../../models/v2/item";
@@ -35,6 +36,12 @@ beforeEach(() => {
     name === "Ahri" ? ahri : name === "Garen" ? garen : null,
   );
 });
+
+async function expectImage(asset: RoundAsset | undefined, name: string) {
+  if (asset?.kind !== "image") throw new Error("Not an image");
+  expect(asset.name).toBe(name);
+  await expect(asset.read()).resolves.toEqual(Buffer.from(name));
+}
 
 describe("champion target", () => {
   it("describes the answer and has no image", async () => {
@@ -135,10 +142,7 @@ describe("splash target", () => {
     const target = await splashMode.loadTarget(40);
 
     expect(target?.answer.key).toBe("Ahri");
-    await expect(target?.asset()).resolves.toEqual({
-      kind: "image",
-      source: Buffer.from("splash/Ahri_1.webp"),
-    });
+    await expectImage(await target?.asset(), "splash/Ahri_1.webp");
   });
 
   it("is null for a missing skin", async () => {
@@ -161,10 +165,7 @@ describe("ability target", () => {
     const target = await abilityMode.loadTarget(5);
 
     expect(target?.answer.name).toBe("Ahri");
-    await expect(target?.asset()).resolves.toEqual({
-      kind: "image",
-      source: Buffer.from("abilities/Ahri_Q.webp"),
-    });
+    await expectImage(await target?.asset(), "abilities/Ahri_Q.webp");
   });
 });
 
@@ -183,10 +184,7 @@ describe("item target", () => {
       key: "3089",
       title: null,
     });
-    await expect(target?.asset()).resolves.toEqual({
-      kind: "image",
-      source: Buffer.from("items/3089.webp"),
-    });
+    await expectImage(await target?.asset(), "items/3089.webp");
   });
 });
 
@@ -205,9 +203,6 @@ describe("legacy item target", () => {
       key: "wriggle",
       title: null,
     });
-    await expect(target?.asset()).resolves.toEqual({
-      kind: "image",
-      source: Buffer.from("oldItems/wriggle.webp"),
-    });
+    await expectImage(await target?.asset(), "oldItems/wriggle.webp");
   });
 });
