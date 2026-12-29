@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import type { VersusFailure, VersusMode } from "../../../types/versus";
-import { joinMessage, MODE_TITLES } from "../logic/messages";
+import { createMessage, joinMessage, MODE_TITLES } from "../logic/messages";
 import { limitCodeInput, parseRoomCode } from "../logic/roomCode";
 import { Icon } from "../ui/ui";
 
@@ -9,7 +9,8 @@ export type HubProps = {
   isBusy: boolean;
   // The player profile needed to connect is still being created.
   isSettingUp?: boolean;
-  error: VersusFailure | null;
+  joinError: VersusFailure | null;
+  createError: VersusFailure | null;
   onCreate: () => void;
   onJoin: (code: string) => void;
 };
@@ -17,31 +18,29 @@ export type HubProps = {
 const STEPS = [
   {
     icon: "groups",
-    title: "Gather your squad",
-    text: "Share the code and pull in up to 7 rivals. Everyone readies up, then the host hits start.",
+    title: "Invite friends",
+    text: "Create a lobby and share the invite link or the code. Up to 8 players fit in a room.",
   },
   {
     icon: "bolt",
-    title: "Race to the answer",
-    text: "Same puzzle, same second. Champions, splash art, abilities, items old and new: who spots it first?",
+    title: "Guess",
+    text: "Everyone gets the same champion, splash art, ability or item at the same time. Blurred pictures sharpen at the same pace for everyone.",
   },
   {
     icon: "emoji_events",
-    title: "Take the crown",
-    text: "First solve wins the round. With speed scoring every solver scores, and the fastest earn the most.",
+    title: "Score points",
+    text: "The first correct guess gets the point and ends the round, unless the host picks speed scoring.",
   },
 ] as const;
 
 const MODES: Record<VersusMode, string> = {
   champion:
-    "Guess the League of Legends champion. Each try shows which traits match, such as position, region and release year.",
+    "Each guess shows which traits match, such as position, region and release year.",
   splash:
-    "Name the champion from a blurred splash art that sharpens as the clock runs.",
-  ability:
-    "See an ability icon come into focus and name the champion it belongs to.",
-  item: "Recognise a League of Legends item from its icon before your friends do.",
-  oldItem:
-    "Test your memory of old LoL items that have been removed from the game.",
+    "Name the champion from a blurred splash art that sharpens over time.",
+  ability: "Name the champion from a blurred ability icon.",
+  item: "Name the item from its blurred icon.",
+  oldItem: "The same with items that have been removed from the game.",
 };
 
 const QUESTIONS = [
@@ -51,22 +50,23 @@ const QUESTIONS = [
   ],
   [
     "How many players can join?",
-    "2 to 8 players, for 1 to 10 rounds. The host can limit each round to between 30 and 180 seconds, or turn the limit off.",
+    "2 to 8 players, for 1 to 10 rounds. The host picks a time limit of 30 to 180 seconds per round, or turns it off.",
   ],
   [
     "Is it free, and do I need an account?",
     "It's free to play in your browser. A player profile with a random nickname is made for you, with no sign-up.",
   ],
   [
-    "How does scoring work?",
-    "With First correct wins, the first solver takes the point and ends the round. With Speed scoring, everyone who solves in time scores, and faster solves earn more points.",
+    "How does speed scoring work?",
+    "Everyone who solves the round in time scores. An instant solve is worth 100 points, falling to 20 at the time limit.",
   ],
 ] as const;
 
 export default function Hub({
   isBusy,
   isSettingUp = false,
-  error,
+  joinError,
+  createError,
   onCreate,
   onJoin,
 }: HubProps) {
@@ -86,7 +86,7 @@ export default function Hub({
 
   const message = isInvalid
     ? "A room code has 8 letters and numbers."
-    : error && joinMessage(error);
+    : joinError && joinMessage(joinError);
 
   return (
     <div className="vs-hub">
@@ -97,8 +97,8 @@ export default function Hub({
         </span>
       </h1>
       <p className="vs-muted">
-        Play LoLdle with your friends in real time. Up to 8 players get the same
-        puzzle at the same moment, and the first correct guess takes the round.
+        Play Infinite LoLdle with your friends in real time. Up to 8 players
+        race to solve the same puzzle.
       </p>
       <div className="vs-hub__cards">
         <section className="vs-panel">
@@ -124,10 +124,13 @@ export default function Hub({
             <div className="vs-hub__status">
               {isSettingUp ? (
                 <p className="vs-muted">Setting up your player profile…</p>
+              ) : isBusy && used === "create" ? (
+                <p className="vs-muted vs-hub__connecting">Connecting…</p>
               ) : (
-                isBusy &&
-                used === "create" && (
-                  <p className="vs-muted vs-hub__connecting">Connecting…</p>
+                createError && (
+                  <p className="vs-error" role="alert">
+                    {createMessage(createError)}
+                  </p>
                 )
               )}
             </div>
@@ -198,7 +201,7 @@ export default function Hub({
       </ol>
 
       <section>
-        <h2 className="vs-hub__heading">Five ways to play</h2>
+        <h2 className="vs-hub__heading">Game modes</h2>
         <dl className="vs-hub__list">
           {Object.entries(MODES).map(([mode, text]) => (
             <div key={mode}>

@@ -83,7 +83,9 @@ test("two players join by invite link and play champion rounds, then a second ga
   await expect(guest.getByText("Game paused")).toHaveCount(0);
 
   await guess(host, first);
-  await expect(host.getByRole("heading", { name: "Victory!" })).toBeVisible();
+  await expect(
+    host.getByRole("heading", { name: "You got it first!" }),
+  ).toBeVisible();
   await expect(
     guest.getByRole("heading", {
       name: `${await nickname(host)} got it first`,
@@ -93,7 +95,9 @@ test("two players join by invite link and play champion rounds, then a second ga
   // Round 2: the guest solves it, which ends the game.
   const second = await answerOf(code, 2);
   await guess(guest, second);
-  await expect(guest.getByRole("heading", { name: "Victory!" })).toBeVisible();
+  await expect(
+    guest.getByRole("heading", { name: "You got it first!" }),
+  ).toBeVisible();
 
   for (const page of [host, guest]) {
     // The last result stays up for 15 s first.
@@ -102,7 +106,7 @@ test("two players join by invite link and play champion rounds, then a second ga
     });
   }
 
-  await host.getByRole("button", { name: "Play again" }).click();
+  await host.getByRole("button", { name: "Back to lobby" }).click();
   await expect(guest.getByRole("button", { name: "Ready up" })).toBeVisible();
 
   // The second game starts from nothing, so the first game's guess can be made again.
@@ -128,7 +132,9 @@ test("two players join by invite link and play champion rounds, then a second ga
   await guess(guest, again);
   await expect(rows(guest)).toHaveCount(1);
   await guess(guest, third);
-  await expect(guest.getByRole("heading", { name: "Victory!" })).toBeVisible();
+  await expect(
+    guest.getByRole("heading", { name: "You got it first!" }),
+  ).toBeVisible();
 
   await expect(guest.locator(".vs-victory__scores strong")).toHaveText([
     "1",
@@ -136,7 +142,7 @@ test("two players join by invite link and play champion rounds, then a second ga
   ]);
 
   await leaveGame(guest);
-  await host.getByRole("button", { name: "Play again" }).click();
+  await host.getByRole("button", { name: "Back to lobby" }).click();
   await expect(host.getByText("Invite players to start")).toBeVisible();
   // Only the newest: Playwright never reports a reloaded page's socket closed.
   await expect.poll(() => guestSockets.at(-1)?.isClosed()).toBe(true);

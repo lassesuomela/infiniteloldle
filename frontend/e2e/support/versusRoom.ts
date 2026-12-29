@@ -196,7 +196,7 @@ const clickLeave = (page: Page) =>
 const expectHub = (page: Page) =>
   expect(page.getByRole("button", { name: "Create lobby" })).toBeVisible();
 
-// From the lobby or the final results, where leaving isn't confirmed.
+// From the lobby, where leaving isn't confirmed. The game and the final results ask first.
 export async function leaveRoom(page: Page): Promise<void> {
   await clickLeave(page);
   await expectHub(page);

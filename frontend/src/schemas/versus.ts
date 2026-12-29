@@ -70,6 +70,7 @@ export const versusAnswer = z.object({
   name: z.string(),
   key: z.string(),
   title: z.string().nullable(),
+  image: z.string().optional(),
 });
 
 export const versusRoundResult = z.object({

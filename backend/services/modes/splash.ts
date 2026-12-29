@@ -20,6 +20,7 @@ const loadTarget = async (
       name: target.champion.name ?? "",
       key: target.champion.championKey ?? "",
       title: target.champion.title,
+      image: `${target.champion.championKey}_${target.key}.webp`,
     },
     asset: async () =>
       imageAsset("splash", `${target.champion.championKey}_${target.key}.webp`),

@@ -32,6 +32,9 @@ export type TargetAnswer = {
   // Names the answer's sprite on the client.
   key: string;
   title: string | null;
+  // The round's own picture, as it is in the client's static folder for the
+  // mode. A versus room alters the picture it sends, so the result shows this.
+  image?: string;
 };
 
 // Changes to how a guess is described that a versus room can switch on.

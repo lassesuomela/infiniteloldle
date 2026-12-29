@@ -40,28 +40,30 @@ function App() {
 
   return (
     <Provider store={store}>
-      {!isInRoom && <Header />}
-      <div className={isInRoom ? undefined : "container"}>
-        <Routes>
-          <Route path="/" element={<Game />} />
-          <Route path="/game/splash" element={<Splash />} />
-          <Route path="/game/ability" element={<Ability />} />
-          <Route path="/game/item" element={<Item />} />
-          <Route path="/game/item/legacy" element={<OldItem />} />
-          {/* One route for both, so dropping the code doesn't remount the room. */}
-          <Route
-            path="/game/versus/:code?"
-            element={<Versus onRoomChange={setIsInRoom} />}
-          />
-          <Route path="/leaderboard" element={<Scoreboard />} />
-          <Route path="/legal" element={<Legal />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/stats" element={<Stats />} />
-          <Route path="/stats/me" element={<MyStats />} />
-          <Route path="*" element={<Navigate to="/" />} />
-        </Routes>
+      <div className={isInRoom ? "app app--room" : "app"}>
+        {!isInRoom && <Header />}
+        <div className={isInRoom ? "app__page" : "container"}>
+          <Routes>
+            <Route path="/" element={<Game />} />
+            <Route path="/game/splash" element={<Splash />} />
+            <Route path="/game/ability" element={<Ability />} />
+            <Route path="/game/item" element={<Item />} />
+            <Route path="/game/item/legacy" element={<OldItem />} />
+            {/* One route for both, so dropping the code doesn't remount the room. */}
+            <Route
+              path="/game/versus/:code?"
+              element={<Versus onRoomChange={setIsInRoom} />}
+            />
+            <Route path="/leaderboard" element={<Scoreboard />} />
+            <Route path="/legal" element={<Legal />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/stats" element={<Stats />} />
+            <Route path="/stats/me" element={<MyStats />} />
+            <Route path="*" element={<Navigate to="/" />} />
+          </Routes>
+        </div>
+        <Footer isFixed={!isInRoom} />
       </div>
-      {!isInRoom && <Footer />}
       <ToastContainer position="bottom-right" theme="dark" newestOnTop />
     </Provider>
   );

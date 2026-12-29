@@ -83,6 +83,11 @@ function setup(
 const toggle = () => screen.getByRole("button", { name: /^Chat/ });
 
 describe("Chat", () => {
+  it("is open on the final results", () => {
+    setup({ phase: "game_end", chat: [message(1, "gg")] }, "game");
+    expect(screen.getByText("gg")).toBeInTheDocument();
+  });
+
   it("writes out system lines and messages", () => {
     setup({
       chat: [

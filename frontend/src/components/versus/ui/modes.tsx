@@ -26,9 +26,15 @@ export const presentations = {
   oldItem: oldItemPresentation,
 };
 
-export function answerImage(mode: VersusMode, key: string): string {
+// Not the picture the room sent: that one may be grey or upside down.
+export function answerImage(
+  mode: VersusMode,
+  { key, image }: { key: string; image?: string | undefined },
+): string {
   if (mode === "item") return itemSrc(Number(key));
   if (mode === "oldItem") return oldItemSrc(key);
+  if (image !== undefined && mode === "splash") return `/splash_arts/${image}`;
+  if (image !== undefined && mode === "ability") return `/abilities/${image}`;
   return `/champions/${key}.webp`;
 }
 
@@ -136,6 +142,7 @@ export function ModeGuesses({
   if (mode === "champion") {
     return (
       <ChampionRows
+        ignoreOwnSettings
         rows={newest.flatMap(({ feedback }) =>
           "properties" in feedback ? [feedback.properties] : [],
         )}

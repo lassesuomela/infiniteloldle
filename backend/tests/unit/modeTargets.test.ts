@@ -142,6 +142,7 @@ describe("splash target", () => {
     const target = await splashMode.loadTarget(40);
 
     expect(target?.answer.key).toBe("Ahri");
+    expect(target?.answer.image).toBe("Ahri_1.webp");
     await expectImage(await target?.asset(), "splash/Ahri_1.webp");
   });
 
@@ -165,6 +166,7 @@ describe("ability target", () => {
     const target = await abilityMode.loadTarget(5);
 
     expect(target?.answer.name).toBe("Ahri");
+    expect(target?.answer.image).toBe("Ahri_Q.webp");
     await expectImage(await target?.asset(), "abilities/Ahri_Q.webp");
   });
 });

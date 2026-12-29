@@ -7,7 +7,12 @@ import { toggleHideResource as toggleHideResourceAction } from "../../store/hide
 import { toggleMonochrome as toggleMonochromeAction } from "../../store/monochromeSlice";
 import { toggleRandomRotate as toggleRandomRotateAction } from "../../store/randomRotateSlice";
 
-export default function Modifications() {
+// A room's rules come from its host, so there only the display setting stays.
+export default function Modifications({
+  isOnlyColorBlind = false,
+}: {
+  isOnlyColorBlind?: boolean;
+}) {
   const [isShown, setIsShown] = useState(false);
 
   /*   const blurMode = useAppSelector((state) => state.blurModeReducer.blurMode);*/
@@ -108,45 +113,49 @@ export default function Modifications() {
                     </button>
                     </div>
                     */}
-                <h5>Difficulty</h5>
-                <div className="pt-2 pb-4 d-flex flex-wrap justify-content-center gap-2">
-                  <button
-                    type="button"
-                    className={
-                      isMonochrome ? "btn btn-dark" : "btn btn-outline-dark"
-                    }
-                    onClick={() => toggleMonochrome()}
-                    data-tooltip-id="monochrome-tooltip"
-                    data-tooltip-content="Splash art, item and legacy item games icons are black and white"
-                  >
-                    Monochrome
-                  </button>
-                  <Tooltip id="monochrome-tooltip" />
-                  <button
-                    type="button"
-                    className={
-                      randomRotate ? "btn btn-dark" : "btn btn-outline-dark"
-                    }
-                    onClick={() => toggleRandomRotate()}
-                    data-tooltip-id="rotate-tooltip"
-                    data-tooltip-content="Splash art, item and legacy item games icons are rotated"
-                  >
-                    Rotate
-                  </button>
-                  <Tooltip id="rotate-tooltip" />
-                  <button
-                    type="button"
-                    className={
-                      hideResource ? "btn btn-dark" : "btn btn-outline-dark"
-                    }
-                    onClick={() => toggleHideResource()}
-                    data-tooltip-id="resource-tooltip"
-                    data-tooltip-content="Champions game resource is limited to mana or manaless"
-                  >
-                    Simplify resource
-                  </button>
-                  <Tooltip id="resource-tooltip" />
-                </div>
+                {!isOnlyColorBlind && (
+                  <>
+                    <h5>Difficulty</h5>
+                    <div className="pt-2 pb-4 d-flex flex-wrap justify-content-center gap-2">
+                      <button
+                        type="button"
+                        className={
+                          isMonochrome ? "btn btn-dark" : "btn btn-outline-dark"
+                        }
+                        onClick={() => toggleMonochrome()}
+                        data-tooltip-id="monochrome-tooltip"
+                        data-tooltip-content="Splash art, item and legacy item games icons are black and white"
+                      >
+                        Monochrome
+                      </button>
+                      <Tooltip id="monochrome-tooltip" />
+                      <button
+                        type="button"
+                        className={
+                          randomRotate ? "btn btn-dark" : "btn btn-outline-dark"
+                        }
+                        onClick={() => toggleRandomRotate()}
+                        data-tooltip-id="rotate-tooltip"
+                        data-tooltip-content="Splash art, item and legacy item games icons are rotated"
+                      >
+                        Rotate
+                      </button>
+                      <Tooltip id="rotate-tooltip" />
+                      <button
+                        type="button"
+                        className={
+                          hideResource ? "btn btn-dark" : "btn btn-outline-dark"
+                        }
+                        onClick={() => toggleHideResource()}
+                        data-tooltip-id="resource-tooltip"
+                        data-tooltip-content="Champions game resource is limited to mana or manaless"
+                      >
+                        Simplify resource
+                      </button>
+                      <Tooltip id="resource-tooltip" />
+                    </div>
+                  </>
+                )}
                 <div className="pt-2 pb-3">
                   <h5>Colorblind mode</h5>
                   <button

@@ -65,20 +65,29 @@ const rowOf = (name: string) =>
   within(screen.getByRole("table")).getByText(name).closest("tr");
 
 describe("round result with speed scoring", () => {
-  it("shows the round's own picture, sharp, when it has it", () => {
+  it("shows the answer's own picture, not the room's altered one", () => {
     setup(
-      {},
+      {
+        history: speed.map((made) =>
+          made.number === 3
+            ? {
+                ...made,
+                answer: { ...made.answer, image: "Kaisa_1.webp" },
+              }
+            : made,
+        ),
+      },
       {
         roundId: "round-1",
         assetId: "asset-1",
         stage: 23,
         blur: 0,
-        src: "data:image/webp;base64,SHARP",
+        src: "data:image/webp;base64,GREY_AND_UPSIDE_DOWN",
       },
     );
     expect(screen.getByAltText("Kai'Sa")).toHaveAttribute(
       "src",
-      "data:image/webp;base64,SHARP",
+      "/splash_arts/Kaisa_1.webp",
     );
   });
 
@@ -144,13 +153,34 @@ describe("round result when the first correct guess wins", () => {
   it("congratulates the winner", () => {
     setup({ settings, history: wonBy(1) });
     expect(
-      screen.getByRole("heading", { name: "Victory!" }),
+      screen.getByRole("heading", { name: "You got it first!" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("You got it first")).toBeInTheDocument();
     expect(screen.getByText("Solved in 26 s")).toBeInTheDocument();
     expect(screen.getByText("+1 point")).toBeInTheDocument();
     expect(document.querySelector(".vs-victory")).not.toHaveClass(
       "vs-victory--lost",
+    );
+  });
+
+  it.each([
+    ["splash", "/splash_arts/Jinx_3.webp"],
+    ["ability", "/abilities/Jinx_3.webp"],
+  ] as const)("shows the %s picture itself", (mode, src) => {
+    const history = wonBy(2).map((made) => ({
+      ...made,
+      mode,
+      answer: { ...made.answer, image: "Jinx_3.webp" },
+    }));
+    setup({ settings, history });
+    expect(screen.getByAltText("Jinx")).toHaveAttribute("src", src);
+    expect(screen.getByText("the Loose Cannon")).toBeInTheDocument();
+  });
+
+  it("shows the champion where the answer has no picture of its own", () => {
+    setup({ settings, history: wonBy(2) });
+    expect(screen.getByAltText("Jinx")).toHaveAttribute(
+      "src",
+      "/champions/Jinx.webp",
     );
   });
 
@@ -163,6 +193,8 @@ describe("round result when the first correct guess wins", () => {
       screen.getByRole("heading", { name: "Player 2 got it first" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("+1 point")).toBeNull();
+    expect(screen.getByText("Solved in 26 s")).toBeInTheDocument();
+    expect(screen.queryByText(/now has/)).toBeNull();
   });
 
   it("says when nobody got it", () => {

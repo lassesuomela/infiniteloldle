@@ -25,6 +25,9 @@ export function formatClock(ms: number): string {
 export const GAME_HOLD_MS = 30_000;
 export const LOBBY_HOLD_MS = 300_000;
 
+// Mirrors RULES.minPlayers on the server.
+export const MIN_PLAYERS = 2;
+
 const SHARP_AT = 0.75;
 const UNLIMITED_SEC = 90;
 

@@ -57,7 +57,7 @@ const games = [
     guessUrl: "/guess",
     rerollUrl: "/user/champion",
     threshold: 15,
-    placeholder: "Type champions name",
+    placeholder: "Type a champion's name",
     imageSrc: null,
     storedRow: championRow,
     response: (name: string, correct: boolean) => ({
@@ -75,7 +75,7 @@ const games = [
     guessUrl: "/splash",
     rerollUrl: "/user/splash",
     threshold: 15,
-    placeholder: "Type champions name",
+    placeholder: "Type a champion's name",
     imageSrc: "data:image/webp;base64,AAAA",
     storedRow: championResult,
     response: (name: string, correct: boolean) => ({
@@ -95,7 +95,7 @@ const games = [
     guessUrl: "/ability",
     rerollUrl: "/user/ability",
     threshold: 15,
-    placeholder: "Type champion name",
+    placeholder: "Type a champion's name",
     imageSrc: "data:image/webp;base64,AAAA",
     storedRow: championResult,
     response: (name: string, correct: boolean) => ({
@@ -114,7 +114,7 @@ const games = [
     guessUrl: "/item",
     rerollUrl: "/user/item",
     threshold: 10,
-    placeholder: "Type items name",
+    placeholder: "Type an item's name",
     imageSrc: "/items/AAAA.webp",
     storedRow: (name: string) => ({
       itemId: names.indexOf(name),
@@ -137,7 +137,7 @@ const games = [
     guessUrl: "/oldItem",
     rerollUrl: "/user/oldItem",
     threshold: 10,
-    placeholder: "Type items name",
+    placeholder: "Type an item's name",
     imageSrc: "data:image/webp;base64,AAAA",
     storedRow: (name: string) => ({ id: name, name, isCorrect: false }),
     response: (name: string, correct: boolean) => ({

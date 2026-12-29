@@ -70,11 +70,13 @@ export function RoundBar({
           {pause && (
             <>
               <Icon name="pause" />
-              <span className="vs-muted">Timer paused at</span>
+              <span className="vs-muted">
+                {left === null ? "Paused" : "Timer paused at"}
+              </span>
             </>
           )}
           {left === null ? (
-            <span className="vs-muted">No time limit</span>
+            !pause && <span className="vs-muted">No time limit</span>
           ) : (
             <>
               {!pause && settings.timeLimitSec !== null && (
@@ -122,7 +124,7 @@ function SolvedCard({
     <>
       <div className="vs-victory">
         <h2>Solved!</h2>
-        <img src={answerImage(round.mode, answer.key)} alt={answer.name} />
+        <img src={answerImage(round.mode, answer)} alt={answer.name} />
         <h3>{answer.name}</h3>
         {answer.title && <p>{answer.title}</p>}
         <p>{`Solved in ${elapsedSeconds(solvedInMs)} s · ${tries(own.tries)}`}</p>
@@ -239,9 +241,8 @@ function Guessing({
             )}
           </div>
           <div className="vs-sharpening vs-muted">
-            <small>Sharpening</small>
+            <small>Sharpens over time</small>
             <Progress value={sharp} />
-            <small>same for everyone</small>
           </div>
         </>
       ) : (

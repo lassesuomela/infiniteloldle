@@ -63,8 +63,11 @@ describe("room code", () => {
     const { user } = setup({ players: [host] });
     expect(screen.getByText("Invite players to start")).toBeInTheDocument();
     expect(
-      screen.getByText("Versus needs at least 2 players."),
+      screen.getByText("Send this link to your friends."),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Copy invite link" }),
+    ).toBeNull();
     const link = screen.getByLabelText("Invite link");
     expect(link).toHaveValue(`${window.location.origin}/game/versus/••••••••`);
 
@@ -229,6 +232,57 @@ describe("settings", () => {
     expect(button("Smooth")).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("explains a modifier on hover, and below only while it is on", async () => {
+    const { user } = setup();
+    expect(button("Flipped")).toHaveAttribute(
+      "data-tooltip-content",
+      "Pictures are upside down.",
+    );
+    expect(button("Blocky")).toHaveAttribute("data-tooltip-content");
+    expect(
+      screen.queryByText(/They apply to everyone/),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/pixels that sharpen/)).not.toBeInTheDocument();
+
+    await user.hover(button("Flipped"));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Pictures are upside down.",
+    );
+  });
+
+  it("says below what the modifiers that are on do", () => {
+    setup({
+      settings: {
+        ...roomView().settings,
+        monochrome: true,
+        flipped: true,
+        blur: "blocky",
+      },
+    });
+    expect(
+      screen.getByText(
+        "Pictures lose their colour. Pictures are upside down. They apply to everyone.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Blocky turns the picture into pixels that sharpen over time.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("only explains Off while the time limit is off", () => {
+    setup();
+    expect(
+      screen.queryByText(/Off still ends a round/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("explains Off when the time limit is off", () => {
+    setup({ settings: { ...roomView().settings, timeLimitSec: null } });
+    expect(screen.getByText(/Off still ends a round/)).toBeInTheDocument();
+  });
+
   it("turns a modifier off again", async () => {
     const { user, calls } = setup({
       settings: { ...roomView().settings, monochrome: true },
@@ -250,9 +304,11 @@ describe("settings", () => {
         blur: "blocky",
       },
     });
-    expect(
-      screen.getByText("Monochrome · Simplified resource · Blocky blur"),
-    ).toBeInTheDocument();
+    for (const name of ["Monochrome", "Simplified resource", "Blocky blur"]) {
+      expect(screen.getByText(name)).toBeInTheDocument();
+    }
+    expect(screen.getByText("Pictures lose their colour.")).toBeInTheDocument();
+    expect(screen.queryByText("Flipped")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Monochrome" }),
     ).not.toBeInTheDocument();
@@ -306,17 +362,23 @@ describe("settings", () => {
       screen.queryByRole("button", { name: "More rounds" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Champion, Splash, Ability, Item"),
-    ).toBeInTheDocument();
+    for (const mode of ["Champion", "Splash", "Ability", "Item"]) {
+      expect(screen.getByText(mode)).toBeInTheDocument();
+    }
   });
 
   it("opens as its own panel on a small screen", async () => {
     stubMobile(true);
     const { user } = setup();
     expect(
-      screen.getByText("6 players · 10 rounds · 90 s"),
-    ).toBeInTheDocument();
+      screen.getByText("Max players").nextElementSibling,
+    ).toHaveTextContent("6");
+    expect(screen.getByText("Rounds").nextElementSibling).toHaveTextContent(
+      "10",
+    );
+    expect(screen.getByText("Time limit").nextElementSibling).toHaveTextContent(
+      "90 s",
+    );
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
 
     await user.click(button("Edit"));
@@ -389,7 +451,7 @@ describe("the ready button", () => {
     });
     const ready = button(/You're ready/);
     expect(ready).not.toHaveClass("vs-btn--pulse");
-    expect(ready).toHaveTextContent("Tap to cancel");
+    expect(ready).toHaveTextContent("Press to cancel");
     expect(screen.getByText("Waiting for the host to start")).toBeVisible();
 
     await user.click(ready);
@@ -443,9 +505,11 @@ describe("the settings panel on a small screen", () => {
     ).toHaveTextContent("There are already more players than that.");
   });
 
-  it("says one round in the singular", () => {
+  it("shows one round as the value of Rounds", () => {
     stubMobile(true);
     setup({ settings: { ...roomView().settings, rounds: 1 } });
-    expect(screen.getByText("6 players · 1 round · 90 s")).toBeInTheDocument();
+    expect(screen.getByText("Rounds").nextElementSibling).toHaveTextContent(
+      "1",
+    );
   });
 });

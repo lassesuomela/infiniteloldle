@@ -44,7 +44,10 @@ export default function Chat({ view, send, variant }: ChatProps) {
   const list = useRef<HTMLUListElement>(null);
 
   // Stays mounted while away, so a draft survives a round.
-  const isAway = variant === "game" && view.phase !== "round_end";
+  const isAway =
+    variant === "game" &&
+    view.phase !== "round_end" &&
+    view.phase !== "game_end";
   // A closed sheet on phones, so it doesn't cover the result.
   const opensByDefault = !isKeptHidden && (variant === "lobby" || !isMobile);
   if (isAway && choice !== undefined) {

@@ -9,6 +9,24 @@ body {
   color: #fff;
 }
 
+/* A short room page would leave the footer halfway up the screen. */
+.app--room {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.app--room .app__page {
+  flex: 1 0 auto;
+}
+
+/* The phone chat bar is fixed to the bottom of a room. */
+@media (max-width: 767px) {
+  .footer--inline {
+    padding-bottom: 60px;
+  }
+}
+
 .navbar {
   background-color: var(--navbar-bg-color);
   font-size: 1.3em;

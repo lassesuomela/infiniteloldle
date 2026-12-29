@@ -20,11 +20,10 @@ export function TopBar({ children }: { children: ReactNode }) {
   );
 }
 
-// The site's header is out of the way in a room, but its settings aren't.
 export function RoomTools({ onLeave }: { onLeave?: () => void }) {
   return (
     <div className="vs-topbar__tools">
-      <Modifications />
+      <Modifications isOnlyColorBlind />
       {onLeave && (
         <button
           type="button"
