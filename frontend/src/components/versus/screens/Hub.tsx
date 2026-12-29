@@ -19,7 +19,7 @@ const STEPS = [
   {
     icon: "groups",
     title: "Invite friends",
-    text: "Create a lobby and share the invite link or the code. Up to 8 players fit in a room.",
+    text: "Create a lobby and share the invite link or the code. Up to 10 players fit in a room.",
   },
   {
     icon: "bolt",
@@ -50,7 +50,7 @@ const QUESTIONS = [
   ],
   [
     "How many players can join?",
-    "2 to 8 players, for 1 to 10 rounds. The host picks a time limit of 30 to 180 seconds per round, or turns it off.",
+    "2 to 10 players, for 1 to 10 rounds. The host picks a time limit of 30 to 180 seconds per round, or turns it off.",
   ],
   [
     "Is it free, and do I need an account?",
@@ -97,7 +97,7 @@ export default function Hub({
         </span>
       </h1>
       <p className="vs-muted">
-        Play Infinite LoLdle with your friends in real time. Up to 8 players
+        Play Infinite LoLdle with your friends in real time. Up to 10 players
         race to solve the same puzzle.
       </p>
       <div className="vs-hub__cards">

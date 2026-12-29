@@ -1,9 +1,10 @@
 import { type ReactNode, useState } from "react";
-import type {
-  VersusAck,
-  VersusPlayer,
-  VersusRoomView,
-  VersusSend,
+import {
+  MAX_PLAYERS,
+  type VersusAck,
+  type VersusPlayer,
+  type VersusRoomView,
+  type VersusSend,
 } from "../../../../types/versus";
 import { SettingsForm, SettingsSummary } from "./LobbySettings";
 import ShareButton from "./Share";
@@ -26,8 +27,6 @@ export type LobbyProps = {
   onLeave: () => void;
   chat: ReactNode;
 };
-
-const SLOTS = 8;
 
 const statusOf = (player: VersusPlayer): string => {
   if (player.status === "disconnected") return "Disconnected";
@@ -200,19 +199,22 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
                     }
                   />
                 ))}
-                {Array.from({ length: SLOTS - players.length }, (_, index) => {
-                  const slot = players.length + index;
-                  return slot < lockedFrom ? (
-                    <li key={slot} className="vs-slot vs-slot--open">
-                      <span>Open slot</span>
-                    </li>
-                  ) : (
-                    <li key={slot} className="vs-slot vs-slot--locked">
-                      <Icon name="lock" />
-                      <span>{`Slot ${slot + 1} locked`}</span>
-                    </li>
-                  );
-                })}
+                {Array.from(
+                  { length: MAX_PLAYERS - players.length },
+                  (_, index) => {
+                    const slot = players.length + index;
+                    return slot < lockedFrom ? (
+                      <li key={slot} className="vs-slot vs-slot--open">
+                        <span>Open slot</span>
+                      </li>
+                    ) : (
+                      <li key={slot} className="vs-slot vs-slot--locked">
+                        <Icon name="lock" />
+                        <span>{`Slot ${slot + 1} locked`}</span>
+                      </li>
+                    );
+                  },
+                )}
               </ul>
             </section>
 

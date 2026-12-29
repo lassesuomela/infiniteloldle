@@ -25,7 +25,7 @@ scripts/agent/agent-stack.sh test
 
 ## Load testing versus
 
-`tests/load/versus.ts` fills rooms with 2-8 bots each that play full games over the real websocket protocol. It prints latencies, errors and the API container's CPU and memory, writes the same with charts to `backend/load-reports/versus-<time>.html` (not in git; open it in a browser), and exits 1 when the p95 latency, the error share or dropped connections are over the limit. The bots also decrypt every first picture and check that each sharper stage arrives, in order and on time. Run it against the throwaway stack:
+`tests/load/versus.ts` fills rooms with 2-10 bots each that play full games over the real websocket protocol. It prints latencies, errors and the API container's CPU and memory, writes the same with charts to `backend/load-reports/versus-<time>.html` (not in git; open it in a browser), and exits 1 when the p95 latency, the error share or dropped connections are over the limit. The bots also decrypt every first picture and check that each sharper stage arrives, in order and on time. Run it against the throwaway stack:
 
 ```sh
 scripts/agent/agent-stack.sh e2e --list   # starts the stack with the API on 8082; --list runs no browser tests

@@ -1,5 +1,9 @@
 import { Tooltip } from "react-tooltip";
-import type { VersusMode, VersusSettings } from "../../../../types/versus";
+import {
+  MAX_PLAYERS,
+  type VersusMode,
+  type VersusSettings,
+} from "../../../../types/versus";
 import {
   BLUR_NAMES,
   limitLabel,
@@ -177,7 +181,7 @@ export function SettingsForm({
         name="max players"
         value={settings.maxPlayers}
         min={Math.max(2, playerCount)}
-        max={8}
+        max={MAX_PLAYERS}
         onChange={(maxPlayers) => onChange({ maxPlayers })}
       />
       <Stepper

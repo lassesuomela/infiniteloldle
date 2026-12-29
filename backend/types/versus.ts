@@ -15,6 +15,8 @@ export const VERSUS_MODES = [
   "oldItem",
 ] as const;
 
+export const MAX_PLAYERS = 10;
+
 export type VersusMode = (typeof VERSUS_MODES)[number];
 export type VersusScoring = "first" | "speed";
 export type VersusBlur = "smooth" | "blocky";

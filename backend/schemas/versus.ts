@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { VERSUS_MODES } from "../types/versus";
+import { MAX_PLAYERS, VERSUS_MODES } from "../types/versus";
 
 export const noBody = z.object({});
 
@@ -16,7 +16,7 @@ export const kickBody = z.object({ playerId: z.number().int().positive() });
 export const settingsBody = z.object({
   settings: z
     .object({
-      maxPlayers: z.number().int().min(2).max(12),
+      maxPlayers: z.number().int().min(2).max(MAX_PLAYERS),
       rounds: z.number().int().min(1).max(10),
       modes: z
         .array(z.enum(VERSUS_MODES))

@@ -80,11 +80,11 @@ describe("players", () => {
   it("lists players, open slots and locked slots", () => {
     setup();
     const list = screen.getByRole("list", { name: "Players" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(8);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(10);
     expect(within(list).getAllByText("Open slot")).toHaveLength(4);
     expect(within(list).queryByRole("button", { name: /Copy/ })).toBeNull();
     expect(within(list).getByText("Slot 7 locked")).toBeInTheDocument();
-    expect(within(list).getByText("Slot 8 locked")).toBeInTheDocument();
+    expect(within(list).getByText("Slot 10 locked")).toBeInTheDocument();
     expect(screen.getByText("2/6")).toBeInTheDocument();
   });
 

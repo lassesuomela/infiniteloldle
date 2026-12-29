@@ -57,7 +57,7 @@ describe("versus payload schemas", () => {
 
   it.each([
     { maxPlayers: 1 },
-    { maxPlayers: 13 },
+    { maxPlayers: 11 },
     { rounds: 0 },
     { rounds: 11 },
     { rounds: 2.5 },

@@ -17,6 +17,8 @@ export type VersusChatEntry = z.infer<typeof versus.versusChatEntry>;
 export type VersusPlayer = z.infer<typeof versus.versusPlayer>;
 export type VersusStanding = z.infer<typeof versus.versusStanding>;
 export type VersusRoomView = z.infer<typeof versus.versusRoom>;
+export const MAX_PLAYERS = 10;
+
 export type VersusRoomUpdate = z.infer<typeof versus.versusRoomUpdate>;
 export type VersusRound = NonNullable<VersusRoomView["round"]>;
 export type VersusPause = NonNullable<VersusRoomView["pause"]>;

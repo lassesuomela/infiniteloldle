@@ -38,7 +38,7 @@ const USAGE = `npm run load:versus -- [options]
 
   --url <origin>       API to load, loopback only     (http://127.0.0.1:8082)
   --rooms <n>          rooms open at the same time    (25)
-  --players <n|a-b>    players per room, 2 to 12      (2-8)
+  --players <n|a-b>    players per room, 2 to 10      (2-8)
   --ramp <sec>         time to open all the rooms     (10)
   --duration <sec>     time to hold them after that   (45)
   --rounds <n>         rounds per game, 1 to 10       (1)
@@ -98,7 +98,7 @@ const optionsSchema = z.object({
   rooms: z.coerce.number().int().min(1).max(5000),
   players: z
     .string()
-    .regex(/^([2-9]|1[0-2])(-([2-9]|1[0-2]))?$/)
+    .regex(/^([2-9]|10)(-([2-9]|10))?$/)
     .transform((value) => {
       const [min = 2, max = min] = value.split("-").map(Number);
       return { min, max };
