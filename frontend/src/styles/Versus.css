@@ -523,8 +523,9 @@
 }
 
 /* Ten cards fit as two rows of five only while each stays wide enough to
-   read a nickname; beside the settings panel the column is narrower. */
-@container (min-width: 800px) {
+   read a nickname; beside the settings panel the column is narrower, and
+   the cards become short rows instead. */
+@container (min-width: 740px) {
   .versus .vs-slots {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
@@ -542,6 +543,15 @@
   border: 1px solid var(--vs-line);
   border-radius: 10px;
   background: var(--vs-panel);
+}
+
+@container (max-width: 739px) {
+  .versus .vs-slot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+  }
 }
 
 .versus .vs-slot--me {
@@ -563,7 +573,13 @@
   opacity: 0.6;
 }
 
+.versus .vs-slot > .vs-status {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .versus .vs-slot__name {
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -912,6 +928,22 @@
 
 .versus .vs-nick--5 {
   color: #d8c87a;
+}
+
+.versus .vs-nick--6 {
+  color: #66d3d8;
+}
+
+.versus .vs-nick--7 {
+  color: #b5d65f;
+}
+
+.versus .vs-nick--8 {
+  color: #e88ad0;
+}
+
+.versus .vs-nick--9 {
+  color: #f08a5d;
 }
 
 /* Game */

@@ -10,7 +10,7 @@ import type {
 } from "../../../types/versus";
 import { createTestStore } from "../../games/testStore";
 import Chat from "./Chat";
-import { roomView, round } from "../testing/testData";
+import { player, roomView, round } from "../testing/testData";
 import { fakeSend, stubMobile } from "../testing/testSend";
 
 afterEach(() => {
@@ -83,6 +83,24 @@ function setup(
 const toggle = () => screen.getByRole("button", { name: /^Chat/ });
 
 describe("Chat", () => {
+  it("gives every player in a full room their own nickname colour", () => {
+    // Ids far apart would share a colour if it came from the id alone.
+    const ids = Array.from({ length: 10 }, (_, seat) => 1 + seat * 10);
+    setup({
+      players: ids.map((id) => player(id, `Player ${id}`)),
+      chat: ids.map((id) => ({
+        id,
+        at: 0,
+        kind: "message" as const,
+        playerId: id,
+        nickname: `Player ${id}`,
+        text: "hi",
+      })),
+    });
+    const colours = ids.map((id) => screen.getByText(`Player ${id}`).className);
+    expect(new Set(colours).size).toBe(10);
+  });
+
   it("is open on the final results", () => {
     setup({ phase: "game_end", chat: [message(1, "gg")] }, "game");
     expect(screen.getByText("gg")).toBeInTheDocument();

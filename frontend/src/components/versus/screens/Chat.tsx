@@ -1,8 +1,9 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import type {
-  VersusChatEntry,
-  VersusRoomView,
-  VersusSend,
+import {
+  MAX_PLAYERS,
+  type VersusChatEntry,
+  type VersusRoomView,
+  type VersusSend,
 } from "../../../types/versus";
 import { markChatSeen, setChatHidden } from "../../../store/chatSlice";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
@@ -16,17 +17,24 @@ export type ChatProps = {
   variant: "lobby" | "game";
 };
 
-const NICK_COLOURS = 6;
+// One per seat, so a full room never shares a colour.
+const NICK_COLOURS = MAX_PLAYERS;
 
-function Entry({ entry }: { entry: VersusChatEntry }) {
+// Seats, not user ids, are what keep the colours apart. Someone who has left
+// falls back to their id.
+const colourOf = (view: VersusRoomView, entry: VersusChatEntry): number => {
+  if (entry.kind === "system") return 0;
+  const seat = view.players.findIndex(({ id }) => id === entry.playerId);
+  return (seat >= 0 ? seat : entry.playerId) % NICK_COLOURS;
+};
+
+function Entry({ entry, colour }: { entry: VersusChatEntry; colour: number }) {
   if (entry.kind === "system") {
     return <li className="vs-chat__system">{systemLine(entry)}</li>;
   }
   return (
     <li>
-      <b className={`vs-nick vs-nick--${entry.playerId % NICK_COLOURS}`}>
-        {entry.nickname}
-      </b>{" "}
+      <b className={`vs-nick vs-nick--${colour}`}>{entry.nickname}</b>{" "}
       <span>{entry.text}</span>
     </li>
   );
@@ -128,7 +136,11 @@ export default function Chat({ view, send, variant }: ChatProps) {
               <li className="vs-chat__system">No messages yet.</li>
             )}
             {view.chat.map((entry) => (
-              <Entry key={entry.id} entry={entry} />
+              <Entry
+                key={entry.id}
+                entry={entry}
+                colour={colourOf(view, entry)}
+              />
             ))}
           </ul>
           <form className="vs-chat__form" onSubmit={submit}>

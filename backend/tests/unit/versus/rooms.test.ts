@@ -37,7 +37,7 @@ describe("creating and joining", () => {
       code: roomCode,
       phase: "lobby",
       settings: {
-        maxPlayers: 8,
+        maxPlayers: 10,
         rounds: 10,
         modes: ["champion", "splash", "ability", "item", "oldItem"],
         timeLimitSec: 90,
@@ -265,7 +265,7 @@ describe("lobby actions", () => {
     expect(errorCode(() => h.engine.updateSettings(1, { maxPlayers: 2 }))).toBe(
       "TOO_MANY_PLAYERS",
     );
-    expect(h.view(1).settings.maxPlayers).toBe(8);
+    expect(h.view(1).settings.maxPlayers).toBe(10);
   });
 
   it("needs a time limit for speed scoring", () => {

@@ -116,7 +116,7 @@ export const newRoom = (code: string, host: VersusUser, now: number): Room => ({
   version: 0,
   phase: "lobby",
   settings: {
-    maxPlayers: 8,
+    maxPlayers: 10,
     rounds: 10,
     modes: ["champion", "splash", "ability", "item", "oldItem"],
     timeLimitSec: 90,
