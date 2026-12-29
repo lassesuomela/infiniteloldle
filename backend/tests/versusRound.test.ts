@@ -1,3 +1,4 @@
+import { applyUpdate, overTheWire } from "./helpers/versusClient";
 import type Sharp from "sharp";
 import { prisma } from "../models/v2/prismaClient";
 import * as championRepo from "../models/v2/champion";
@@ -71,7 +72,11 @@ describe.each(VERSUS_MODES)("a versus round in %s mode", (mode) => {
       const views = new Map<number, VersusRoomView>();
       const assets: VersusRoundAsset[] = [];
       const engine = createVersusEngine({
-        state: (userId, view) => views.set(userId, view),
+        state: (userId, update) =>
+          views.set(
+            userId,
+            applyUpdate(views.get(userId), overTheWire(update)),
+          ),
         asset: (_userId, payload) => assets.push(payload),
         stage: () => undefined,
         removed: () => undefined,

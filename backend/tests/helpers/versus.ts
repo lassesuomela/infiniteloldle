@@ -10,8 +10,10 @@ import {
   type VersusEngine,
 } from "../../services/versus/engine";
 import { RULES } from "../../services/versus/room";
+import { applyUpdate, overTheWire } from "./versusClient";
 import type {
   VersusErrorCode,
+  VersusRoomUpdate,
   VersusRoomView,
   VersusRoundAsset,
   VersusRoundStage,
@@ -72,15 +74,16 @@ export const fakeContent = (n: number): Content => ({
 
 export function createHarness(prepare: PrepareAsset = fakePrepare) {
   const views = new Map<number, VersusRoomView>();
-  const sent: { userId: number; view: VersusRoomView }[] = [];
+  const sent: { userId: number; update: VersusRoomUpdate }[] = [];
   const assets: { userId: number; payload: VersusRoundAsset }[] = [];
   const stages: { userId: number; payload: VersusRoundStage }[] = [];
   const removed: { userId: number; reason: string }[] = [];
   const engine: VersusEngine = createVersusEngine(
     {
-      state: (userId, view) => {
-        views.set(userId, view);
-        sent.push({ userId, view });
+      state: (userId, update) => {
+        const received = overTheWire(update);
+        views.set(userId, applyUpdate(views.get(userId), received));
+        sent.push({ userId, update: received });
       },
       asset: (userId, payload) => assets.push({ userId, payload }),
       stage: (userId, payload) => stages.push({ userId, payload }),

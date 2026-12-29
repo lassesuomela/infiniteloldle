@@ -92,14 +92,19 @@ export function addMessage(
 }
 
 /**
- * The chat one viewer may see. Messages hidden from them are removed, and the
- * nicknames of their authors are listed in `hiddenChatters`.
+ * The round whose solvers' messages a viewer may not see yet: theirs, while they
+ * are still solving it. Viewers with the same lock see the same chat.
  */
-export function chatFor(room: Room, viewerId: number) {
-  const locked =
-    room.phase === "in_round" && room.round?.solves[viewerId] === undefined
-      ? room.round?.id
-      : undefined;
+export const chatLockOf = (room: Room, viewerId: number): string | undefined =>
+  room.phase === "in_round" && room.round?.solves[viewerId] === undefined
+    ? room.round?.id
+    : undefined;
+
+/**
+ * The chat for viewers with this lock. Messages hidden from them are removed, and
+ * the nicknames of their authors are listed in `hiddenChatters`.
+ */
+export function chatLockedTo(room: Room, locked: string | undefined) {
   const chat: VersusChatEntry[] = [];
   const hidden = new Set<string>();
   for (const { hiddenIn, ...entry } of room.chat) {

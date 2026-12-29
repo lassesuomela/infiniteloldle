@@ -204,6 +204,16 @@ export const versusRoom = z.object({
   hiddenChatters: z.array(z.string()),
 });
 
+// What `room:state` carries. The server leaves out the player's own guesses, the
+// chat with its hidden chatters, and the history while the client already holds
+// them; the reducer keeps what it has.
+export const versusRoomUpdate = versusRoom.extend({
+  me: versusRoom.shape.me.partial({ guesses: true }),
+  history: versusRoom.shape.history.optional(),
+  chat: versusRoom.shape.chat.optional(),
+  hiddenChatters: versusRoom.shape.hiddenChatters.optional(),
+});
+
 export const versusRoundAsset = z.object({
   roundId: z.string(),
   mode: versusMode,

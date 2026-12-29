@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { VersusRoundAsset } from "../../../types/versus";
+import type {
+  VersusChatEntry,
+  VersusGuess,
+  VersusRoomUpdate,
+  VersusRoundAsset,
+} from "../../../types/versus";
 import { roomView } from "../testing/testData";
 import {
   initialVersusState,
@@ -41,6 +46,95 @@ const picture = (
 ): VersusAction => ({
   type: "picture",
   picture: { roundId, assetId, stage, blur: 0.01, src: `stage${stage}` },
+});
+
+const note = (id: number, text: string): VersusChatEntry => ({
+  id,
+  at: id,
+  kind: "message",
+  playerId: 2,
+  nickname: "Player 2",
+  text,
+});
+
+const tried = (name: string): VersusGuess => ({
+  guess: name,
+  correct: false,
+  feedback: { championKey: name, name },
+});
+
+// What the server sends a client that holds the guesses, chat and history.
+const kept = (
+  version: number,
+  overrides: Partial<VersusRoomUpdate> = {},
+): VersusAction => {
+  const { me, ...room } = roomView({ version });
+  const update: VersusRoomUpdate = {
+    ...room,
+    me: { id: me.id, answer: me.answer, points: me.points },
+    ...overrides,
+  };
+  if (!overrides.history) delete update.history;
+  if (!overrides.chat) delete update.chat;
+  if (!overrides.hiddenChatters) delete update.hiddenChatters;
+  return { type: "state", view: update, receivedAt: 1000 };
+};
+
+describe("a snapshot that leaves out what the client holds", () => {
+  const held = receive(1, {
+    me: { id: 1, guesses: [tried("Ahri")], answer: null, points: null },
+    chat: [note(1, "hi")],
+    hiddenChatters: ["Player 3"],
+  });
+
+  it("keeps the guesses, chat and history it has", () => {
+    const { room } = run(held, kept(2));
+
+    expect(room?.version).toBe(2);
+    expect(room?.me.guesses).toEqual([tried("Ahri")]);
+    expect(room?.chat).toEqual([note(1, "hi")]);
+    expect(room?.hiddenChatters).toEqual(["Player 3"]);
+  });
+
+  it("takes the pieces a snapshot does carry, even when they are empty", () => {
+    const { room } = run(
+      held,
+      kept(2, {
+        me: { id: 1, guesses: [], answer: null, points: null },
+        chat: [],
+        hiddenChatters: [],
+      }),
+    );
+
+    expect(room?.me.guesses).toEqual([]);
+    expect(room?.chat).toEqual([]);
+    expect(room?.hiddenChatters).toEqual([]);
+  });
+
+  it("takes the one piece that changed and keeps the rest", () => {
+    const { room } = run(
+      held,
+      kept(2, { chat: [note(1, "hi"), note(2, "gg")] }),
+    );
+
+    expect(room?.chat).toHaveLength(2);
+    expect(room?.me.guesses).toEqual([tried("Ahri")]);
+  });
+
+  it("keeps nothing from another room", () => {
+    const { room } = run(held, kept(2, { code: "OTHER123" }));
+
+    expect(room?.code).toBe("OTHER123");
+    expect(room?.me.guesses).toEqual([]);
+    expect(room?.chat).toEqual([]);
+  });
+
+  it("keeps the pieces when a stale snapshot is ignored", () => {
+    const { room } = run(held, kept(2), kept(1, { chat: [note(9, "old")] }));
+
+    expect(room?.version).toBe(2);
+    expect(room?.chat).toEqual([note(1, "hi")]);
+  });
 });
 
 describe("versusReducer", () => {

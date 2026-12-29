@@ -16,7 +16,7 @@ export const kickBody = z.object({ playerId: z.number().int().positive() });
 export const settingsBody = z.object({
   settings: z
     .object({
-      maxPlayers: z.number().int().min(2).max(8),
+      maxPlayers: z.number().int().min(2).max(12),
       rounds: z.number().int().min(1).max(10),
       modes: z
         .array(z.enum(VERSUS_MODES))

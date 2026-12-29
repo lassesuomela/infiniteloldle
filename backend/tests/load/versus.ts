@@ -15,6 +15,7 @@ import pLimit from "p-limit";
 import { io, type Socket } from "socket.io-client";
 import { z } from "zod";
 import { VersusKeys } from "../../helpers/redisKeys";
+import { applyUpdate } from "../helpers/versusClient";
 import { STAGES } from "../../services/versus/assets";
 import { stageMs } from "../../services/versus/reveal";
 import {
@@ -37,7 +38,7 @@ const USAGE = `npm run load:versus -- [options]
 
   --url <origin>       API to load, loopback only     (http://127.0.0.1:8082)
   --rooms <n>          rooms open at the same time    (25)
-  --players <n|a-b>    players per room, 2 to 8       (2-8)
+  --players <n|a-b>    players per room, 2 to 12      (2-8)
   --ramp <sec>         time to open all the rooms     (10)
   --duration <sec>     time to hold them after that   (45)
   --rounds <n>         rounds per game, 1 to 10       (1)
@@ -97,7 +98,7 @@ const optionsSchema = z.object({
   rooms: z.coerce.number().int().min(1).max(5000),
   players: z
     .string()
-    .regex(/^[2-8](-[2-8])?$/)
+    .regex(/^([2-9]|1[0-2])(-([2-9]|1[0-2]))?$/)
     .transform((value) => {
       const [min = 2, max = min] = value.split("-").map(Number);
       return { min, max };
@@ -204,6 +205,8 @@ const totals = {
   dropped: 0,
   plannedDrops: 0,
   bytes: 0,
+  // Of `bytes`, the room snapshots.
+  stateBytes: 0,
   rounds: 0,
   games: 0,
   brokenGames: 0,
@@ -446,10 +449,14 @@ class Player {
     });
     this.socket.io.on("open", () => {
       this.socket.io.engine.on("packet", ({ data }) => {
-        if (typeof data === "string") totals.bytes += data.length;
+        if (typeof data !== "string") return;
+        totals.bytes += data.length;
+        if (data.startsWith('2["room:state"')) totals.stateBytes += data.length;
       });
     });
-    this.socket.on("room:state", (view) => this.receive(view));
+    this.socket.on("room:state", (update) =>
+      this.receive(applyUpdate(this.view ?? undefined, update)),
+    );
     this.socket.on("round:asset", (payload) => this.receiveAsset(payload));
     this.socket.on("round:stage", (payload) => this.receiveStage(payload));
     this.socket.on("connect", () => {
@@ -876,6 +883,9 @@ async function runRoom(
 
   const created = await host.request("room:create", {});
   if (!created?.ok) return;
+  await host.request("room:settings", {
+    settings: { maxPlayers: players.length },
+  });
   await Promise.all(
     guests.map((guest) =>
       guest.request("room:join", { code: created.roomCode }),
@@ -1046,6 +1056,10 @@ function summarise(
       ["Planned drops", totals.plannedDrops.toLocaleString("en")],
       ["Unexpected errors", totals.unexpected.toLocaleString("en")],
       ["Average received", `${megabits.toFixed(1)} Mbit/s`],
+      [
+        "Of it, snapshots",
+        `${((totals.stateBytes * 8) / 1e6 / seconds).toFixed(1)} Mbit/s`,
+      ],
     ],
     latencies,
     errors: [...errors],

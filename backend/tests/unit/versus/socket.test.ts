@@ -1,3 +1,4 @@
+import { applyUpdate } from "../../helpers/versusClient";
 import { createServer, type Server } from "http";
 import type { AddressInfo } from "net";
 import { io, type Socket } from "socket.io-client";
@@ -68,8 +69,8 @@ function open(auth: object, ip = "10.0.0.1"): Client {
     extraHeaders: { "x-real-ip": ip },
   }) as Client;
   client.seen = [];
-  client.on("room:state", (view) => {
-    client.state = view;
+  client.on("room:state", (update) => {
+    client.state = applyUpdate(client.state, update);
   });
   client.onAny((...message) => client.seen.push(message));
   clients.push(client);

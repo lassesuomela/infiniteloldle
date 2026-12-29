@@ -1,4 +1,8 @@
-import type { VersusRoomView, VersusRoundAsset } from "../../../types/versus";
+import type {
+  VersusRoomUpdate,
+  VersusRoomView,
+  VersusRoundAsset,
+} from "../../../types/versus";
 
 export type VersusExit = "kicked" | "room_closed" | "replaced" | "unauthorized";
 
@@ -33,7 +37,7 @@ export type VersusAction =
   | { type: "disconnected"; at: number }
   | { type: "connectFailed" }
   | { type: "reconnectAttempt"; attempt: number }
-  | { type: "state"; view: VersusRoomView; receivedAt: number }
+  | { type: "state"; view: VersusRoomUpdate; receivedAt: number }
   | { type: "asset"; payload: VersusRoundAsset }
   | { type: "picture"; picture: VersusPicture }
   | { type: "exit"; reason: VersusExit }
@@ -63,6 +67,25 @@ const estimateOffset = (previous: number | null, sample: number): number =>
   previous === null || previous - sample > CLOCK_CHANGED_MS
     ? sample
     : Math.max(previous, sample);
+
+/**
+ * The room after a snapshot. The server leaves out the pieces this client
+ * already holds, so they are kept from `previous`; a snapshot for another room
+ * has nothing to keep them from, and the server sends those whole.
+ */
+export function applyUpdate(
+  previous: VersusRoomView | null,
+  update: VersusRoomUpdate,
+): VersusRoomView {
+  const kept = previous?.code === update.code ? previous : null;
+  return {
+    ...update,
+    me: { ...update.me, guesses: update.me.guesses ?? kept?.me.guesses ?? [] },
+    history: update.history ?? kept?.history ?? [],
+    chat: update.chat ?? kept?.chat ?? [],
+    hiddenChatters: update.hiddenChatters ?? kept?.hiddenChatters ?? [],
+  };
+}
 
 export function versusReducer(
   state: VersusState,
@@ -103,7 +126,7 @@ export function versusReducer(
           state.connection === "rejoining" ? "connected" : state.connection,
         disconnectedAt:
           state.connection === "rejoining" ? null : state.disconnectedAt,
-        room: view,
+        room: applyUpdate(state.room, view),
         clockOffset: estimateOffset(
           state.room?.code === view.code ? state.clockOffset : null,
           view.serverNow - action.receivedAt,

@@ -224,8 +224,23 @@ export type VersusAck<Data = object> =
       maxPlayers?: number;
     };
 
+/**
+ * What `room:state` carries. The pieces that only ever change on their own are
+ * left out when this client already holds them, and the client keeps the ones it
+ * has: the player's own guesses, the chat with `hiddenChatters`, and `history`.
+ * A client sent the room for the first time, or again after joining, gets all of
+ * it.
+ */
+export type VersusRoomUpdate = Omit<
+  VersusRoomView,
+  "me" | "history" | "chat" | "hiddenChatters"
+> & {
+  me: Omit<VersusRoomView["me"], "guesses"> &
+    Partial<Pick<VersusRoomView["me"], "guesses">>;
+} & Partial<Pick<VersusRoomView, "history" | "chat" | "hiddenChatters">>;
+
 export type ServerToClientEvents = {
-  "room:state": (view: VersusRoomView) => void;
+  "room:state": (update: VersusRoomUpdate) => void;
   "round:asset": (payload: VersusRoundAsset) => void;
   "round:stage": (payload: VersusRoundStage) => void;
   "room:removed": (payload: { reason: "kicked" | "closed" }) => void;

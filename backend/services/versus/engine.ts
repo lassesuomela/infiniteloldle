@@ -3,7 +3,7 @@ import { logger } from "../../configs/logger";
 import type {
   VersusRoundAsset,
   VersusRoundStage,
-  VersusRoomView,
+  VersusRoomUpdate,
   VersusSettings,
 } from "../../types/versus";
 import { VersusError } from "../errors";
@@ -45,7 +45,7 @@ import { createPictureCache, type PictureCache } from "./pictureCache";
 import type { RenderJob } from "./renderQueue";
 import { isRevealed, nextStageAt, stageFor } from "./reveal";
 import { deleteRoom, loadRooms, saveRoom, touchRoom } from "./snapshot";
-import { viewFor } from "./view";
+import { createViewer, isSameView, type ViewPrints } from "./view";
 
 export type { VersusUser } from "./room";
 
@@ -54,7 +54,7 @@ export type { VersusUser } from "./room";
  * nothing is sent to a user who has none.
  */
 export type VersusNotifier = {
-  state: (userId: number, view: VersusRoomView) => void;
+  state: (userId: number, update: VersusRoomUpdate) => void;
   asset: (userId: number, payload: VersusRoundAsset) => void;
   stage: (userId: number, payload: VersusRoundStage) => void;
   removed: (userId: number, reason: "kicked" | "closed") => void;
@@ -90,6 +90,11 @@ type Runtime = {
     round: Promise<PreparedRound | null>;
   } | null;
   saved: string;
+  // What each connected player's client holds of the room, so a snapshot that
+  // would show it nothing new isn't sent and one that does leaves out what it
+  // has. `fullAt` is when it was last sent all of it. A player missing here is
+  // sent all of it next.
+  shown: Map<number, { prints: ViewPrints; fullAt: number }>;
   // Who opened the room. Not stored, so restored rooms don't count against anyone.
   creatorIp: string | null;
   // Last player action, or now while a game runs. A connected lobby would
@@ -170,6 +175,7 @@ export function createVersusEngine(
     reloading: null,
     upcoming: null,
     saved: "",
+    shown: new Map(),
     activeAt: Date.now(),
     activePhase: room.phase,
   });
@@ -231,14 +237,34 @@ export function createVersusEngine(
     // Time based, so a restart from an older snapshot never goes backwards.
     room.version = Math.max(room.version + 1, now);
     const asset = assetOf(runtime);
+    const isOpen = isRevealed(room, now);
     const key =
-      asset && isRevealed(room, now)
+      asset && isOpen
         ? { id: asset.id, key: asset.key.toString("base64") }
         : null;
+    const viewer = createViewer(room, now, key, isOpen);
+    const connected = new Set<number>();
     for (const player of room.players) {
-      if (player.connected) {
-        notifier.state(player.id, viewFor(room, player.id, now, key));
-      }
+      if (!player.connected) continue;
+      connected.add(player.id);
+      const prints = viewer.prints(player.id);
+      const shown = runtime.shown.get(player.id);
+      const isDue = !shown || now - shown.fullAt >= RULES.resyncMs;
+      // Most of what makes a commit, like a stage coming due or a player
+      // loading the round, changes nothing a client shows.
+      if (shown && !isDue && isSameView(shown.prints, prints)) continue;
+      runtime.shown.set(player.id, {
+        prints,
+        fullAt: isDue ? now : (shown?.fullAt ?? now),
+      });
+      notifier.state(
+        player.id,
+        viewer.update(player.id, isDue ? null : shown.prints),
+      );
+    }
+    // Whoever left or lost their connection starts over when they are back.
+    for (const id of runtime.shown.keys()) {
+      if (!connected.has(id)) runtime.shown.delete(id);
     }
   }
 
@@ -623,6 +649,8 @@ export function createVersusEngine(
       const runtime = rooms.get(code);
       if (!runtime) throw new VersusError("ROOM_NOT_FOUND");
       const { room } = runtime;
+      // Their client may have lost its snapshot without the room noticing.
+      runtime.shown.delete(user.id);
       if (findPlayer(room, user.id)) {
         // A member coming back is someone using the room.
         runtime.activeAt = Date.now();

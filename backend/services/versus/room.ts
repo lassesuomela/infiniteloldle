@@ -31,6 +31,9 @@ export const RULES = {
   maxPauses: 2,
   maxGuesses: 250,
   chatHistory: 50,
+  // A client is sent the whole room again at least this often, so a piece
+  // that was wrongly left out can't stay missing.
+  resyncMs: 60_000,
   idleMs: 600_000,
 };
 
