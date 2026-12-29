@@ -303,12 +303,19 @@ describe("closing the connection", () => {
     await reply(event, { ok: false, error });
 
     expect(first.disconnects).toBe(1);
-    expect(result.current.joinError).toMatchObject({ error });
+    const { createError, joinError } = result.current;
+    const [failed, other] =
+      event === "room:create"
+        ? [createError, joinError]
+        : [joinError, createError];
+    expect(failed).toMatchObject({ error });
+    expect(other).toBeNull();
     expect(result.current.isBusy).toBe(false);
 
     ask();
     expect(sockets).toHaveLength(2);
     expect(result.current.joinError).toBeNull();
+    expect(result.current.createError).toBeNull();
     fire("connect");
     expect(socket().of(event)).toHaveLength(1);
   });

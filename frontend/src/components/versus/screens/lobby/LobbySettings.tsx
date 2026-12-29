@@ -1,10 +1,11 @@
+import { Tooltip } from "react-tooltip";
 import type { VersusMode, VersusSettings } from "../../../../types/versus";
 import {
   BLUR_NAMES,
   limitLabel,
   MODE_NAMES,
-  roundCount,
   SCORING_NAMES,
+  SCORING_TEXTS,
 } from "../../logic/messages";
 
 const MODES: VersusMode[] = [
@@ -15,7 +16,19 @@ const MODES: VersusMode[] = [
   "oldItem",
 ];
 const TIME_LIMITS = [null, 30, 60, 90, 120, 180] as const;
-const BLURS = ["smooth", "blocky"] as const;
+const BLURS = [
+  {
+    value: "smooth",
+    tip: "The picture starts out blurred and sharpens smoothly over time.",
+  },
+  {
+    value: "blocky",
+    tip: "Blocky turns the picture into pixels that sharpen over time.",
+  },
+] as const;
+const TIP_ID = "vs-setting-tip";
+const OFF_TEXT =
+  "Off still ends a round after 10 minutes, and can't be used with speed scoring.";
 const MODIFIERS = [
   {
     key: "monochrome",
@@ -36,40 +49,64 @@ const MODIFIERS = [
     text: "Champion guesses only say Mana or Manaless.",
   },
 ] as const;
-const SCORINGS = [
-  {
-    value: "first",
-    label: SCORING_NAMES.first,
-    text: "1 point to the first solver. The round ends on that guess.",
-  },
-  {
-    value: "speed",
-    label: SCORING_NAMES.speed,
-    text: "Everyone who solves within the time limit scores. Faster solves earn more.",
-  },
-] as const;
-
-const modifierLine = (settings: VersusSettings): string =>
-  [
-    ...MODIFIERS.filter(({ key }) => settings[key]).map(
-      ({ summary }) => summary,
-    ),
-    ...(settings.blur === "blocky" ? ["Blocky blur"] : []),
-  ].join(" · ");
+const SCORINGS = ["first", "speed"] as const;
 
 export function SettingsSummary({ settings }: { settings: VersusSettings }) {
+  const modifiers = [
+    ...MODIFIERS.filter(({ key }) => settings[key]).map(
+      ({ summary, text }) => ({ name: summary, text }),
+    ),
+    ...(settings.blur === "blocky"
+      ? [{ name: "Blocky blur", text: BLURS[1].tip }]
+      : []),
+  ];
   return (
-    <div className="vs-muted">
-      <p>
-        {`${settings.maxPlayers} players · ${roundCount(settings.rounds)} · ${limitLabel(settings.timeLimitSec)}`}
-      </p>
-      <p>
-        {MODES.filter((mode) => settings.modes.includes(mode))
-          .map((mode) => MODE_NAMES[mode])
-          .join(", ")}
-      </p>
-      <p>{SCORING_NAMES[settings.scoring]}</p>
-      {modifierLine(settings) && <p>{modifierLine(settings)}</p>}
+    <div className="vs-summary">
+      <dl className="vs-summary__stats">
+        <div>
+          <dt>Max players</dt>
+          <dd>{settings.maxPlayers}</dd>
+        </div>
+        <div>
+          <dt>Rounds</dt>
+          <dd>{settings.rounds}</dd>
+        </div>
+        <div>
+          <dt>Time limit</dt>
+          <dd>{limitLabel(settings.timeLimitSec)}</dd>
+        </div>
+      </dl>
+
+      <section>
+        <h3>Game modes</h3>
+        <ul className="vs-summary__chips">
+          {MODES.filter((mode) => settings.modes.includes(mode)).map((mode) => (
+            <li key={mode}>{MODE_NAMES[mode]}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h3>Scoring</h3>
+        <p>
+          <strong>{SCORING_NAMES[settings.scoring]}</strong>
+          <small>{SCORING_TEXTS[settings.scoring]}</small>
+        </p>
+      </section>
+
+      {modifiers.length > 0 && (
+        <section>
+          <h3>Modifiers</h3>
+          <ul className="vs-summary__mods">
+            {modifiers.map(({ name, text }) => (
+              <li key={name}>
+                <strong>{name}</strong>
+                <small>{text}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
@@ -134,6 +171,7 @@ export function SettingsForm({
 
   return (
     <>
+      <Tooltip id={TIP_ID} className="vs-tooltip" />
       <Stepper
         label="Max players"
         name="max players"
@@ -189,50 +227,58 @@ export function SettingsForm({
             </button>
           ))}
         </div>
+        {settings.timeLimitSec === null && <small>{OFF_TEXT}</small>}
       </div>
 
       <div className="vs-setting">
         <span>Modifiers</span>
         <div className="vs-chips">
-          {MODIFIERS.map(({ key, label }) => (
+          {MODIFIERS.map(({ key, label, text }) => (
             <button
               key={key}
               type="button"
               className="vs-toggle"
               aria-pressed={settings[key]}
+              data-tooltip-id={TIP_ID}
+              data-tooltip-content={text}
               onClick={() => onChange({ [key]: !settings[key] })}
             >
               {label}
             </button>
           ))}
         </div>
-        <small>
-          {MODIFIERS.map(({ text }) => text).join(" ")} They apply to everyone.
-        </small>
+        {MODIFIERS.some(({ key }) => settings[key]) && (
+          <small>
+            {MODIFIERS.filter(({ key }) => settings[key])
+              .map(({ text }) => text)
+              .join(" ")}{" "}
+            They apply to everyone.
+          </small>
+        )}
       </div>
 
       <div className="vs-setting">
         <span>Blur style</span>
         <div className="vs-segmented">
-          {BLURS.map((blur) => (
+          {BLURS.map(({ value, tip }) => (
             <button
-              key={blur}
+              key={value}
               type="button"
-              aria-pressed={settings.blur === blur}
-              onClick={() => onChange({ blur })}
+              aria-pressed={settings.blur === value}
+              data-tooltip-id={TIP_ID}
+              data-tooltip-content={tip}
+              onClick={() => onChange({ blur: value })}
             >
-              {BLUR_NAMES[blur]}
+              {BLUR_NAMES[value]}
             </button>
           ))}
         </div>
-        <small>
-          Blocky turns the picture into pixels that sharpen over time.
-        </small>
+        {settings.blur === "blocky" && <small>{BLURS[1].tip}</small>}
       </div>
 
       <fieldset className="vs-setting">
         <legend>Scoring</legend>
-        {SCORINGS.map(({ value, label, text }) => (
+        {SCORINGS.map((value) => (
           <label key={value} className="vs-option" htmlFor={`vs-${value}`}>
             <input
               id={`vs-${value}`}
@@ -243,8 +289,8 @@ export function SettingsForm({
               onChange={() => onChange({ scoring: value })}
             />
             <span>
-              {label}
-              <small>{text}</small>
+              {SCORING_NAMES[value]}
+              <small>{SCORING_TEXTS[value]}</small>
             </span>
           </label>
         ))}

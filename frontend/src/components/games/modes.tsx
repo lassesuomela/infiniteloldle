@@ -19,7 +19,14 @@ import ResultTile from "./components/ui/ResultTile";
 
 // How each mode looks, shared by the solo games and versus.
 
-export function ChampionRows({ rows }: { rows: ChampionComparisonResult[] }) {
+export function ChampionRows({
+  rows,
+  ignoreOwnSettings = false,
+}: {
+  rows: ChampionComparisonResult[];
+  // Versus rooms simplify the resource for everyone, on the server.
+  ignoreOwnSettings?: boolean;
+}) {
   const isColorBlindMode = useAppSelector(
     (state) => state.colorBlindReducer.isColorBlindMode,
   );
@@ -46,7 +53,7 @@ export function ChampionRows({ rows }: { rows: ChampionComparisonResult[] }) {
             damageType={champion.damageType}
             similarites={similarites}
             isColorBlindMode={isColorBlindMode}
-            hideResource={hideResource}
+            hideResource={hideResource && !ignoreOwnSettings}
             name={champion.guessedChampion}
           />
         ))}
@@ -82,7 +89,7 @@ export const abilityPresentation = {
     id: "abilityImg",
     alt: "Ability to guess",
   },
-  selectProps: { ...championSelect, placeholder: "Type champion name" },
+  selectProps: championSelect,
   fetchOptions: fetchChampionOptions,
   renderRow: championRow,
   getVictory: championVictory,

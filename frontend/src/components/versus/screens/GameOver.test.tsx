@@ -59,6 +59,7 @@ function setup(overrides: Partial<VersusRoomView> = {}) {
       })}
       send={send}
       onLeave={onLeave}
+      chat={<p>The chat</p>}
     />,
   );
   return { user: userEvent.setup(), calls, onLeave };
@@ -83,15 +84,14 @@ describe("GameOver", () => {
     expect(
       screen.getByText("210 points · won 1 of 2 rounds"),
     ).toBeInTheDocument();
+    expect(screen.getByText("You placed 2nd")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "You placed 2nd. Your best round: Round 1, Jinx, solved in 9 s.",
-      ),
+      screen.getByText("Your best round: Round 1, Jinx, solved in 0:09"),
     ).toBeInTheDocument();
   });
 
-  it("shows the standings and every round", () => {
-    setup();
+  it("shows the standings and every round", async () => {
+    const { user } = setup();
     const standings = table("Standings");
     expect(standings.getByText("Player 2").closest("tr")).toHaveTextContent(
       "1Player 21210",
@@ -99,14 +99,16 @@ describe("GameOver", () => {
     expect(standings.getByText("Player 1").closest("tr")).toHaveTextContent(
       "2Player 1you190",
     );
+    expect(screen.queryByRole("table", { name: "Round by round" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Round by round" }));
     const rounds = table("Round by round");
     expect(rounds.getByText("Thresh").closest("tr")).toHaveTextContent(
       "2AbilityThresh1301st · 0:15––",
     );
   });
 
-  it("keeps a player who has left in the results", () => {
-    setup({
+  it("keeps a player who has left in the results", async () => {
+    const { user } = setup({
       players: [
         player(1, "Player 1", { score: 90, isHost: true }),
         player(3, "Player 3"),
@@ -115,19 +117,21 @@ describe("GameOver", () => {
     expect(
       screen.getByRole("heading", { name: "Player 2" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/^You placed 2nd\./)).toBeInTheDocument();
+    expect(screen.getByText("You placed 2nd")).toBeInTheDocument();
     expect(table("Standings").getByText("Player 2")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Round by round" }));
     expect(
       table("Round by round").getByRole("columnheader", { name: "Player 2" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Play again" }),
+      screen.getByRole("button", { name: "Back to lobby" }),
     ).toBeInTheDocument();
   });
 
-  it("lists round winners on a small screen", () => {
+  it("lists round winners on a small screen", async () => {
     stubMobile(true);
-    setup();
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: "Round winners" }));
     const winners = within(screen.getByRole("list", { name: "Round winners" }));
     expect(winners.getByText("Thresh").closest("li")).toHaveTextContent(
       "2ThreshAbilityPlayer 20:15",
@@ -156,15 +160,24 @@ describe("GameOver", () => {
       screen.getByRole("heading", { name: "No winner" }),
     ).toBeInTheDocument();
     expect(screen.getByText("No rounds were played.")).toBeInTheDocument();
+    expect(screen.queryByText(/^You placed/)).toBeNull();
+    expect(
+      table("Standings").getByText("Player 1").closest("tr"),
+    ).toHaveTextContent("–Player 1you00");
   });
 
-  it("lets the host play again and anyone leave or copy", async () => {
+  it("has the chat", () => {
+    setup();
+    expect(screen.getByText("The chat")).toBeInTheDocument();
+  });
+
+  it("lets the host go back to the lobby and anyone leave or copy", async () => {
     const { user, calls, onLeave } = setup();
     expect(
       screen.getByRole("button", { name: "Copy result" }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Play again" }));
+    await user.click(screen.getByRole("button", { name: "Back to lobby" }));
     await user.click(screen.getByRole("button", { name: "Leave" }));
 
     expect(calls).toContainEqual(["game:lobby", {}]);
@@ -184,12 +197,13 @@ describe("GameOver", () => {
         })}
         send={send}
         onLeave={vi.fn()}
+        chat={null}
       />,
     );
 
     await userEvent
       .setup()
-      .click(screen.getByRole("button", { name: "Play again" }));
+      .click(screen.getByRole("button", { name: "Back to lobby" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Only the host can do that.",
@@ -205,9 +219,53 @@ describe("GameOver", () => {
 
   it("makes a guest wait for the host", () => {
     setup({ me: { id: 2, guesses: [], answer: null, points: null } });
-    expect(screen.queryByRole("button", { name: "Play again" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back to lobby" })).toBeNull();
     expect(
-      screen.getByText("The host can start another game."),
-    ).toBeInTheDocument();
+      screen
+        .getByText("Waiting for the host to go back to the lobby.")
+        .closest("header"),
+    ).not.toBeNull();
+  });
+
+  it("puts the wait under the winner on a small screen", () => {
+    stubMobile(true);
+    setup({ me: { id: 2, guesses: [], answer: null, points: null } });
+    expect(
+      screen
+        .getByText("Waiting for the host to go back to the lobby.")
+        .closest("header"),
+    ).toBeNull();
+  });
+
+  it("says the time ran out in a round nobody solved", async () => {
+    const unsolved = summary(
+      3,
+      [result(1, "Player 1"), result(2, "Player 2")],
+      { answer: { name: "Orianna", key: "Orianna", title: null } },
+    );
+    const { user } = setup({ history: [...history, unsolved] });
+    await user.click(screen.getByRole("button", { name: "Round by round" }));
+    expect(
+      table("Round by round").getByText("Orianna").closest("tr"),
+    ).toHaveTextContent("Time ran out");
+    expect(
+      table("Round by round").getByText("Thresh").closest("tr"),
+    ).not.toHaveTextContent("Time ran out");
+  });
+
+  it("says the time ran out in the round winners too", async () => {
+    stubMobile(true);
+    const unsolved = summary(
+      3,
+      [result(1, "Player 1"), result(2, "Player 2")],
+      { answer: { name: "Orianna", key: "Orianna", title: null } },
+    );
+    const { user } = setup({ history: [...history, unsolved] });
+    await user.click(screen.getByRole("button", { name: "Round winners" }));
+    expect(
+      within(screen.getByRole("list", { name: "Round winners" }))
+        .getByText("Orianna")
+        .closest("li"),
+    ).toHaveTextContent("NobodyTime ran out");
   });
 });

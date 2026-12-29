@@ -12,12 +12,17 @@ const pause = {
   waitingFor: [{ playerId: 3, nickname: "Player 3", until: 30_000 }],
 };
 
-function setup(isHost: boolean, waitingFor = pause.waitingFor) {
+function setup(
+  isHost: boolean,
+  waitingFor = pause.waitingFor,
+  endsGame = false,
+) {
   const { send, calls } = fakeSend();
   render(
     <PauseOverlay
       pause={{ ...pause, waitingFor }}
       isHost={isHost}
+      endsGame={endsGame}
       now={6000}
       send={send}
     />,
@@ -60,12 +65,30 @@ describe("PauseOverlay", () => {
       .click(screen.getByRole("button", { name: "Resume now" }));
     expect(calls).toContainEqual(["game:resume", {}]);
   });
+
+  it("says that going on alone ends the game", async () => {
+    const calls = setup(true, pause.waitingFor, true);
+    expect(screen.getByText(/It ends if you're the only one/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Resume now" })).toBeNull();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "End the game" }));
+    expect(calls).toContainEqual(["game:resume", {}]);
+  });
 });
 
 describe("PauseOverlay, when resuming fails", () => {
   it("says why", async () => {
     const { send } = fakeSend({ ok: false, error: "RATE_LIMITED" });
-    render(<PauseOverlay pause={pause} isHost now={6000} send={send} />);
+    render(
+      <PauseOverlay
+        pause={pause}
+        isHost
+        endsGame={false}
+        now={6000}
+        send={send}
+      />,
+    );
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: "Resume now" }));
@@ -114,7 +137,9 @@ describe("ReconnectOverlay", () => {
     overlay({ now: 100_000 });
     expect(screen.queryByText(/pause for everyone/)).toBeNull();
     expect(
-      screen.getByText(/the others play on without you/),
+      screen.getByText(
+        /goes on without you, or ends if only one player is left/,
+      ),
     ).toBeInTheDocument();
   });
 

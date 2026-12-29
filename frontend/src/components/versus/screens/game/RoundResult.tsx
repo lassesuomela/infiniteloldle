@@ -8,7 +8,6 @@ import { answerImage } from "../../ui/modes";
 import { formatClock, secondsUntil } from "../../logic/roundClock";
 import { firstSolver, ordinal, roundRows } from "../../logic/standings";
 import { Icon, Progress, RoomTools, TopBar } from "../../ui/ui";
-import type { VersusPicture } from "../../connection/versusReducer";
 
 // Mirrors RULES.nextRoundMs on the server.
 const NEXT_ROUND_MS = 15_000;
@@ -125,10 +124,12 @@ function FirstWins({
   view,
   summary,
   winner,
+  shown,
 }: {
   view: VersusRoomView;
   summary: VersusRoundSummary;
   winner: VersusRoundResult;
+  shown: string;
 }) {
   const { answer, mode } = summary;
   const isMe = winner.playerId === view.me.id;
@@ -137,15 +138,15 @@ function FirstWins({
 
   return (
     <div className={`vs-victory${isMe ? "" : " vs-victory--lost"}`}>
-      <h2>{isMe ? "Victory!" : `${winner.nickname} got it first`}</h2>
-      <img src={answerImage(mode, answer.key)} alt={answer.name} />
+      <h2>{isMe ? "You got it first!" : `${winner.nickname} got it first`}</h2>
+      <img
+        className={mode === "splash" ? "vs-victory__splash" : undefined}
+        src={shown}
+        alt={answer.name}
+      />
       <h3>{answer.name}</h3>
-      {isMe && <p>You got it first</p>}
-      <p>
-        {isMe
-          ? `Solved in ${seconds} s${count}`
-          : `Solved in ${seconds} s · ${winner.nickname} now has ${winner.total} ${winner.total === 1 ? "point" : "points"}`}
-      </p>
+      {answer.title && <p>{answer.title}</p>}
+      <p>{`Solved in ${seconds} s${isMe ? count : ""}`}</p>
       {isMe && <p className="vs-points">{`+${winner.points} point`}</p>}
       <ul className="vs-victory__scores">
         {[...view.players]
@@ -164,23 +165,13 @@ function FirstWins({
   );
 }
 
-export default function RoundResult({
-  view,
-  picture,
-}: {
-  view: VersusRoomView;
-  picture: VersusPicture | null;
-}) {
-  const { history, round, settings } = view;
+export default function RoundResult({ view }: { view: VersusRoomView }) {
+  const { history, settings } = view;
   const summary = history[history.length - 1];
   if (!summary) return null;
   const { answer, mode } = summary;
   const winner = firstSolver(summary);
-  // The round's own picture, now sharp, where the sprite alone would lose it.
-  const shown =
-    (mode === "splash" && picture && picture.roundId === round?.id
-      ? picture.src
-      : null) ?? answerImage(mode, answer.key);
+  const shown = answerImage(mode, answer);
 
   if (!winner) {
     return (
@@ -204,7 +195,9 @@ export default function RoundResult({
   }
 
   if (settings.scoring === "first") {
-    return <FirstWins view={view} summary={summary} winner={winner} />;
+    return (
+      <FirstWins view={view} summary={summary} winner={winner} shown={shown} />
+    );
   }
 
   return (

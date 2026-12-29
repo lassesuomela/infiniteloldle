@@ -11,11 +11,14 @@ import { Overlay } from "../../ui/ui";
 export function PauseOverlay({
   pause,
   isHost,
+  endsGame,
   now,
   send,
 }: {
   pause: VersusPause;
   isHost: boolean;
+  // Too few players are left to go on without the missing ones.
+  endsGame: boolean;
   now: number;
   send: VersusSend;
 }) {
@@ -37,19 +40,25 @@ export function PauseOverlay({
           : "Getting the game ready again."}
       </p>
       {isWaitingForPlayers && (
-        <div className="vs-ring" role="timer" aria-label="Time until resume">
+        <div className="vs-ring" role="timer" aria-label="Time to reconnect">
           <strong>{secondsUntil(pause.resumesAt, now)}</strong>
           <small>seconds</small>
         </div>
       )}
       <p className="vs-muted">
         {isWaitingForPlayers
-          ? `The game resumes when they're back or the ${GAME_HOLD_MS / 1000} s run out.`
+          ? endsGame
+            ? `The game resumes when they're back. It ends if you're the only one here when the ${GAME_HOLD_MS / 1000} s run out.`
+            : `The game resumes when they're back or the ${GAME_HOLD_MS / 1000} s run out.`
           : "It resumes by itself, with the time that was left."}
       </p>
       {isHost && isWaitingForPlayers && (
-        <button type="button" className="vs-btn vs-btn--gold" onClick={resume}>
-          Resume now
+        <button
+          type="button"
+          className={`vs-btn ${endsGame ? "vs-btn--danger" : "vs-btn--gold"}`}
+          onClick={resume}
+        >
+          {endsGame ? "End the game" : "Resume now"}
         </button>
       )}
       {error && (

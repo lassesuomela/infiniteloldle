@@ -6,13 +6,20 @@ import Hub from "./Hub";
 
 afterEach(cleanup);
 
-function setup(props: { error?: VersusFailure; isBusy?: boolean } = {}) {
+function setup(
+  props: {
+    joinError?: VersusFailure;
+    createError?: VersusFailure;
+    isBusy?: boolean;
+  } = {},
+) {
   const onCreate = vi.fn();
   const onJoin = vi.fn();
   const hub = (isBusy: boolean) => (
     <Hub
       isBusy={isBusy}
-      error={props.error ?? null}
+      joinError={props.joinError ?? null}
+      createError={props.createError ?? null}
       onCreate={onCreate}
       onJoin={onJoin}
     />
@@ -72,8 +79,18 @@ describe("Hub", () => {
     [{ ok: false, error: "SERVER_FULL" }, "no room for another lobby"],
     [{ ok: false, error: "RATE_LIMITED" }, "Too many attempts"],
   ])("shows its own message for $error", (error, message) => {
-    setup({ error });
+    setup({ joinError: error });
     expect(screen.getByRole("alert")).toHaveTextContent(message);
+  });
+
+  it("keeps a failed create away from the join form", () => {
+    const { input } = setup({
+      createError: { ok: false, error: "RATE_LIMITED" },
+    });
+    const form = input().closest("form") as HTMLElement;
+    expect(screen.getByRole("alert")).toHaveTextContent("Too many lobbies");
+    expect(within(form).queryByRole("alert")).toBeNull();
+    expect(input()).not.toHaveAttribute("aria-invalid");
   });
 
   it("shows what a code looks like", () => {
@@ -86,7 +103,7 @@ describe("Hub", () => {
     const steps = within(screen.getByRole("list", { name: "How to play" }));
     expect(
       steps.getAllByRole("heading").map((heading) => heading.textContent),
-    ).toEqual(["Gather your squad", "Race to the answer", "Take the crown"]);
+    ).toEqual(["Invite friends", "Guess", "Score points"]);
   });
 
   it("describes every game mode", () => {

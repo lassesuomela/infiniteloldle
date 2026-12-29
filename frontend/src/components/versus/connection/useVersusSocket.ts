@@ -73,6 +73,7 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
   const [isBusy, setBusy] = useState(false);
   const pending = useRef<Pending | null>(null);
   const [joinError, setJoinError] = useState<VersusFailure | null>(null);
+  const [createError, setCreateError] = useState<VersusFailure | null>(null);
   const [session, setSession] = useState(0);
   const socketRef = useRef<VersusSocket | null>(null);
   const readied = useRef(new Set<string>());
@@ -103,7 +104,8 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
           sessionStorage.setItem(CODE_KEY, reply.roomCode);
           return;
         }
-        setJoinError(reply);
+        if (action.event === "room:create") setCreateError(reply);
+        else setJoinError(reply);
         close();
       });
     },
@@ -205,6 +207,7 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
       sessionStorage.setItem(CODE_KEY, view.code);
       setJoining(false);
       setJoinError(null);
+      setCreateError(null);
       dispatch({ type: "state", view, receivedAt: Date.now() });
     });
     socket.on("round:asset", (payload) => {
@@ -303,6 +306,7 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
 
   const start = (action: Pending) => {
     setJoinError(null);
+    setCreateError(null);
     setBusy(true);
     const socket = socketRef.current;
     if (socket?.connected) {
@@ -320,6 +324,7 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     state,
     joining,
     joinError,
+    createError,
     isBusy,
     send,
     create: () => start({ event: "room:create" }),
@@ -344,6 +349,7 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
       invite.current = undefined;
       dispatch({ type: "restart" });
       setJoinError(null);
+      setCreateError(null);
       setJoining(false);
       close();
     },
@@ -351,6 +357,7 @@ export function useVersusSocket({ inviteCode, enabled }: VersusOptions) {
     restart: () => {
       dispatch({ type: "restart" });
       setJoinError(null);
+      setCreateError(null);
       const hasRoom =
         invite.current !== undefined ||
         sessionStorage.getItem(CODE_KEY) !== null;

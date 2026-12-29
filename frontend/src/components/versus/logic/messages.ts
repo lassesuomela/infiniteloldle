@@ -25,12 +25,10 @@ export const MODE_TITLES: Record<VersusMode, string> = {
 export const MODE_DESCRIPTIONS: Record<VersusMode, string> = {
   champion: "Name the champion. Each guess shows which traits match.",
   splash:
-    "Name the champion from their splash art. The picture sharpens over time, the same for everyone.",
-  ability:
-    "Name the champion with this ability. The icon sharpens over time, the same for everyone.",
-  item: "Name the item from its icon. The icon sharpens over time, the same for everyone.",
-  oldItem:
-    "Name the removed item from its icon. The icon sharpens over time, the same for everyone.",
+    "Name the champion from their splash art. The picture sharpens over time.",
+  ability: "Name the champion with this ability. The icon sharpens over time.",
+  item: "Name the item from its icon. The icon sharpens over time.",
+  oldItem: "Name the removed item from its icon. The icon sharpens over time.",
 };
 
 const UNEXPECTED = "Something went wrong. Try again.";
@@ -51,6 +49,13 @@ export function joinMessage(failure: VersusFailure): string {
       return UNEXPECTED;
   }
 }
+
+// The server counts the lobbies open from one address, so waiting alone may
+// not help.
+export const createMessage = (failure: VersusFailure): string =>
+  failure.error === "RATE_LIMITED"
+    ? "Too many lobbies were opened from your network. Leave one that is open, or try again in a few minutes."
+    : joinMessage(failure);
 
 const GUESS_ERRORS: Partial<Record<VersusErrorCode, string>> = {
   ALREADY_GUESSED: "You already guessed that.",
@@ -83,6 +88,12 @@ export const actionMessage = (code: VersusErrorCode): string =>
 export const SCORING_NAMES: Record<VersusScoring, string> = {
   first: "First correct wins",
   speed: "Speed scoring",
+};
+
+export const SCORING_TEXTS: Record<VersusScoring, string> = {
+  first: "1 point to the first solver. The round ends on that guess.",
+  speed:
+    "Everyone who solves in time scores: 100 points for an instant solve, falling to 20 at the time limit.",
 };
 
 export const BLUR_NAMES: Record<VersusBlur, string> = {
@@ -222,5 +233,5 @@ export function reconnectMessage({
   const left = GAME_HOLD_MS - elapsedMs;
   return left > 0
     ? `Your connection dropped. The game can pause for everyone for up to ${Math.ceil(left / 1000)} s while you reconnect.`
-    : "You're offline and the others play on without you. You rejoin the round as soon as you're back.";
+    : "You've been offline for a while. The game goes on without you, or ends if only one player is left. You rejoin the room as soon as you're back.";
 }

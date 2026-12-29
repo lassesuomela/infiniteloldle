@@ -83,7 +83,7 @@ describe("without a player profile", () => {
     localStorage.setItem("userDeleted", "true");
     setup();
     expect(
-      screen.getByText("You need a player profile to play versus."),
+      screen.getByText("You need a player profile to play versus"),
     ).toBeInTheDocument();
     expect(io).not.toHaveBeenCalled();
   });
@@ -292,6 +292,36 @@ describe("leaving a game", () => {
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(socket.of("room:leave")).toHaveLength(0);
+  });
+
+  it("doesn't promise a way back from the final results", async () => {
+    const { fire } = inRoom();
+    fire("room:state", roomView({ phase: "game_end" }));
+    await pressBack();
+    expect(screen.getByRole("alertdialog")).toHaveTextContent(
+      "You can't come back until the host has taken the room back",
+    );
+  });
+
+  it("asks before leaving from the final results", async () => {
+    const { fire, user } = inRoom();
+    fire("room:state", roomView({ phase: "game_end" }));
+    await user.click(screen.getByRole("button", { name: "Leave" }));
+
+    const dialog = screen.getByRole("alertdialog", { name: "Leave the room?" });
+    expect(socket.of("room:leave")).toHaveLength(0);
+
+    await user.click(within(dialog).getByRole("button", { name: "Stay" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(socket.of("room:leave")).toHaveLength(0);
+
+    await user.click(screen.getByRole("button", { name: "Leave" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Leave",
+      }),
+    );
+    expect(socket.of("room:leave")).toHaveLength(1);
   });
 
   it("leaves once the player confirms", async () => {

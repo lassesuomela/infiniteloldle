@@ -82,6 +82,8 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
   const connected = players.filter((player) => player.status === "connected");
   const waiting = connected.filter((player) => !player.isHost && !player.ready);
   const hasEnough = connected.length >= 2;
+  // The invite card has the link then.
+  const isAlone = players.length === 1;
   const link = inviteLink(code, window.location.origin);
   const shownCode = isHidden ? "•••• ••••" : formatRoomCode(code);
 
@@ -114,7 +116,7 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
     <>
       <ScreenTitle>Lobby</ScreenTitle>
       <TopBar>
-        <span className="vs-brand">Infiniteloldle</span>
+        <span className="vs-brand">Infinite LoLdle</span>
         <span className="vs-muted">Versus</span>
         <RoomTools />
       </TopBar>
@@ -133,13 +135,17 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
             <Icon name={isHidden ? "visibility_off" : "visibility"} />
           </button>
           <div className="vs-inline vs-code__copy">
-            <ShareButton url={link} className="vs-btn vs-btn--gold" />
+            {!isAlone && (
+              <ShareButton url={link} className="vs-btn vs-btn--gold" />
+            )}
             <CopyButton text={code} label="Copy code" className="vs-btn" />
-            <CopyButton
-              text={link}
-              label="Copy invite link"
-              className="vs-btn vs-btn--outline"
-            />
+            {!isAlone && (
+              <CopyButton
+                text={link}
+                label="Copy invite link"
+                className="vs-btn vs-btn--outline"
+              />
+            )}
           </div>
           <span className="vs-code__count">
             <strong>{`${players.length}/${settings.maxPlayers}`}</strong>{" "}
@@ -156,10 +162,10 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
 
         <div className="vs-columns">
           <div className="vs-columns__main">
-            {players.length === 1 && (
+            {isAlone && (
               <section className="vs-panel vs-invite">
                 <h2>Invite players to start</h2>
-                <p className="vs-muted">Versus needs at least 2 players.</p>
+                <p className="vs-muted">Send this link to your friends.</p>
                 <div className="vs-inline">
                   <input
                     className="vs-input vs-mono"
@@ -250,7 +256,7 @@ export default function Lobby({ view, send, onLeave, chat }: LobbyProps) {
                       <>
                         <Icon name="check_circle" />
                         <span>You&apos;re ready</span>
-                        <small>Tap to cancel</small>
+                        <small>Press to cancel</small>
                       </>
                     ) : (
                       <>

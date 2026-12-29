@@ -102,7 +102,7 @@ test("a dropped player pauses the game and comes back to it", async ({
   await leaveGame(guest);
   await leaveGame(other);
   await expect(host.getByText(/^Game over/).first()).toBeVisible();
-  await leaveRoom(host);
+  await leaveGame(host);
 });
 
 test("the host role passes on when the host leaves or drops out", async ({
@@ -132,22 +132,24 @@ test("the host role passes on when the host leaves or drops out", async ({
   // Nobody left can cut the wait short, so the held seat runs out after 30 s.
   await expect(paused(third)).toHaveCount(0, { timeout: 45_000 });
   await guess(first, answer);
-  await expect(first.getByRole("heading", { name: "Victory!" })).toBeVisible();
+  await expect(
+    first.getByRole("heading", { name: "You got it first!" }),
+  ).toBeVisible();
 
   // The third player joined before the first one came back.
-  const playAgain = { name: "Play again" };
-  await expect(third.getByRole("button", playAgain)).toBeVisible({
+  const backToLobby = { name: "Back to lobby" };
+  await expect(third.getByRole("button", backToLobby)).toBeVisible({
     timeout: 30_000,
   });
   await expect(first.getByText(/^Game over/).first()).toBeVisible();
-  await expect(first.getByRole("button", playAgain)).toHaveCount(0);
-  await third.getByRole("button", playAgain).click();
+  await expect(first.getByRole("button", backToLobby)).toHaveCount(0);
+  await third.getByRole("button", backToLobby).click();
   await startGame(third, [first]);
   await expect(first.getByRole("list", { name: "Scoreboard" })).toBeVisible();
 
   await leaveGame(first);
   await expect(third.getByText(/^Game over/).first()).toBeVisible();
-  await leaveRoom(third);
+  await leaveGame(third);
 });
 
 test("a server restart keeps the round and its guesses", async ({
@@ -189,9 +191,11 @@ test("a server restart keeps the round and its guesses", async ({
   }
   await expect(guesses).toHaveCount(1);
   await guess(host, answer);
-  await expect(host.getByRole("heading", { name: "Victory!" })).toBeVisible();
+  await expect(
+    host.getByRole("heading", { name: "You got it first!" }),
+  ).toBeVisible();
 
   await leaveGame(guest);
   await expect(host.getByText(/^Game over/).first()).toBeVisible();
-  await leaveRoom(host);
+  await leaveGame(host);
 });

@@ -6,7 +6,7 @@ import {
   expect,
   guess,
   joinByLink,
-  leaveRoom,
+  leaveGame,
   nickname,
   setOnlyMode,
   setRounds,
@@ -44,22 +44,30 @@ test("two players on phones set up and finish a game", async ({
 
   const guest = await newGuest();
   await joinByLink(guest, link);
-  await expect(guest.getByText("8 players · 1 round · 90 s")).toBeVisible();
+  await expect(guest.getByText("Rounds", { exact: true })).toBeVisible();
+  await expect(guest.getByText("90 s", { exact: true })).toBeVisible();
   await startGame(host, [guest]);
   await guess(guest, await answerOf(code, 1));
-  await expect(guest.getByRole("heading", { name: "Victory!" })).toBeVisible();
+  await expect(
+    guest.getByRole("heading", { name: "You got it first!" }),
+  ).toBeVisible();
   await expectNoSidewaysScroll(guest);
 
   const guestName = await nickname(guest);
   for (const page of [host, guest]) {
+    // The round list is closed until asked for.
+    await page
+      .getByRole("button", { name: "Round winners" })
+      .click({ timeout: 30_000 });
     await expect(
       page.getByRole("list", { name: "Round winners" }),
-    ).toContainText(guestName, { timeout: 30_000 });
+    ).toContainText(guestName);
     await expect(
       page.getByRole("table", { name: "Round by round" }),
     ).toHaveCount(0);
     await expectNoSidewaysScroll(page);
   }
-  await leaveRoom(guest);
-  await leaveRoom(host);
+  // The results screen asks before leaving.
+  await leaveGame(guest);
+  await leaveGame(host);
 });

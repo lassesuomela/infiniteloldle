@@ -9,7 +9,7 @@ import type { ChampionOption } from "./champion/championOptions";
 import type { GuessOption, GuessSelectProps } from "./ui/GuessForm";
 
 export const championSelect: GuessSelectProps<ChampionOption> = {
-  placeholder: "Type champions name",
+  placeholder: "Type a champion's name",
   styles: SelectStyles,
   filterOption: customFilterOptionChamps,
   formatOptionLabel: (option) => (
@@ -25,7 +25,7 @@ export const championSelect: GuessSelectProps<ChampionOption> = {
 };
 
 export const itemSelect: GuessSelectProps<GuessOption> = {
-  placeholder: "Type items name",
+  placeholder: "Type an item's name",
   styles: HoverSelectStyles,
   filterOption: customFilterOptionItems,
   formatOptionLabel: (option) => (

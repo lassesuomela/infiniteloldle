@@ -6,7 +6,6 @@ import {
   guess,
   joinByLink,
   leaveGame,
-  leaveRoom,
   nickname,
   setOnlyMode,
   setRounds,
@@ -66,7 +65,7 @@ for (const { mode, heading, image } of PICTURE_MODES) {
     const answer = await answerOf(code, 1);
     await guess(guest, answer);
     await expect(
-      guest.getByRole("heading", { name: "Victory!" }),
+      guest.getByRole("heading", { name: "You got it first!" }),
     ).toBeVisible();
     await expect(
       host.getByRole("heading", { name: `${guestName} got it first` }),
@@ -77,7 +76,7 @@ for (const { mode, heading, image } of PICTURE_MODES) {
 
     await leaveGame(guest);
     await expect(host.getByText(/^Game over/).first()).toBeVisible();
-    await leaveRoom(host);
+    await leaveGame(host);
   });
 }
 
@@ -136,5 +135,5 @@ test("speed scoring: every solver scores, and an unsolved round times out", asyn
 
   await leaveGame(guest);
   await expect(host.getByText(/^Game over/).first()).toBeVisible();
-  await leaveRoom(host);
+  await leaveGame(host);
 });

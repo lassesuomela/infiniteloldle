@@ -322,8 +322,7 @@
 }
 
 @media (max-width: 991px) {
-  /* Only the join card's errors run to a second line. */
-  .versus .vs-hub form .vs-hub__status {
+  .versus .vs-hub__status {
     min-height: 3.2rem;
   }
 }
@@ -390,9 +389,6 @@
   border: 1px solid var(--vs-line);
   border-radius: 12px;
   background: linear-gradient(160deg, var(--vs-gold-bg), var(--vs-panel) 65%);
-  transition:
-    transform 0.2s,
-    border-color 0.2s;
   animation: vs-step-in 0.4s ease-out backwards;
 }
 
@@ -402,11 +398,6 @@
 
 .versus .vs-step:nth-child(3) {
   animation-delay: 0.2s;
-}
-
-.versus .vs-step:hover {
-  border-color: var(--vs-gold);
-  transform: translateY(-4px);
 }
 
 .versus .vs-step__number {
@@ -429,11 +420,6 @@
   border-radius: 50%;
   background: var(--vs-gold);
   color: #16181a;
-  transition: transform 0.2s;
-}
-
-.versus .vs-step:hover .vs-step__icon {
-  transform: rotate(-8deg) scale(1.1);
 }
 
 .versus .vs-step h3 {
@@ -449,15 +435,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .versus .vs-step,
-  .versus .vs-step__icon {
+  .versus .vs-step {
     animation: none;
-    transition: none;
-  }
-
-  .versus .vs-step:hover,
-  .versus .vs-step:hover .vs-step__icon {
-    transform: none;
   }
 }
 
@@ -714,6 +693,97 @@
   color: var(--vs-cream);
 }
 
+.versus .vs-tooltip {
+  z-index: 50;
+  max-width: 260px;
+  font-size: 0.9rem;
+}
+
+.versus .vs-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.versus .vs-summary h3 {
+  margin: 0 0 6px;
+  color: var(--vs-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.versus .vs-summary__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.versus .vs-summary__stats div {
+  padding: 10px 8px;
+  border: 1px solid var(--vs-line);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.versus .vs-summary__stats dt {
+  color: var(--vs-muted);
+  font-size: 0.75rem;
+  font-weight: normal;
+}
+
+.versus .vs-summary__stats dd {
+  margin: 2px 0 0;
+  color: var(--vs-cream);
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.versus .vs-summary__chips,
+.versus .vs-summary__mods {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.versus .vs-summary__chips {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.versus .vs-summary__chips li {
+  padding: 0.2em 0.8em;
+  border: 1px solid var(--vs-gold);
+  border-radius: 999px;
+  background: var(--vs-gold-bg);
+  color: var(--vs-cream);
+  font-size: 0.9rem;
+}
+
+.versus .vs-summary__mods {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.versus .vs-summary p,
+.versus .vs-summary__mods li {
+  margin: 0;
+}
+
+.versus .vs-summary strong {
+  display: block;
+  color: var(--vs-cream);
+  font-weight: normal;
+}
+
+.versus .vs-summary small {
+  display: block;
+  color: var(--vs-muted);
+}
+
 .versus .vs-option {
   display: flex;
   gap: 10px;
@@ -934,10 +1004,16 @@
   max-width: 620px;
   overflow: hidden;
   text-align: center;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
+/* No pointer events, so the picture can't be dragged out, selected or opened
+   from its context menu (Firefox ignores -webkit-user-drag). */
 .versus .vs-image img {
   width: 100%;
+  pointer-events: none;
+  -webkit-user-drag: none;
 }
 
 .versus .vs-image--ability img,
@@ -1095,6 +1171,11 @@
   margin: 12px 0;
 }
 
+.versus .vs-victory .vs-victory__splash {
+  width: 100%;
+  border-radius: 8px;
+}
+
 .versus .vs-victory .vs-points {
   display: inline-block;
   margin-top: 12px;
@@ -1218,6 +1299,12 @@
   margin-left: 0.4em;
 }
 
+.versus .vs-table .vs-table__note {
+  display: block;
+  margin-left: 0;
+  color: var(--vs-warn);
+}
+
 .versus .vs-table .vs-num {
   text-align: right;
 }
@@ -1331,6 +1418,21 @@
   flex: 3 1 34em;
 }
 
+.versus .vs-collapse {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.versus .vs-you p {
+  margin: 0;
+}
+
 .versus .vs-winners {
   border: 1px solid var(--vs-line);
   border-radius: 10px;
@@ -1395,6 +1497,8 @@
     font-size: 1.7rem;
   }
 
+  /* The picture needs the room, and the question already names the mode. */
+  .versus .vs-topbar .vs-chip,
   .versus .vs-topbar__scoring,
   .versus .vs-topbar .vs-progress {
     display: none;
@@ -1516,7 +1620,12 @@
     max-height: 35vh;
   }
 
+  .versus .vs-topbar__inner {
+    gap: 8px 12px;
+  }
+
   .versus .vs-topbar__end {
+    flex-wrap: wrap;
     gap: 8px;
   }
 

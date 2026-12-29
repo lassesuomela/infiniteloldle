@@ -228,6 +228,18 @@ describe("a round in progress", () => {
     expect(screen.getByText("Timer paused at")).toBeInTheDocument();
   });
 
+  it("only says paused when there is no time to stop", async () => {
+    await setup(
+      playing({
+        round: round({ mode: "splash", startsAt: 0, endsAt: null }),
+        pause: { since: 30_000, resumesAt: 60_000, waitingFor: [] },
+      }),
+    );
+    expect(screen.getByText("Paused")).toBeInTheDocument();
+    expect(screen.queryByText("No time limit")).toBeNull();
+    expect(screen.queryByText("Timer paused at")).toBeNull();
+  });
+
   it("has no clock without a time limit", async () => {
     await setup(
       playing({
