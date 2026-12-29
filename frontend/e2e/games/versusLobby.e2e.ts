@@ -61,7 +61,7 @@ test("a kicked guest rejoins by code and the host starts anyway", async ({
 
   await leaveGame(guest);
   await expect(host.getByText(/^Game over/).first()).toBeVisible();
-  await leaveRoom(host);
+  await leaveGame(host);
 });
 
 test("a running game refuses newcomers, and leaving it asks first", async ({
@@ -97,7 +97,7 @@ test("a running game refuses newcomers, and leaving it asks first", async ({
     host.getByText("The game ended early: not enough players were left."),
   ).toBeVisible();
 
-  await leaveRoom(host);
+  await leaveGame(host);
 });
 
 test("a full room turns players away until someone leaves", async ({
