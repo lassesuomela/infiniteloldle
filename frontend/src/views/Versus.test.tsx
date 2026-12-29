@@ -249,6 +249,27 @@ describe("rooms", () => {
     expect(io).toHaveBeenCalledOnce();
   });
 
+  it("lets a closed room's screen join another room", async () => {
+    sessionStorage.setItem("versusRoomCode", "QX7K2M9P");
+    const { fire, user } = setup();
+    fire("connect");
+    await act(async () =>
+      socket.reply("room:join", { ok: false, error: "ROOM_NOT_FOUND" }),
+    );
+
+    await user.type(screen.getByLabelText(/room code/i), "nope");
+    await user.click(screen.getByRole("button", { name: "Join" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "8 letters and numbers",
+    );
+
+    await user.clear(screen.getByLabelText(/room code/i));
+    await user.type(screen.getByLabelText(/room code/i), "AB12CD34");
+    await user.click(screen.getByRole("button", { name: "Join" }));
+    fire("connect");
+    expect(socket.of("room:join").pop()?.body).toEqual({ code: "AB12CD34" });
+  });
+
   it("says when it can't connect", async () => {
     const { fire, user } = setup();
     await user.click(createButton());

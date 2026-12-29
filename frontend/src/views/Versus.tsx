@@ -13,25 +13,36 @@ import { ReconnectOverlay } from "../components/versus/screens/game/Pause";
 import GameOver from "../components/versus/screens/GameOver";
 import Hub from "../components/versus/screens/Hub";
 import Lobby from "../components/versus/screens/lobby/Lobby";
-import Notice from "../components/versus/screens/Notice";
+import Notice, { JoinAnother } from "../components/versus/screens/Notice";
 import { useBackTrap } from "../components/versus/ui/backGuard";
 import { Overlay } from "../components/versus/ui/ui";
 import type { VersusRoomView } from "../types/versus";
 
-const EXITS: Record<VersusExit, { title: string; text: string }> = {
+const EXITS: Record<
+  VersusExit,
+  { title: string; text: string; icon: string; badge: string }
+> = {
   kicked: {
+    icon: "person_remove",
+    badge: "Removed",
     title: "You were removed from the room",
     text: "The host removed you from the room.",
   },
   room_closed: {
+    icon: "hourglass_bottom",
+    badge: "Timed out",
     title: "Room closed",
-    text: "Rooms close after 10 minutes of inactivity",
+    text: "Rooms close after 10 minutes of inactivity. Start a new lobby and share the new code with your group.",
   },
   replaced: {
+    icon: "tab",
+    badge: "Other tab",
     title: "Versus is open in another tab",
     text: "Only one tab can play at a time.",
   },
   unauthorized: {
+    icon: "person_off",
+    badge: "Profile error",
     title: "Your player profile wasn't accepted",
     text: "Reload the page to set it up again.",
   },
@@ -172,7 +183,12 @@ export default function Versus({
     }
     if (exit) {
       return (
-        <Notice {...EXITS[exit]}>
+        <Notice
+          {...EXITS[exit]}
+          footer={
+            exit === "room_closed" && <JoinAnother onJoin={versus.join} />
+          }
+        >
           {exit === "unauthorized" ? (
             <button
               type="button"
@@ -181,6 +197,19 @@ export default function Versus({
             >
               Reload
             </button>
+          ) : exit === "room_closed" ? (
+            <>
+              <button
+                type="button"
+                className="vs-btn vs-btn--gold"
+                onClick={versus.create}
+              >
+                Create a new lobby
+              </button>
+              <button type="button" className="vs-btn" onClick={versus.restart}>
+                Back to versus
+              </button>
+            </>
           ) : (
             <button
               type="button"
