@@ -41,7 +41,7 @@ const PAGE_URL = "https://www.infiniteloldle.com/game/versus";
 const PAGE_TITLE =
   "Infinite LoLdle - Multiplayer LoL guessing game with friends";
 const PAGE_DESCRIPTION =
-  "Play LoLdle with friends. 2 to 8 players race to guess League of Legends champions, splash arts, abilities and items in real time. Free, no sign-up.";
+  "Play Infinite LoLdle with friends. 2 to 8 players race to guess League of Legends champions, splash arts, abilities and items in real time. Free, no sign-up.";
 const PAGE_DATA = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "WebApplication",

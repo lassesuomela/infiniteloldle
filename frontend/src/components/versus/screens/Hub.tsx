@@ -97,8 +97,8 @@ export default function Hub({
         </span>
       </h1>
       <p className="vs-muted">
-        Play LoLdle with your friends in real time. Up to 8 players race to
-        solve the same puzzle.
+        Play Infinite LoLdle with your friends in real time. Up to 8 players
+        race to solve the same puzzle.
       </p>
       <div className="vs-hub__cards">
         <section className="vs-panel">
