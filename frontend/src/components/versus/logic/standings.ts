@@ -17,17 +17,23 @@ export function roundRows(history: VersusRoundSummary[]): RoundRow[] {
   const latest = history[history.length - 1];
   if (!latest) return [];
   const present = new Set(latest.results.map((result) => result.playerId));
-  const before = history[history.length - 2]?.results
-    .map((result) => result.playerId)
-    .filter((id) => present.has(id));
+  const before = (history[history.length - 2]?.results ?? []).filter((result) =>
+    present.has(result.playerId),
+  );
+  const placesBefore = placings(before.map(({ total }) => total));
+  const places = placings(latest.results.map(({ total }) => total));
   const times = latest.results.flatMap(solveMs);
   return latest.results.map((result, index) => {
-    const previous = before?.indexOf(result.playerId) ?? -1;
+    const rank = places[index] ?? index + 1;
+    const previous =
+      placesBefore[
+        before.findIndex(({ playerId }) => playerId === result.playerId)
+      ];
     const [time] = solveMs(result);
     return {
       ...result,
-      rank: index + 1,
-      change: previous === -1 ? null : previous - index,
+      rank,
+      change: previous === undefined ? null : previous - rank,
       solveOrder:
         time === undefined
           ? null
@@ -47,6 +53,19 @@ export function firstSolver(
     }
   }
   return first;
+}
+
+// Equal scores share a place and the next one skips ahead (1, 1, 3). The
+// server's order only decides how they are listed.
+export function placings(scores: number[]): number[] {
+  return scores.map(
+    (score) => 1 + scores.filter((other) => other > score).length,
+  );
+}
+
+export function leaders<T extends { score: number }>(players: T[]): T[] {
+  const top = Math.max(0, ...players.map((player) => player.score));
+  return top > 0 ? players.filter((player) => player.score === top) : [];
 }
 
 export function roundsWon(history: VersusRoundSummary[]): Map<number, number> {

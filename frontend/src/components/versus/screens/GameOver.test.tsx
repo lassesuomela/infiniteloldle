@@ -269,3 +269,87 @@ describe("GameOver", () => {
     ).toHaveTextContent("NobodyTime ran out");
   });
 });
+
+describe("GameOver with a tie", () => {
+  const standings = (...scores: [id: number, score: number][]) =>
+    scores.map(([playerId, score]) => ({
+      playerId,
+      nickname: `Player ${playerId}`,
+      score,
+    }));
+  const tied = standings([2, 210], [1, 210], [3, 40]);
+  const places = () =>
+    table("Standings")
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => row.querySelector("td")?.textContent);
+
+  it("doesn't call a clear win a tie", () => {
+    setup();
+    expect(screen.getByText("Winner")).toBeInTheDocument();
+    expect(screen.queryByText("Tie")).toBeNull();
+  });
+
+  it("names every player on the top score in a tie", () => {
+    setup({ finalStandings: tied });
+    expect(screen.getByRole("heading", { name: "Tie" })).toBeInTheDocument();
+    expect(screen.getByText("Player 2 and Player 1")).toBeInTheDocument();
+    expect(screen.getByText("210 points each")).toBeInTheDocument();
+    expect(screen.queryByText("Winner")).toBeNull();
+  });
+
+  it("lists three tied winners with commas", () => {
+    setup({ finalStandings: standings([2, 1], [1, 1], [3, 1]) });
+    expect(
+      screen.getByText("Player 2, Player 1 and Player 3"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 point each")).toBeInTheDocument();
+  });
+
+  it("shares first place and skips the next one", () => {
+    setup({ finalStandings: tied });
+    expect(places()).toEqual(["1", "1", "3"]);
+    expect(screen.getByText("You placed 1st (tied)")).toBeInTheDocument();
+  });
+
+  it("tells a player outside the tie their own place", () => {
+    setup({
+      finalStandings: tied,
+      me: { id: 3, guesses: [], answer: null, points: null },
+    });
+    expect(screen.getByText("You placed 3rd")).toBeInTheDocument();
+  });
+
+  it("shares second place behind a clear winner", () => {
+    setup({ finalStandings: standings([2, 300], [1, 90], [3, 90]) });
+    expect(
+      screen.getByRole("heading", { name: "Player 2" }),
+    ).toBeInTheDocument();
+    expect(places()).toEqual(["1", "2", "2"]);
+    expect(screen.getByText("You placed 2nd (tied)")).toBeInTheDocument();
+  });
+
+  it("crowns every tied leader on the podium", () => {
+    setup({ finalStandings: tied });
+    const podium = document.querySelector(".vs-podium");
+    expect(podium?.querySelectorAll(".vs-podium__1 .vs-icon")).toHaveLength(2);
+    expect(podium?.querySelector(".vs-podium__3")).toHaveTextContent(
+      "Player 3",
+    );
+  });
+
+  it("has no podium when it can't hold every tied winner", () => {
+    setup({ finalStandings: standings([1, 50], [2, 50], [3, 50], [4, 50]) });
+    expect(document.querySelector(".vs-podium")).toBeNull();
+  });
+
+  it("numbers the copied result by shared place", async () => {
+    const { user } = setup({ finalStandings: tied });
+    const prompt = vi.spyOn(window, "prompt").mockReturnValue(null);
+    await user.click(screen.getByRole("button", { name: "Copy result" }));
+    expect(prompt.mock.calls[0]?.[1]).toContain(
+      "1. Player 2 210\n1. Player 1 210\n3. Player 3 40",
+    );
+    prompt.mockRestore();
+  });
+});

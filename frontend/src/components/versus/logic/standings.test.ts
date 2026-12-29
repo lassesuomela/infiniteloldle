@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   bestRound,
   firstSolver,
+  leaders,
   ordinal,
+  placings,
   roundRows,
   roundsWon,
 } from "./standings";
@@ -48,8 +50,32 @@ describe("roundRows", () => {
   });
 
   it("ignores players who have left since the round before", () => {
-    const later = summary(2, [result(1, "Player 1"), result(3, "Player 3")]);
+    const later = summary(2, [
+      result(1, "Player 1", { total: 100 }),
+      result(3, "Player 3"),
+    ]);
     expect(roundRows([first, later]).map((r) => r.change)).toEqual([0, 0]);
+  });
+
+  it("shares a rank on equal totals and counts the change from it", () => {
+    const tied = summary(1, [
+      result(1, "Player 1", { total: 100 }),
+      result(2, "Player 2", { total: 100 }),
+      result(3, "Player 3", { total: 40 }),
+    ]);
+    const later = summary(2, [
+      result(2, "Player 2", { total: 180 }),
+      result(1, "Player 1", { total: 100 }),
+      result(3, "Player 3", { total: 100 }),
+    ]);
+    expect(roundRows([tied]).map((r) => r.rank)).toEqual([1, 1, 3]);
+    expect(
+      roundRows([tied, later]).map((r) => [r.nickname, r.rank, r.change]),
+    ).toEqual([
+      ["Player 2", 1, 0],
+      ["Player 1", 2, -1],
+      ["Player 3", 2, 1],
+    ]);
   });
 
   it("shares the solve order on a tie", () => {
@@ -108,5 +134,30 @@ describe("ordinal", () => {
     [8, "8th"],
   ])("%i is %s", (n, text) => {
     expect(ordinal(n)).toBe(text);
+  });
+});
+
+const scored = (...scores: number[]) =>
+  scores.map((score, index) => ({ playerId: index + 1, score }));
+
+describe("placings", () => {
+  it.each([
+    { scores: [300, 200, 100], places: [1, 2, 3] },
+    { scores: [300, 300, 100], places: [1, 1, 3] },
+    { scores: [300, 200, 200, 100], places: [1, 2, 2, 4] },
+    { scores: [], places: [] },
+  ])("ranks the scores $scores as $places", ({ scores, places }) => {
+    expect(placings(scores)).toEqual(places);
+  });
+});
+
+describe("leaders", () => {
+  it.each([
+    { scores: [300, 200], ids: [1] },
+    { scores: [300, 300, 100], ids: [1, 2] },
+    { scores: [0, 0], ids: [] },
+    { scores: [], ids: [] },
+  ])("of the scores $scores are $ids", ({ scores, ids }) => {
+    expect(leaders(scored(...scores)).map((p) => p.playerId)).toEqual(ids);
   });
 });
