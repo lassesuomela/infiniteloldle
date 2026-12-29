@@ -2,7 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Dialog, Overlay, ScreenTitle } from "./ui";
+import { createTestStore, renderWithStore } from "../../games/testStore";
+import { Dialog, Overlay, RoomTools, ScreenTitle } from "./ui";
 
 afterEach(cleanup);
 
@@ -103,5 +104,33 @@ describe("ScreenTitle", () => {
       </>,
     );
     expect(screen.getByLabelText("Message")).toHaveFocus();
+  });
+});
+
+describe("RoomTools", () => {
+  it("offers the modifications menu, with only the colorblind setting", async () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    const store = createTestStore();
+    renderWithStore(<RoomTools />, store);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Modifications" }));
+    expect(screen.queryByRole("button", { name: "Monochrome" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Rotate" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Simplify resource" }),
+    ).toBeNull();
+
+    await user.click(await screen.findByRole("button", { name: "Off" }));
+    expect(store.getState().colorBlindReducer.isColorBlindMode).toBe(true);
+    expect(localStorage.getItem("isColorBlindMode")).toBe("true");
+    localStorage.clear();
+    vi.unstubAllGlobals();
   });
 });
