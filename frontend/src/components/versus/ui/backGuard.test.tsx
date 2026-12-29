@@ -16,20 +16,30 @@ function Page({
   return null;
 }
 
-const pressBack = () => {
+// jsdom applies a traversal through two chained zero-delay timers. A fixed
+// sleep can fire before the second one when the event loop stalls, while timers
+// of the same delay run in creation order, so these hops always come after it.
+const nextTimer = () => new Promise((resolve) => setTimeout(resolve, 0));
+const settleHistory = async () => {
+  await nextTimer();
+  await nextTimer();
+  await nextTimer();
+};
+
+const pressBack = async () => {
   act(() => {
     history.back();
   });
-  // jsdom delivers popstate after the traversal.
-  return new Promise((resolve) => setTimeout(resolve, 20));
+  await settleHistory();
 };
 
 beforeEach(() => {
   history.replaceState(null, "", "/game/versus");
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  await settleHistory();
 });
 
 describe("useBackTrap", () => {
@@ -74,7 +84,7 @@ describe("useBackTrap", () => {
     expect(history.state).toMatchObject({ vsTrap: true });
 
     view.rerender(<Page isActive={false} onBack={onBack} />);
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settleHistory();
 
     expect(history.state).not.toMatchObject({ vsTrap: true });
     expect(onBack).not.toHaveBeenCalled();
