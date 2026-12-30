@@ -69,6 +69,17 @@ describe("fetchItems", () => {
     ]);
   });
 
+  it("reads what an item is upgraded from and trims its name", async () => {
+    respond({
+      data: { "3042": ddragonItem(" Muramana ", { specialRecipe: 3004 }) },
+    });
+
+    expect((await ddragon.fetchItems("16.24.1"))[0]).toMatchObject({
+      name: "Muramana",
+      upgradeOf: 3004,
+    });
+  });
+
   it.each([
     ["another map only", "3084", { maps: { "11": false, "12": true } }],
     ["not purchasable", "3084", { gold: { purchasable: false } }],
