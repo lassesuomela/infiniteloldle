@@ -17,3 +17,11 @@ export async function findAllNames() {
   const items = await prisma.items.findMany({ select: { name: true } });
   return items.map((item) => item.name);
 }
+
+export async function findAll() {
+  return prisma.items.findMany();
+}
+
+export async function createMany(items: { itemId: number; name: string }[]) {
+  await prisma.items.createMany({ data: items });
+}

@@ -7,7 +7,6 @@ const SKIPPED_DIRS = new Set([
   "dist",
   "generated",
   "coverage",
-  "cron",
   "tests",
   "images",
   "old_items",

@@ -96,7 +96,6 @@ Use `logger` from `configs/logger.ts` (pino, JSON lines on stdout; pretty-printe
 - Never log `req.token`, the `Authorization` header or a whole user row. Use `userId`. Redaction of `token` and `authorization` is only a safety net.
 - `services/guess.ts` logs each evaluated guess with the correct answer at `debug`. That level is off by default in production, and Sentry only receives `info` and above from pino.
 - The logger reads `process.env` when `configs/logger.ts` is first imported. An entry point that imports it before `instrument.ts` (which loads `.env`) misses `LOG_LEVEL` from `.env`.
-- `cron/scripts/*.js` still use `console`.
 
 ## Legacy → use instead
 
@@ -107,7 +106,6 @@ Don't add more of the left column. When you touch it, migrate it.
 | `dotenv` (`import "dotenv/config"`) + `process.env[...]` read across many files | One typed config module, validated with zod at startup |
 | In-process `node-cache` (`middleware/cache.ts`, used through `services/responseCache.ts`) | Redis via `cache/cache.ts` |
 | `console.log` / `console.error` | `logger` from `configs/logger.ts` (see [Logging](#logging)) |
-| Plain JS cron scripts (`cron/scripts/*.js`) | Keep using them; convert to TypeScript when rewriting |
 
 Database, migration and data-import legacy is covered in [../docs/agents/database.md](../docs/agents/database.md).
 

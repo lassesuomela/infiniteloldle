@@ -5,17 +5,18 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 export $(grep -v '^#' "$BASE_DIR/.env" | xargs)
 
-# Install dependencies
 cd "$BASE_DIR"
-npm ci
 
-scripts=(
-"$BASE_DIR/cron/scripts/saveNewChampions.js"
-"$BASE_DIR/cron/scripts/saveNewSkins.js"
-)
+# tsx and prisma are dev dependencies, which NODE_ENV=production would leave out.
+npm ci --include=dev
+npm run db:gen
 
-for s in "${scripts[@]}"; do
-  DATABASE_URL="$DATABASE_URL_CRON" node "$s" || exit 1
+status=0
+for script in saveNewChampions saveNewSkins saveNewAbilities saveNewItems; do
+  DATABASE_URL="$DATABASE_URL_CRON" npx --no-install tsx "cron/scripts/$script.ts" || status=1
 done
 
+# Also after a failure: rows that were saved need their pictures in the image.
 "$BASE_DIR/restart.sh"
+
+exit "$status"
