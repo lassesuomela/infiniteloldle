@@ -13,7 +13,14 @@ import {
   roundCount,
 } from "../logic/messages";
 import { formatClock } from "../logic/roundClock";
-import { bestRound, firstSolver, ordinal, roundsWon } from "../logic/standings";
+import {
+  bestRound,
+  firstSolver,
+  leaders,
+  ordinal,
+  placings,
+  roundsWon,
+} from "../logic/standings";
 import CopyButton from "../../CopyButton";
 import { Icon, ScreenTitle, TopBar } from "../ui/ui";
 import { useIsMobile } from "../ui/useIsMobile";
@@ -35,11 +42,26 @@ const WAITING_FOR_HOST = "Waiting for the host to go back to the lobby.";
 
 const clock = (ms: number) => formatClock(elapsedSeconds(ms) * 1000);
 
-function resultText(standings: VersusStanding[], played: number): string {
+const PODIUM_SIZE = 3;
+
+const nameList = (players: VersusStanding[]) =>
+  [
+    players
+      .slice(0, -1)
+      .map((player) => player.nickname)
+      .join(", "),
+    ...players.slice(-1).map((player) => player.nickname),
+  ].join(" and ");
+
+function resultText(
+  standings: VersusStanding[],
+  places: number[],
+  played: number,
+): string {
   return [
     `Infinite LoLdle Versus, ${roundCount(played)}`,
     ...standings.map(
-      (player, index) => `${index + 1}. ${player.nickname} ${player.score}`,
+      (player, index) => `${places[index]}. ${player.nickname} ${player.score}`,
     ),
     `${window.location.origin}/game/versus`,
   ].join("\n");
@@ -153,9 +175,12 @@ export default function GameOver({ view, send, onLeave, chat }: GameOverProps) {
   // Not view.players: the results stay as they were when someone leaves.
   const { finalStandings: players, history, me, endReason } = view;
   const won = roundsWon(history);
-  const top = players[0];
-  const winner = top && top.score > 0 ? top : null;
-  const place = players.findIndex((player) => player.playerId === me.id) + 1;
+  const places = placings(players.map(({ score }) => score));
+  const winners = leaders(players);
+  const [winner] = winners;
+  const isTie = winners.length > 1;
+  const place = places[players.findIndex(({ playerId }) => playerId === me.id)];
+  const isPlaceShared = places.filter((other) => other === place).length > 1;
   const isHost = view.players.some(
     (player) => player.id === me.id && player.isHost,
   );
@@ -165,7 +190,7 @@ export default function GameOver({ view, send, onLeave, chat }: GameOverProps) {
   // Second, first, third, as they would stand.
   const podium = [1, 0, 2].flatMap((index) => {
     const player = players[index];
-    return player ? [{ player, rank: index + 1 }] : [];
+    return player ? [{ player, rank: places[index] ?? index + 1 }] : [];
   });
 
   return (
@@ -177,7 +202,7 @@ export default function GameOver({ view, send, onLeave, chat }: GameOverProps) {
             <span className="vs-muted">{WAITING_FOR_HOST}</span>
           )}
           <CopyButton
-            text={resultText(players, history.length)}
+            text={resultText(players, places, history.length)}
             label="Copy result"
             className="vs-btn"
           />
@@ -216,10 +241,11 @@ export default function GameOver({ view, send, onLeave, chat }: GameOverProps) {
             <div className="vs-winner">
               {winner ? (
                 <>
-                  <p className="vs-muted">Winner</p>
-                  <h1>{winner.nickname}</h1>
+                  {!isTie && <p className="vs-muted">Winner</p>}
+                  <h1>{isTie ? "Tie" : winner.nickname}</h1>
+                  {isTie && <p>{nameList(winners)}</p>}
                   <p className="vs-muted">
-                    {`${winner.score} ${winner.score === 1 ? "point" : "points"} · won ${won.get(winner.playerId) ?? 0} of ${roundCount(history.length)}`}
+                    {`${winner.score} ${winner.score === 1 ? "point" : "points"} ${isTie ? "each" : `· won ${won.get(winner.playerId) ?? 0} of ${roundCount(history.length)}`}`}
                   </p>
                 </>
               ) : (
@@ -233,7 +259,7 @@ export default function GameOver({ view, send, onLeave, chat }: GameOverProps) {
               )}
             </div>
 
-            {winner && (
+            {winner && winners.length <= PODIUM_SIZE && (
               <div className="vs-podium" aria-hidden="true">
                 {podium.map(({ player, rank }) => (
                   <div key={player.playerId} className={`vs-podium__${rank}`}>
@@ -248,10 +274,10 @@ export default function GameOver({ view, send, onLeave, chat }: GameOverProps) {
               </div>
             )}
 
-            {winner && place > 0 && (
+            {winner && place !== undefined && (
               <div className="vs-center vs-you">
                 <p>
-                  <strong>{`You placed ${ordinal(place)}`}</strong>
+                  <strong>{`You placed ${ordinal(place)}${isPlaceShared ? " (tied)" : ""}`}</strong>
                 </p>
                 {best && (
                   <p className="vs-muted">
@@ -282,7 +308,7 @@ export default function GameOver({ view, send, onLeave, chat }: GameOverProps) {
                         }
                       >
                         <td>
-                          <strong>{winner ? index + 1 : "–"}</strong>
+                          <strong>{winner ? places[index] : "–"}</strong>
                         </td>
                         <td>
                           {player.nickname}
