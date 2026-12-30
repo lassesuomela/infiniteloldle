@@ -107,7 +107,7 @@ With `NODE_ENV=dev`, Swagger UI for the whole API is at http://localhost:8081/ap
 
 All images should be webp (except the favicon). Image folders aren't fully committed, so a fresh clone needs them populated.
 
-Use the scripts in `backend/cron/scripts`. They fetch new champions, skins and abilities from Riot's data, save them to the database through Prisma, and write the images as webp to `backend/images/` and `frontend/public/`. Run them from `backend/` with `DATABASE_URL` set:
+Use the scripts in `backend/cron/scripts`. They fetch new champions, skins, abilities and items from Riot's data, save them to the database through Prisma, and write the images as webp to `backend/images/`, `backend/items/` and `frontend/public/`. Run them from `backend/` with `DATABASE_URL` set:
 
 ```sh
 cd backend
@@ -115,10 +115,11 @@ npm run db:gen
 npx tsx cron/scripts/saveNewChampions.ts
 npx tsx cron/scripts/saveNewSkins.ts
 npx tsx cron/scripts/saveNewAbilities.ts
+npx tsx cron/scripts/saveNewItems.ts
 npx tsx cron/scripts/checkData.ts   # read-only: lists what is still missing
 ```
 
-In production, `backend/cron.sh` runs the three imports and then rebuilds the containers. The scripts don't handle item or old item images. Sources and flow: [docs/agents/data-import.md](docs/agents/data-import.md).
+In production, `backend/cron.sh` runs the four imports and then rebuilds the containers. The scripts don't handle old items. Sources and flow: [docs/agents/data-import.md](docs/agents/data-import.md).
 
 `populateDBScripts/` (Python) is the original, **deprecated** implementation. Don't use or extend it.
 

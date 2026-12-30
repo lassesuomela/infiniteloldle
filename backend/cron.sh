@@ -12,7 +12,7 @@ npm ci --include=dev
 npm run db:gen
 
 status=0
-for script in saveNewChampions saveNewSkins saveNewAbilities; do
+for script in saveNewChampions saveNewSkins saveNewAbilities saveNewItems; do
   DATABASE_URL="$DATABASE_URL_CRON" npx --no-install tsx "cron/scripts/$script.ts" || status=1
 done
 

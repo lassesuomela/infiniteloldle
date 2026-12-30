@@ -3,7 +3,7 @@ import path from "path";
 import sharp, { type WebpOptions } from "sharp";
 import { logger } from "../../../configs/logger";
 import { fetchClientChampion } from "./clientData";
-import { splashUrl, type ChampionData } from "./ddragon";
+import { splashUrl, type ChampionData, type ItemData } from "./ddragon";
 import { getBuffer } from "./http";
 
 const FOLDERS = {
@@ -17,6 +17,7 @@ const FOLDERS = {
     "backend/images/champions/abilities",
     "frontend/public/abilities",
   ],
+  items: ["backend/items", "frontend/public/items"],
 };
 
 export type ImageFolder = keyof typeof FOLDERS;
@@ -38,6 +39,11 @@ export function createImageStore(root: string) {
       await fsp.rename(`${target}.tmp`, target);
     }
   };
+
+  const downloadIcon = async (url: string) =>
+    sharp(await getBuffer(url))
+      .webp(ICON)
+      .toBuffer();
 
   const downloadSplash = async (url: string) =>
     sharp(await getBuffer(url))
@@ -85,10 +91,18 @@ export function createImageStore(root: string) {
       championId: string,
       { key, iconUrl }: { key: string; iconUrl: string },
     ) {
-      const webp = await sharp(await getBuffer(iconUrl))
-        .webp(ICON)
-        .toBuffer();
-      await write("abilities", `${championId}_${key}`, webp);
+      await write(
+        "abilities",
+        `${championId}_${key}`,
+        await downloadIcon(iconUrl),
+      );
+    },
+
+    async saveItemIcon({
+      itemId,
+      iconUrl,
+    }: Pick<ItemData, "itemId" | "iconUrl">) {
+      await write("items", String(itemId), await downloadIcon(iconUrl));
     },
 
     /** The files, relative to the root, that `names` lack in a folder. */

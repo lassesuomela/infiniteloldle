@@ -69,6 +69,15 @@ describe("image store", () => {
     expect(await exists("frontend/public/abilities/Ahri_Q.webp")).toBe(true);
   });
 
+  it("writes item icons where versus and the frontend read them", async () => {
+    getBuffer.mockResolvedValue(await picture());
+
+    await images.saveItemIcon({ itemId: 3084, iconUrl: "https://x/3084.png" });
+
+    expect(await exists("backend/items/3084.webp")).toBe(true);
+    expect(await exists("frontend/public/items/3084.webp")).toBe(true);
+  });
+
   it("writes nothing when the download is not a picture", async () => {
     getBuffer.mockResolvedValue(Buffer.from("<html>nope</html>"));
 

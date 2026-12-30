@@ -5,6 +5,11 @@ import { getJson } from "./http";
 const BASE = "https://ddragon.leagueoflegends.com";
 const MIN_RANGED_ATTACK_RANGE = 350;
 
+const SUMMONERS_RIFT = "11";
+// Longer ids are copies for other modes (323075 is Arena's Thornmail). DDragon
+// says some of them are sold on Summoner's Rift too.
+const MAX_STANDARD_ITEM_ID = 9999;
+
 const versionsSchema = z.tuple([z.string()], z.string());
 
 const imageSchema = z.object({ full: z.string() });
@@ -31,6 +36,20 @@ const championSchema = z.object({
 
 const championsSchema = z.object({
   data: z.record(z.string(), championSchema),
+});
+
+const itemsSchema = z.object({
+  data: z.record(
+    z.string(),
+    z.object({
+      name: z.string(),
+      image: imageSchema,
+      gold: z.object({ purchasable: z.boolean() }),
+      maps: z.record(z.string(), z.boolean()),
+      inStore: z.boolean().optional(),
+      specialRecipe: z.number().optional(),
+    }),
+  ),
 });
 
 export type ChampionData = {
@@ -103,3 +122,33 @@ export async function fetchChampions(patch: string): Promise<ChampionData[]> {
 
 export const splashUrl = (championId: string, skinNum: number): string =>
   `${BASE}/cdn/img/champion/splash/${championId}_${skinNum}.jpg`;
+
+export type ItemData = {
+  itemId: number;
+  name: string;
+  iconUrl: string;
+  isSold: boolean;
+  /** The item this one is made from without buying it, as Muramana from Manamune. */
+  upgradeOf: number | null;
+};
+
+export async function fetchItems(patch: string): Promise<ItemData[]> {
+  const { data } = await getJson(
+    `${BASE}/cdn/${patch}/data/en_US/item.json`,
+    itemsSchema,
+  );
+  return Object.entries(data).map(([id, item]) => {
+    const itemId = Number(id);
+    return {
+      itemId,
+      name: item.name.trim(),
+      iconUrl: `${BASE}/cdn/${patch}/img/item/${item.image.full}`,
+      isSold:
+        itemId <= MAX_STANDARD_ITEM_ID &&
+        item.gold.purchasable &&
+        item.inStore !== false &&
+        item.maps[SUMMONERS_RIFT] === true,
+      upgradeOf: item.specialRecipe ?? null,
+    };
+  });
+}
