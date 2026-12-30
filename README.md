@@ -20,7 +20,7 @@ Frontend is made with React, TypeScript, Vite, Redux Toolkit and Bootstrap 5 (re
 
 Everything is packaged into Docker containers managed by `backend/docker-compose.yml`. GitHub Actions runs the same checks on every PR and on `main`: lint and formatting, frontend typecheck and Docker image build, backend tests and typecheck inside Docker, and the Playwright e2e suite against a throwaway stack with placeholder images. Pushes to `main` deploy the tested commit to a VPS only after all four jobs pass.
 
-Champion, skin and ability data and images come from DDragon through the scripts in `backend/cron/scripts`. The Python scripts in `populateDBScripts` are the original, deprecated implementation.
+Champion, skin and ability data and images come from DDragon and other Riot data through the scripts in `backend/cron/scripts`. The Python scripts in `populateDBScripts` are the original, deprecated implementation.
 
 ## Demo
 
@@ -107,16 +107,18 @@ With `NODE_ENV=dev`, Swagger UI for the whole API is at http://localhost:8081/ap
 
 All images should be webp (except the favicon). Image folders aren't fully committed, so a fresh clone needs them populated.
 
-Use the scripts in `backend/cron/scripts`. They fetch new champions, skins and abilities from DDragon, save them to the database through Prisma, and download the images to `backend/images/champions/{icons,splash,abilities}` and `backend/images/40_40/champions`, converting them to webp. Run them from `backend/`, since the output paths are relative to it, with `DATABASE_URL` set:
+Use the scripts in `backend/cron/scripts`. They fetch new champions, skins and abilities from Riot's data, save them to the database through Prisma, and write the images as webp to `backend/images/` and `frontend/public/`. Run them from `backend/` with `DATABASE_URL` set:
 
 ```sh
 cd backend
-node cron/scripts/saveNewChampions.js
-node cron/scripts/saveNewSkins.js
-node cron/scripts/saveNewAbilities.js
+npm run db:gen
+npx tsx cron/scripts/saveNewChampions.ts
+npx tsx cron/scripts/saveNewSkins.ts
+npx tsx cron/scripts/saveNewAbilities.ts
+npx tsx cron/scripts/checkData.ts   # read-only: lists what is still missing
 ```
 
-In production, `backend/cron.sh` runs the champion and skin scripts and then rebuilds the containers. The scripts don't handle item or old item images.
+In production, `backend/cron.sh` runs the three imports and then rebuilds the containers. The scripts don't handle item or old item images. Sources and flow: [docs/agents/data-import.md](docs/agents/data-import.md).
 
 `populateDBScripts/` (Python) is the original, **deprecated** implementation. Don't use or extend it.
 
