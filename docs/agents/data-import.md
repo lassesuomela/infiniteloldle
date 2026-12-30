@@ -81,6 +81,15 @@ PATH=/path/to/node/bin:/usr/local/bin:/usr/bin:/bin
 0 4 * * * /path/to/infiniteloldle/backend/cron.sh >> /var/log/loldle-import.log 2>&1
 ```
 
+### Sentry
+
+With `SENTRY_DSN` in `backend/.env`, failures are reported in two ways:
+
+- **Issues**: an import that throws or leaves something unsaved sends one issue tagged `job` (`utils/runJob.ts`). `checkData.ts` reports nothing, since it is run by hand.
+- **Cron monitor `data-import`**: `cron.sh` checks in at the start and the end. This catches what no import can report: `npm ci` or `restart.sh` failing, a run that hangs, and a run that never starts.
+
+Create the monitor once in Sentry (type Cron) with the slug `data-import`, the schedule and time zone of the crontab, and a maximum runtime long enough for the image build, such as 60 minutes. Check-ins don't create it.
+
 ## Not imported
 
 - **Species**: Universe has `races` for only 13 of 173 champions. The LoL wiki (`wiki.leagueoflegends.com`) has `|species=` in the infobox of every `Universe:<Champion>` page, as wikitext: former species are struck out (`<s>`), some are "Unknown". It needs a new column and a check by hand.
