@@ -1,3 +1,4 @@
+import type { AbilityKey } from "../../generated/prisma";
 import { prisma } from "./prismaClient";
 
 export async function findById(id: number) {
@@ -18,4 +19,17 @@ export async function findAllIds() {
     select: { id: true },
   });
   return abilities.map((a) => a.id);
+}
+
+export async function findAllKeys() {
+  return prisma.abilities.findMany({ select: { championId: true, key: true } });
+}
+
+export async function createForChampion(
+  championId: number,
+  abilities: { key: AbilityKey; name: string }[],
+) {
+  await prisma.abilities.createMany({
+    data: abilities.map((ability) => ({ championId, ...ability })),
+  });
 }

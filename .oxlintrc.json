@@ -82,7 +82,7 @@
       }
     },
     {
-      "files": ["backend/cron/scripts/**", "backend/tests/**"],
+      "files": ["backend/tests/**"],
       "rules": {
         "no-console": "off"
       }
