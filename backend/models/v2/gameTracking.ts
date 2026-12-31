@@ -1,5 +1,4 @@
-import type { Prisma } from "../../generated/prisma";
-import { prisma } from "./prismaClient";
+import { prisma, type Db } from "./prismaClient";
 
 export const GameTypes = {
   champion: "champion",
@@ -20,9 +19,7 @@ const normalizeVariantId = (
   targetVariantId: number | null | undefined,
 ): number | null => (targetVariantId === undefined ? null : targetVariantId);
 
-const fetchLatestPatchVersion = async (
-  db: Prisma.TransactionClient,
-): Promise<string | null> => {
+const fetchLatestPatchVersion = async (db: Db): Promise<string | null> => {
   const latestPatch = await db.lol_patches.findFirst({
     orderBy: { checkedAt: "desc" },
     select: { version: true },
@@ -30,21 +27,24 @@ const fetchLatestPatchVersion = async (
   return latestPatch?.version ?? null;
 };
 
-export async function startRound({
-  userId,
-  gameType,
-  targetId,
-  targetVariantId = null,
-  patchVersion,
-}: {
-  userId: number;
-  gameType: string;
-  targetId: number;
-  targetVariantId?: number | null;
-  patchVersion?: string | null;
-}) {
+export async function startRound(
+  {
+    userId,
+    gameType,
+    targetId,
+    targetVariantId = null,
+    patchVersion,
+  }: {
+    userId: number;
+    gameType: string;
+    targetId: number;
+    targetVariantId?: number | null;
+    patchVersion?: string | null;
+  },
+  db: Db = prisma,
+) {
   const normalizedVariantId = normalizeVariantId(targetVariantId);
-  const existingRound = await prisma.gameRound.findFirst({
+  const existingRound = await db.gameRound.findFirst({
     where: {
       userId,
       gameType,
@@ -61,10 +61,10 @@ export async function startRound({
 
   const resolvedPatchVersion =
     patchVersion === undefined
-      ? await fetchLatestPatchVersion(prisma)
+      ? await fetchLatestPatchVersion(db)
       : patchVersion;
 
-  return prisma.gameRound.create({
+  return db.gameRound.create({
     data: {
       userId,
       gameType,
@@ -75,97 +75,123 @@ export async function startRound({
   });
 }
 
-export async function recordGuess({
+// Several writes that belong together, so `db` has to be a transaction that holds
+// the user's row: parallel guesses would take the same guess number.
+export async function recordGuess(
+  {
+    userId,
+    gameType,
+    targetId,
+    targetVariantId = null,
+    guessId,
+    isCorrect,
+    guessedAt = new Date(),
+  }: {
+    userId: number;
+    gameType: string;
+    targetId: number;
+    targetVariantId?: number | null;
+    guessId: number;
+    isCorrect: boolean;
+    guessedAt?: Date;
+  },
+  db: Db,
+) {
+  const normalizedVariantId = normalizeVariantId(targetVariantId);
+
+  let round = await db.gameRound.findFirst({
+    where: {
+      userId,
+      gameType,
+      targetId,
+      targetVariantId: normalizedVariantId,
+      status: RoundStatuses.inProgress,
+    },
+    orderBy: { startedAt: "desc" },
+  });
+
+  if (!round) {
+    const patchVersion = await fetchLatestPatchVersion(db);
+    round = await db.gameRound.create({
+      data: {
+        userId,
+        gameType,
+        targetId,
+        targetVariantId: normalizedVariantId,
+        patchVersion,
+      },
+    });
+  }
+
+  const guessNumber = round.guessCount + 1;
+
+  await db.gameGuess.create({
+    data: {
+      gameRoundId: round.id,
+      guessNumber,
+      guessId,
+      guessedAt,
+      isCorrect,
+    },
+  });
+
+  const updateData: {
+    guessCount: number;
+    status?: string;
+    endedAt?: Date;
+  } = {
+    guessCount: guessNumber,
+  };
+
+  if (isCorrect) {
+    updateData.status = RoundStatuses.solved;
+    updateData.endedAt = guessedAt;
+  }
+
+  const updatedRound = await db.gameRound.update({
+    where: { id: round.id },
+    data: updateData,
+  });
+
+  return {
+    gameRound: updatedRound,
+    guessNumber,
+  };
+}
+
+// The guess count of the player's latest round for a target, whether it is over or not.
+export async function getRoundGuessCount({
   userId,
   gameType,
   targetId,
   targetVariantId = null,
-  guessId,
-  isCorrect,
-  guessedAt = new Date(),
 }: {
   userId: number;
   gameType: string;
   targetId: number;
   targetVariantId?: number | null;
-  guessId: number;
-  isCorrect: boolean;
-  guessedAt?: Date;
-}) {
-  const normalizedVariantId = normalizeVariantId(targetVariantId);
-
-  return prisma.$transaction(async (tx) => {
-    let round = await tx.gameRound.findFirst({
-      where: {
-        userId,
-        gameType,
-        targetId,
-        targetVariantId: normalizedVariantId,
-        status: RoundStatuses.inProgress,
-      },
-      orderBy: { startedAt: "desc" },
-    });
-
-    if (!round) {
-      const patchVersion = await fetchLatestPatchVersion(tx);
-      round = await tx.gameRound.create({
-        data: {
-          userId,
-          gameType,
-          targetId,
-          targetVariantId: normalizedVariantId,
-          patchVersion,
-        },
-      });
-    }
-
-    const guessNumber = round.guessCount + 1;
-
-    await tx.gameGuess.create({
-      data: {
-        gameRoundId: round.id,
-        guessNumber,
-        guessId,
-        guessedAt,
-        isCorrect,
-      },
-    });
-
-    const updateData: {
-      guessCount: number;
-      status?: string;
-      endedAt?: Date;
-    } = {
-      guessCount: guessNumber,
-    };
-
-    if (isCorrect) {
-      updateData.status = RoundStatuses.solved;
-      updateData.endedAt = guessedAt;
-    }
-
-    const updatedRound = await tx.gameRound.update({
-      where: { id: round.id },
-      data: updateData,
-    });
-
-    return {
-      gameRound: updatedRound,
-      guessNumber,
-    };
+}): Promise<number> {
+  const round = await prisma.gameRound.findFirst({
+    where: { userId, gameType, targetId, targetVariantId },
+    orderBy: { id: "desc" },
+    select: { guessCount: true },
   });
+  return round?.guessCount ?? 0;
 }
 
-export async function markCurrentRoundAsGaveUp({
-  userId,
-  gameType,
-  endedAt = new Date(),
-}: {
-  userId: number;
-  gameType: string;
-  endedAt?: Date;
-}) {
-  const latestRound = await prisma.gameRound.findFirst({
+export async function markCurrentRoundAsGaveUp(
+  {
+    userId,
+    gameType,
+    endedAt = new Date(),
+  }: {
+    userId: number;
+    gameType: string;
+    endedAt?: Date;
+  },
+  db: Db = prisma,
+) {
+  const latestRound = await db.gameRound.findFirst({
     where: {
       userId,
       gameType,
@@ -178,7 +204,7 @@ export async function markCurrentRoundAsGaveUp({
     return null;
   }
 
-  return prisma.gameRound.update({
+  return db.gameRound.update({
     where: { id: latestRound.id },
     data: {
       status: RoundStatuses.gaveUp,

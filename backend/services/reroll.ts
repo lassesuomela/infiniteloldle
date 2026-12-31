@@ -32,16 +32,25 @@ export async function rerollTarget(
 ): Promise<void> {
   const next = await pickNextTarget(progress, user);
 
-  await gameTracking.markCurrentRoundAsGaveUp({
-    userId: user.id,
-    gameType: progress.gameType,
+  await userV2.withLockedUser(user.id, async (db, lockedUser) => {
+    // Another request can have ended this round since `user` was read.
+    if (progress.currentTarget(lockedUser) !== progress.currentTarget(user)) {
+      return;
+    }
+    await gameTracking.markCurrentRoundAsGaveUp(
+      { userId: user.id, gameType: progress.gameType },
+      db,
+    );
+    await userV2.updateById(user.id, next.update, db);
+    await gameTracking.startRound(
+      {
+        userId: user.id,
+        gameType: progress.gameType,
+        targetId: next.targetId,
+        targetVariantId: next.targetVariantId,
+      },
+      db,
+    );
+    await redisCache.delete(progress.countKey(user.id));
   });
-  await userV2.updateById(user.id, next.update);
-  await gameTracking.startRound({
-    userId: user.id,
-    gameType: progress.gameType,
-    targetId: next.targetId,
-    targetVariantId: next.targetVariantId,
-  });
-  await redisCache.delete(progress.countKey(user.id));
 }

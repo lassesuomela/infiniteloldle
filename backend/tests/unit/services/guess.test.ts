@@ -14,7 +14,11 @@ import { championMode } from "../../../services/modes/champion";
 import { itemMode } from "../../../services/modes/item";
 import { oldItemMode } from "../../../services/modes/oldItem";
 import { splashMode } from "../../../services/modes/splash";
-import { championFixture, userFixture } from "../../helpers/fixtures";
+import {
+  championFixture,
+  txFixture,
+  userFixture,
+} from "../../helpers/fixtures";
 
 jest.mock("../../../cache/cache");
 jest.mock("../../../models/v2/ability");
@@ -44,6 +48,9 @@ beforeEach(() => {
   );
   champs.findAllIds.mockResolvedValue([1, 2]);
   users.getSolvedChampionIds.mockResolvedValue([]);
+  users.withLockedUser.mockImplementation(async (_id, work) =>
+    work(txFixture, userFixture()),
+  );
 });
 
 const expectNothingSaved = () => {
@@ -105,6 +112,28 @@ describe("submitGuess", () => {
     expect(users.addSolvedChampion).not.toHaveBeenCalled();
   });
 
+  it.each(["Ahri", "Garen"])(
+    "neither counts nor saves %s when the round ended in the meantime",
+    async (guess) => {
+      users.withLockedUser.mockImplementation(async (_id, work) =>
+        work(txFixture, userFixture({ currentChampion: 2 })),
+      );
+      tracking.getRoundGuessCount.mockResolvedValue(4);
+
+      await expect(
+        submitGuess(championMode, userFixture(), guess),
+      ).resolves.toMatchObject({
+        status: "success",
+        correctGuess: guess === "Ahri",
+        guessCount: 4,
+      });
+      expect(redis.increment).not.toHaveBeenCalled();
+      expect(redis.delete).not.toHaveBeenCalled();
+      expect(tracking.recordGuess).not.toHaveBeenCalled();
+      expectNothingSaved();
+    },
+  );
+
   it.each([
     [false, "Garen", 2],
     [true, "Ahri", 1],
@@ -160,6 +189,14 @@ describe("submitGuess", () => {
     jest.mocked(itemV2).findByName.mockResolvedValue(item);
     jest.mocked(oldItemV2).findById.mockResolvedValue(item);
     jest.mocked(oldItemV2).findByName.mockResolvedValue(item);
+    jest.mocked(skin).findByChampionId.mockResolvedValue([{ id: 41 }] as never);
+    jest.mocked(ability).findAllIds.mockResolvedValue([5, 6]);
+    jest.mocked(itemV2).findAllItemIds.mockResolvedValue([1, 2]);
+    jest.mocked(oldItemV2).findAllIds.mockResolvedValue([1, 2]);
+    users.getSolvedSplashChampionIds.mockResolvedValue([]);
+    users.getSolvedAbilityIds.mockResolvedValue([]);
+    users.getSolvedItemIds.mockResolvedValue([]);
+    users.getSolvedOldItemIds.mockResolvedValue([]);
     tracking.recordGuess.mockRejectedValue(new Error("down"));
 
     await expect(

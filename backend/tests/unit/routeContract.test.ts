@@ -21,6 +21,7 @@ import * as oldItemV2 from "../../models/v2/oldItem";
 import * as skin from "../../models/v2/skin";
 import * as ability from "../../models/v2/ability";
 import * as gameTracking from "../../models/v2/gameTracking";
+import { txFixture } from "../helpers/fixtures";
 
 jest.mock("../../models/v2/user");
 jest.mock("../../models/v2/champion");
@@ -149,6 +150,9 @@ beforeEach(async () => {
   jest.spyOn(logger, "error").mockImplementation(() => undefined);
   users_.findByToken.mockResolvedValue(user());
   users_.updateById.mockResolvedValue(user());
+  users_.withLockedUser.mockImplementation(async (_id, work) =>
+    work(txFixture, user()),
+  );
   tracking.recordGuess.mockResolvedValue(undefined as never);
   tracking.startRound.mockResolvedValue(undefined as never);
   await redisCache.flush();
@@ -201,13 +205,16 @@ describe("POST /guess", () => {
         },
       ],
     });
-    expect(tracking.recordGuess).toHaveBeenCalledWith({
-      userId: USER_ID,
-      gameType: "champion",
-      targetId: 1,
-      guessId: 2,
-      isCorrect: false,
-    });
+    expect(tracking.recordGuess).toHaveBeenCalledWith(
+      {
+        userId: USER_ID,
+        gameType: "champion",
+        targetId: 1,
+        guessId: 2,
+        isCorrect: false,
+      },
+      txFixture,
+    );
     expect(users_.updateById).not.toHaveBeenCalled();
   });
 
@@ -224,34 +231,52 @@ describe("POST /guess", () => {
       title: "the Nine-Tailed Fox",
       guessCount: 1,
     });
-    expect(users_.addSolvedChampion).toHaveBeenCalledWith(USER_ID, 1, 1);
+    expect(users_.addSolvedChampion).toHaveBeenCalledWith(
+      USER_ID,
+      1,
+      1,
+      txFixture,
+    );
     expect(users_.clearSolvedChampions).not.toHaveBeenCalled();
-    expect(users_.updateById).toHaveBeenCalledWith(USER_ID, {
-      currentChampion: 3,
-      prestige: 2,
-      score: { increment: 1 },
-    });
-    expect(tracking.startRound).toHaveBeenCalledWith({
-      userId: USER_ID,
-      gameType: "champion",
-      targetId: 3,
-    });
+    expect(users_.updateById).toHaveBeenCalledWith(
+      USER_ID,
+      {
+        currentChampion: 3,
+        score: { increment: 1 },
+      },
+      txFixture,
+    );
+    expect(tracking.startRound).toHaveBeenCalledWith(
+      {
+        userId: USER_ID,
+        gameType: "champion",
+        targetId: 3,
+      },
+      txFixture,
+    );
     expect(await redisCache.getGuessCount(champion_.key)).toBe(0);
   });
 
-  it("raises prestige and clears the solved list after the last champion", async () => {
+  it("raises prestige, clears the solved list and moves on after the last champion", async () => {
     champs.findAllIds.mockResolvedValue([1, 2]);
     users_.getSolvedChampionIds.mockResolvedValue([2]);
     jest.spyOn(Math, "random").mockReturnValueOnce(0);
 
     await guess(champion_.route, "Ahri");
 
-    expect(users_.clearSolvedChampions).toHaveBeenCalledWith(USER_ID);
-    expect(users_.updateById).toHaveBeenCalledWith(USER_ID, {
-      currentChampion: 1,
-      prestige: 3,
-      score: { increment: 1 },
-    });
+    expect(users_.clearSolvedChampions).toHaveBeenCalledWith(
+      USER_ID,
+      txFixture,
+    );
+    expect(users_.updateById).toHaveBeenCalledWith(
+      USER_ID,
+      {
+        currentChampion: 2,
+        prestige: { increment: 1 },
+        score: { increment: 1 },
+      },
+      txFixture,
+    );
   });
 
   it("answers 200 with an error for an unknown name without counting it", async () => {
@@ -328,14 +353,17 @@ describe("POST /splash", () => {
       name: "Garen",
       guessCount: 1,
     });
-    expect(tracking.recordGuess).toHaveBeenCalledWith({
-      userId: USER_ID,
-      gameType: "splash",
-      targetId: 1,
-      targetVariantId: 40,
-      guessId: 2,
-      isCorrect: false,
-    });
+    expect(tracking.recordGuess).toHaveBeenCalledWith(
+      {
+        userId: USER_ID,
+        gameType: "splash",
+        targetId: 1,
+        targetVariantId: 40,
+        guessId: 2,
+        isCorrect: false,
+      },
+      txFixture,
+    );
   });
 
   it("saves a correct guess and picks a skin of an unsolved champion", async () => {
@@ -350,19 +378,30 @@ describe("POST /splash", () => {
       title: "the Nine-Tailed Fox",
       guessCount: 1,
     });
-    expect(users_.addSolvedSplash).toHaveBeenCalledWith(USER_ID, 1, 1);
+    expect(users_.addSolvedSplash).toHaveBeenCalledWith(
+      USER_ID,
+      1,
+      1,
+      txFixture,
+    );
     expect(skinRepo.findByChampionId).toHaveBeenCalledWith(2);
-    expect(users_.updateById).toHaveBeenCalledWith(USER_ID, {
-      currentSplashSkinId: 77,
-      prestige: 2,
-      score: { increment: 1 },
-    });
-    expect(tracking.startRound).toHaveBeenCalledWith({
-      userId: USER_ID,
-      gameType: "splash",
-      targetId: 2,
-      targetVariantId: 77,
-    });
+    expect(users_.updateById).toHaveBeenCalledWith(
+      USER_ID,
+      {
+        currentSplashSkinId: 77,
+        score: { increment: 1 },
+      },
+      txFixture,
+    );
+    expect(tracking.startRound).toHaveBeenCalledWith(
+      {
+        userId: USER_ID,
+        gameType: "splash",
+        targetId: 2,
+        targetVariantId: 77,
+      },
+      txFixture,
+    );
   });
 
   it("answers an error when the next champion has no skins", async () => {
@@ -437,12 +476,20 @@ describe("POST /ability", () => {
       championKey: CHAMPION_KEY,
       guessCount: 1,
     });
-    expect(users_.addSolvedAbility).toHaveBeenCalledWith(USER_ID, 5, 1);
-    expect(users_.updateById).toHaveBeenCalledWith(USER_ID, {
-      currentAbilityId: 6,
-      prestige: 2,
-      score: { increment: 1 },
-    });
+    expect(users_.addSolvedAbility).toHaveBeenCalledWith(
+      USER_ID,
+      5,
+      1,
+      txFixture,
+    );
+    expect(users_.updateById).toHaveBeenCalledWith(
+      USER_ID,
+      {
+        currentAbilityId: 6,
+        score: { increment: 1 },
+      },
+      txFixture,
+    );
   });
 
   it("answers an error for an unknown name", async () => {
@@ -513,12 +560,20 @@ describe("POST /item and /oldItem", () => {
       itemId: 3001,
       guessCount: 1,
     });
-    expect(users_.addSolvedItem).toHaveBeenCalledWith(USER_ID, 3001, 1);
-    expect(users_.updateById).toHaveBeenCalledWith(USER_ID, {
-      currentItemId: 1001,
-      prestige: 2,
-      score: { increment: 1 },
-    });
+    expect(users_.addSolvedItem).toHaveBeenCalledWith(
+      USER_ID,
+      3001,
+      1,
+      txFixture,
+    );
+    expect(users_.updateById).toHaveBeenCalledWith(
+      USER_ID,
+      {
+        currentItemId: 1001,
+        score: { increment: 1 },
+      },
+      txFixture,
+    );
   });
 
   it("saves a correct old item guess", async () => {
@@ -531,12 +586,20 @@ describe("POST /item and /oldItem", () => {
       name: "Atma",
       guessCount: 1,
     });
-    expect(users_.addSolvedOldItem).toHaveBeenCalledWith(USER_ID, 12, 1);
-    expect(users_.updateById).toHaveBeenCalledWith(USER_ID, {
-      currentOldItemId: 13,
-      prestige: 2,
-      score: { increment: 1 },
-    });
+    expect(users_.addSolvedOldItem).toHaveBeenCalledWith(
+      USER_ID,
+      12,
+      1,
+      txFixture,
+    );
+    expect(users_.updateById).toHaveBeenCalledWith(
+      USER_ID,
+      {
+        currentOldItemId: 13,
+        score: { increment: 1 },
+      },
+      txFixture,
+    );
   });
 
   it("answers each mode's own unknown-name message", async () => {
@@ -756,16 +819,26 @@ describe("rerolls", () => {
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ status: "success", message });
-      expect(tracking.markCurrentRoundAsGaveUp).toHaveBeenCalledWith({
-        userId: USER_ID,
-        gameType: type,
-      });
-      expect(users_.updateById).toHaveBeenCalledWith(USER_ID, update);
-      expect(tracking.startRound).toHaveBeenCalledWith({
-        userId: USER_ID,
-        gameType: type,
-        targetId: 3,
-      });
+      expect(tracking.markCurrentRoundAsGaveUp).toHaveBeenCalledWith(
+        {
+          userId: USER_ID,
+          gameType: type,
+        },
+        txFixture,
+      );
+      expect(users_.updateById).toHaveBeenCalledWith(
+        USER_ID,
+        update,
+        txFixture,
+      );
+      expect(tracking.startRound).toHaveBeenCalledWith(
+        {
+          userId: USER_ID,
+          gameType: type,
+          targetId: 3,
+        },
+        txFixture,
+      );
       expect(await redisCache.getGuessCount(key(USER_ID))).toBe(0);
     },
   );
@@ -779,15 +852,22 @@ describe("rerolls", () => {
       status: "success",
       message: "Changed splash guess",
     });
-    expect(users_.updateById).toHaveBeenCalledWith(USER_ID, {
-      currentSplashSkinId: 88,
-    });
-    expect(tracking.startRound).toHaveBeenCalledWith({
-      userId: USER_ID,
-      gameType: "splash",
-      targetId: 3,
-      targetVariantId: 88,
-    });
+    expect(users_.updateById).toHaveBeenCalledWith(
+      USER_ID,
+      {
+        currentSplashSkinId: 88,
+      },
+      txFixture,
+    );
+    expect(tracking.startRound).toHaveBeenCalledWith(
+      {
+        userId: USER_ID,
+        gameType: "splash",
+        targetId: 3,
+        targetVariantId: 88,
+      },
+      txFixture,
+    );
   });
 
   it("PUT /user/splash answers an error without skins", async () => {

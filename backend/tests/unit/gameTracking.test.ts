@@ -11,7 +11,6 @@ const mockPrisma = {
   lol_patches: {
     findFirst: jest.fn(),
   },
-  $transaction: jest.fn(),
 };
 
 jest.mock("../../generated/prisma", () => ({
@@ -23,9 +22,6 @@ const gameTracking = require("../../models/v2/gameTracking");
 describe("gameTracking", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockPrisma.$transaction.mockImplementation((callback) =>
-      callback(mockPrisma),
-    );
   });
 
   it("creates a round when no in-progress round exists", async () => {
@@ -56,21 +52,27 @@ describe("gameTracking", () => {
       .mockResolvedValueOnce({ id: 11, guessCount: 1 });
     mockPrisma.gameRound.update.mockResolvedValue({ id: 11, guessCount: 2 });
 
-    await gameTracking.recordGuess({
-      userId: 2,
-      gameType: gameTracking.GameTypes.item,
-      targetId: 2001,
-      guessId: 3001,
-      isCorrect: false,
-    });
+    await gameTracking.recordGuess(
+      {
+        userId: 2,
+        gameType: gameTracking.GameTypes.item,
+        targetId: 2001,
+        guessId: 3001,
+        isCorrect: false,
+      },
+      mockPrisma,
+    );
 
-    await gameTracking.recordGuess({
-      userId: 2,
-      gameType: gameTracking.GameTypes.item,
-      targetId: 2001,
-      guessId: 3002,
-      isCorrect: false,
-    });
+    await gameTracking.recordGuess(
+      {
+        userId: 2,
+        gameType: gameTracking.GameTypes.item,
+        targetId: 2001,
+        guessId: 3002,
+        isCorrect: false,
+      },
+      mockPrisma,
+    );
 
     expect(mockPrisma.gameGuess.create).toHaveBeenNthCalledWith(1, {
       data: {
@@ -100,13 +102,16 @@ describe("gameTracking", () => {
     mockPrisma.gameRound.findFirst.mockResolvedValue({ id: 21, guessCount: 2 });
     mockPrisma.gameRound.update.mockResolvedValue({ id: 21, guessCount: 3 });
 
-    await gameTracking.recordGuess({
-      userId: 3,
-      gameType: gameTracking.GameTypes.ability,
-      targetId: 77,
-      guessId: 1,
-      isCorrect: true,
-    });
+    await gameTracking.recordGuess(
+      {
+        userId: 3,
+        gameType: gameTracking.GameTypes.ability,
+        targetId: 77,
+        guessId: 1,
+        isCorrect: true,
+      },
+      mockPrisma,
+    );
 
     expect(mockPrisma.gameRound.update).toHaveBeenCalledWith({
       where: { id: 21 },

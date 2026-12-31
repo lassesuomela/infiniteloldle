@@ -35,6 +35,7 @@ New code follows these layers.
 
 - Services take plain typed arguments and return plain data or throw typed errors (`services/errors.ts`), so they're unit tested by mocking the repositories.
 - Guessing and rerolling are shared by all modes: `services/guess.ts` and `services/reroll.ts` take a `GameMode` / `Progress` from `services/modes/`. Extend those rather than writing a per-mode flow.
+- Anything that ends or counts towards a solo round runs in `userV2.withLockedUser()`, which locks the player's row, and first checks that `progress.currentTarget` is still the target the request read: parallel requests all read the same one. Pass its `db` to every query inside. A query without it runs on another connection, which can deadlock with the lock.
 - In-process response caching goes through `remember()` in `services/responseCache.ts`; controllers set the `X-CACHE` headers with `controllers/cacheHeaders.ts`.
 - Guess comparison (match/partial/no match) is in `helpers/compare.ts`. Clue configuration is in `configs/clues.ts`.
 - Adding or changing a game mode? See [../docs/agents/game-modes.md](../docs/agents/game-modes.md).
@@ -77,7 +78,7 @@ Request bodies are validated with **zod** before the controller runs.
 
 ## Game tracking
 
-Record every guess with `models/v2/gameTracking.recordGuess(...)` using `gameTracking.GameTypes`. A daily job in `app.ts` marks abandoned rounds.
+Record every guess with `models/v2/gameTracking.recordGuess(...)` using `gameTracking.GameTypes`. It needs the transaction from `withLockedUser()`. A daily job in `app.ts` marks abandoned rounds.
 
 ## Images
 
