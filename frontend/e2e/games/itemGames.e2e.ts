@@ -15,10 +15,7 @@ test("item: sprite, two wrong guesses, then victory", async ({
   await expect(
     page.getByRole("heading", { name: "Which item is this?" }),
   ).toBeVisible();
-  await expect(page.locator("#spriteImg")).toHaveAttribute(
-    "src",
-    /^\/items\/\d+\.webp$/,
-  );
+  await expect(page.locator("#spriteImg")).toHaveAttribute("src", BASE64_WEBP);
 
   const answer = currentItemTargetName(token, "item");
   const wrong = await wrongNames(request, e2eEnv.apiUrl, "/items", answer, 2);

@@ -20,4 +20,4 @@ MySQL, with `backend/prisma/schema.prisma` as the source of truth. The Prisma cl
 ## Data population
 
 - `backend/cron/scripts/` is **the** way to import data. It adds champions, skins, abilities and items from Riot's data, with pictures. Sources, flow and commands are in [data-import.md](data-import.md). It doesn't handle old items. Put any new import or scraping logic here.
-- Versus item rounds read item sprites on the server from `backend/items/<itemId>.webp`, a copy of `frontend/public/items/`. `saveNewItems` writes both. Copy the folder there after changing items in any other way, before the backend image is built; `npm run build` copies it into `dist/`.
+- Item rounds, solo and versus, read item sprites on the server from `backend/items/<itemId>.webp`, a copy of `frontend/public/items/`. `saveNewItems` writes both. Copy the folder there after changing items in any other way, before the backend image is built; `npm run build` copies it into `dist/`.

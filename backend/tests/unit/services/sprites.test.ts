@@ -7,7 +7,7 @@ import * as itemV2 from "../../../models/v2/item";
 import * as oldItemV2 from "../../../models/v2/oldItem";
 import * as userV2 from "../../../models/v2/user";
 import {
-  getCurrentItemId,
+  getCurrentItemSprite,
   getCurrentOldItemSprite,
 } from "../../../services/currentItem";
 import { GameError, NotFoundError } from "../../../services/errors";
@@ -58,7 +58,7 @@ describe("getAbilitySprite", () => {
 
 describe("current item", () => {
   it.each([
-    ["getCurrentItemId", getCurrentItemId],
+    ["getCurrentItemSprite", getCurrentItemSprite],
     ["getCurrentOldItemSprite", getCurrentOldItemSprite],
   ])("%s answers not found for an unknown token", async (_, read) => {
     users.findByToken.mockResolvedValue(null);
@@ -68,6 +68,24 @@ describe("current item", () => {
     );
     expect(jest.mocked(itemV2).findByItemId).not.toHaveBeenCalled();
     expect(jest.mocked(oldItemV2).findById).not.toHaveBeenCalled();
+  });
+
+  it("logs a missing item image", async () => {
+    const error = jest
+      .spyOn(logger, "error")
+      .mockImplementation(() => undefined);
+    users.findByToken.mockResolvedValue(userFixture());
+    jest
+      .mocked(itemV2)
+      .findByItemId.mockResolvedValue({ id: 1, itemId: 0, name: "Boots" });
+
+    await expect(getCurrentItemSprite("token")).rejects.toThrow(
+      new NotFoundError("File not found"),
+    );
+    expect(error).toHaveBeenCalledWith(
+      expect.objectContaining({ imageName: "0.webp" }),
+      "Item image is missing",
+    );
   });
 
   it("logs a missing old item image", async () => {

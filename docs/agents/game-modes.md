@@ -16,7 +16,7 @@ Current modes: `champion`, `splash`, `ability`, `item`, `oldItem`. Each one is w
 | Versus mode | `loadTarget` on the `GameMode` (answer, round image, evaluation); add the mode to `VERSUS_MODES` (`types/versus.ts`), `services/versus/content.ts` and the default settings in `services/versus/room.ts`. The round image is the raw source picture from `readImage()` (`services/images.ts`), never an id or file name that names the answer; `services/versus/assets.ts` crops, applies the room's modifiers (monochrome, flipped, blocky or smooth blur), blurs and seals it, and `pictureCache.ts` shares the result between rooms. A mode's `evaluate(guess, rules)` may read the room's `GuessRules` (only champion uses `simpleResource`) |
 | Guess-count Redis key | `helpers/redisKeys.ts` |
 | Game type for round and guess tracking | `GameTypes` in `models/v2/gameTracking.ts` |
-| Images on disk | `images/…` or `old_items/` (see the Images section in `backend/AGENTS.md`) |
+| Images on disk | `images/…`, `items/` or `old_items/` (see the Images section in `backend/AGENTS.md`) |
 | Tests | `tests/<mode>GameGuessCorrect.test.ts`, `tests/unit/` |
 
 ## Frontend

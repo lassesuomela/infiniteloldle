@@ -4,6 +4,7 @@ import redisCache from "../cache/cache";
 import { GuessCountKeys } from "../helpers/redisKeys";
 import { endpoints, type Method } from "../openapi/endpoints";
 import * as userV2 from "../models/v2/user";
+import * as images from "../services/images";
 import { defined } from "./helpers/defined";
 
 // The documented schemas are strict, so a field the docs don't know about fails here.
@@ -66,7 +67,15 @@ describe("OpenAPI response schemas match the real API", () => {
   it.each(["/user", "/item", "/oldItem", "/splash", "/ability"])(
     "protected GET %s",
     async (path) => {
-      expectDocumented(await call("get", path), "get", path);
+      // CI has no game images.
+      const read = jest
+        .spyOn(images, "readBase64")
+        .mockResolvedValue("cGljdHVyZQ==");
+      const res = await call("get", path);
+      read.mockRestore();
+
+      expect(res.body.status).toBe("success");
+      expectDocumented(res, "get", path);
     },
   );
 

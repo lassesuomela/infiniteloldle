@@ -31,6 +31,9 @@ beforeAll(async () => {
   jest.mocked(champion).findById.mockResolvedValue(championFixture());
   jest.mocked(champion).findAllNamesAndKeys.mockResolvedValue([]);
   jest.mocked(item).findAllNames.mockResolvedValue([]);
+  jest
+    .mocked(item)
+    .findByItemId.mockResolvedValue({ id: 1, itemId: 3001, name: "Boots" });
   jest.mocked(oldItem).findAllNames.mockResolvedValue([]);
   jest.mocked(oldItem).findById.mockResolvedValue({
     id: 12,
@@ -86,6 +89,7 @@ describe("cache headers", () => {
     "/user",
     "/splash",
     "/ability",
+    "/item",
     "/oldItem",
     "/clue/champion/splash",
     "/clue/champion/ability",

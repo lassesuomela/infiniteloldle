@@ -72,8 +72,6 @@ export const items = z.union([
   apiLegacyError,
 ]);
 
-export const itemSprite = z.union([success({ result: z.number() }), apiError]);
-
 export const imageSprite = z.union([success({ result: z.string() }), apiError]);
 
 export const itemGuess = z.union([

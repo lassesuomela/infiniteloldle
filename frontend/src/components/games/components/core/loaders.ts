@@ -27,13 +27,9 @@ export const itemOptionsLoader = (endpoint: "/items" | "/oldItems") => () =>
     );
 
 export const imageLoader =
-  <Result extends string | number>(
-    endpoint: string,
-    toSrc: (result: Result) => string,
-  ) =>
-  () =>
+  (endpoint: string, toSrc: (result: string) => string) => () =>
     api
-      .get<ApiSuccess<{ result: Result }> | ApiErrorResponse>(endpoint)
+      .get<ApiSuccess<{ result: string }> | ApiErrorResponse>(endpoint)
       .then(({ data }) =>
         data.status === "success" && data.result ? toSrc(data.result) : null,
       );

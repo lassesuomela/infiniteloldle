@@ -56,7 +56,7 @@ flowchart TD
 | `position` | Client files, `champion-rune-recommendations.json`: the Summoner's Rift positions Riot has runes for, so it includes off-roles |
 | `genre` | Client files, `champion-summary.json` |
 | `damageType` | Client files, `champions/<key>.json` |
-| Items | DDragon `item.json`: purchasable, in the store and on Summoner's Rift. Pictures go to `backend/items` (for versus) and `frontend/public/items` |
+| Items | DDragon `item.json`: purchasable, in the store and on Summoner's Rift. Pictures go to `backend/items` (for the round picture, solo and versus) and `frontend/public/items` |
 
 The client files are Riot's, but Riot doesn't serve them. They come from the mirror at `raw.communitydragon.org`. If it is down, no new champion is saved. Don't bring back `cdn.merakianalytics.com`: it stopped at patch 15.15.1.
 
