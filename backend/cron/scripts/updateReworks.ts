@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { parseArgs } from "node:util";
 import { updateReworks } from "./utils/reworks";
 import { runJob } from "./utils/runJob";

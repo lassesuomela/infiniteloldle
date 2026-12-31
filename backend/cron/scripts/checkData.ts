@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { logger } from "../../configs/logger";
 import * as championRepo from "../../models/v2/champion";
 import * as itemRepo from "../../models/v2/item";
