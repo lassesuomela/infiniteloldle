@@ -22,6 +22,7 @@ Build a game from `components/games/components/` instead of copying another game
 - `ImageGuessGame`: a whole "guess from a picture" game from one config (see `SplashArtGame.tsx`).
 - `useGuessGame`: the round itself (options, guesses, history, stats, win, Next, Reroll), for a game with its own layout (see `Game.tsx`).
 - `useGuessImage`, `GuessImage`, `GuessForm`, `ResultTile`, `Victory`, `ClueBox`: the parts.
+- `HowToPlay`: the text and the links to other modes under each solo game. Its clue numbers repeat `backend/configs/clues.ts`.
 - `core/loaders.ts` and `selectPresets.tsx`: API calls and dropdown settings for champion and item games.
 - `useNewPlayerHelp` and `champion/Tutorial.tsx`: the extra help half of the new players get in champion mode. The backend decides who (`player.newPlayerHelp`); `/?tutorial=1` opens the tutorial for anyone. The tutorial's example is fixed text that was checked against the real champion data, so check it again if you change it.
 
@@ -56,7 +57,10 @@ nginx serves `public/{champions,items,old_items,splash_arts,abilities}`. Use web
 ## Rules
 
 - Use `useAppSelector` / `useAppDispatch` from `store/hooks.ts`.
-- A view sets its own title, description and canonical link in `<Helmet>`. The description and canonical link in `index.html` are removed when the app starts.
+- A view describes itself with `PageMeta` (`components/layout/PageMeta.tsx`): title, description, canonical link and link preview. The `data-fallback` tags in `index.html` are removed when the app starts.
+- A new public page also goes into `public/sitemap.xml` and its test, `src/sitemap.test.ts`.
+- A page has one `h1`, and the headings below it skip no level. Set the size with Bootstrap's `.h3`, `.h4` and `.h5` classes.
+- Reserve space for anything that loads late (pictures, rows, icons), so the page doesn't jump.
 - Add new settings as an RTK `createSlice` and persist them to localStorage like the existing settings.
 - Tests: Vitest + Testing Library (jsdom). Settings slices and `utils/saveStats` already have tests. Put new ones next to the component as `*.test.tsx`. For the real app against the real API, see E2E below.
 
