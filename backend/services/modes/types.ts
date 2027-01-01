@@ -1,4 +1,5 @@
 import type { Prisma, users } from "../../generated/prisma";
+import type { Db } from "../../models/v2/prismaClient";
 
 export type NextTarget = {
   update: Prisma.usersUpdateInput;
@@ -10,14 +11,17 @@ export type NextTarget = {
 export type Progress = {
   gameType: string;
   countKey: (userId: number) => string;
+  // Identifies the target the user is guessing, variant included.
+  currentTarget: (user: users) => number | null;
   allIds: () => Promise<number[]>;
   solvedIds: (userId: number) => Promise<number[]>;
   markSolved: (
     userId: number,
     id: number,
     guessCount: number,
+    db?: Db,
   ) => Promise<unknown>;
-  clearSolved: (userId: number) => Promise<unknown>;
+  clearSolved: (userId: number, db?: Db) => Promise<unknown>;
   prepareTarget: (id: number) => Promise<NextTarget>;
 };
 
@@ -57,7 +61,7 @@ export type Evaluation<Feedback> = {
   guessId: number;
   solvedId: number;
   log: Record<string, unknown>;
-  // Called after the guess is recorded, before any progress is saved.
+  // Throws when the guess or the target lacks data, so call it before saving anything.
   feedback: () => Feedback;
 };
 

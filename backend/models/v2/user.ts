@@ -1,5 +1,5 @@
-import type { Prisma } from "../../generated/prisma";
-import { prisma } from "./prismaClient";
+import type { Prisma, users } from "../../generated/prisma";
+import { prisma, type Db } from "./prismaClient";
 
 export async function findByToken(token: string) {
   return prisma.users.findFirst({ where: { token } });
@@ -13,16 +13,38 @@ export async function create(data: Prisma.usersUncheckedCreateInput) {
   return prisma.users.create({ data });
 }
 
-export async function updateById(id: number, data: Prisma.usersUpdateInput) {
-  return prisma.users.update({ where: { id }, data });
+export async function updateById(
+  id: number,
+  data: Prisma.usersUpdateInput,
+  db: Db = prisma,
+) {
+  return db.users.update({ where: { id }, data });
+}
+
+// Runs `work` in a transaction that holds the user's row, so calls for one user
+// run one at a time. Resolves to null when the user is gone.
+// Every query in `work` has to use `db`: another connection would wait for this
+// lock, or for a free connection while the pool is full of waiting requests.
+export async function withLockedUser<T>(
+  id: number,
+  work: (db: Db, user: users) => Promise<T>,
+): Promise<T | null> {
+  return prisma.$transaction(async (tx) => {
+    // The lock has to be the first query, because MySQL fixes what the later
+    // plain reads of the transaction see at the first one of them.
+    const [user] = await tx.$queryRaw<users[]>`
+      SELECT * FROM users WHERE id = ${id} FOR UPDATE`;
+    return user ? work(tx, user) : null;
+  });
 }
 
 export async function addSolvedChampion(
   userId: number,
   championId: number,
   guessCount = 0,
+  db: Db = prisma,
 ) {
-  return prisma.userSolvedChampions.create({
+  return db.userSolvedChampions.create({
     data: { userId, championId, guessCount },
   });
 }
@@ -44,16 +66,17 @@ export async function getSolvedChampionIds(userId: number) {
   return solved.map((row) => row.championId);
 }
 
-export async function clearSolvedChampions(userId: number) {
-  return prisma.userSolvedChampions.deleteMany({ where: { userId } });
+export async function clearSolvedChampions(userId: number, db: Db = prisma) {
+  return db.userSolvedChampions.deleteMany({ where: { userId } });
 }
 
 export async function addSolvedSplash(
   userId: number,
   championId: number,
   guessCount = 0,
+  db: Db = prisma,
 ) {
-  return prisma.userSolvedSplashes.create({
+  return db.userSolvedSplashes.create({
     data: { userId, championId, guessCount },
   });
 }
@@ -74,16 +97,17 @@ export async function getSolvedSplashChampionIds(userId: number) {
   return solved.map((row) => row.championId);
 }
 
-export async function clearSolvedSplashes(userId: number) {
-  return prisma.userSolvedSplashes.deleteMany({ where: { userId } });
+export async function clearSolvedSplashes(userId: number, db: Db = prisma) {
+  return db.userSolvedSplashes.deleteMany({ where: { userId } });
 }
 
 export async function addSolvedItem(
   userId: number,
   itemId: number,
   guessCount = 0,
+  db: Db = prisma,
 ) {
-  return prisma.userSolvedItems.create({
+  return db.userSolvedItems.create({
     data: { userId, itemId, guessCount },
   });
 }
@@ -105,16 +129,17 @@ export async function getSolvedItemIds(userId: number) {
   return solved.map((row) => row.itemId);
 }
 
-export async function clearSolvedItems(userId: number) {
-  return prisma.userSolvedItems.deleteMany({ where: { userId } });
+export async function clearSolvedItems(userId: number, db: Db = prisma) {
+  return db.userSolvedItems.deleteMany({ where: { userId } });
 }
 
 export async function addSolvedOldItem(
   userId: number,
   oldItemId: number,
   guessCount = 0,
+  db: Db = prisma,
 ) {
-  return prisma.userSolvedOldItems.create({
+  return db.userSolvedOldItems.create({
     data: { userId, oldItemId, guessCount },
   });
 }
@@ -136,8 +161,8 @@ export async function getSolvedOldItemIds(userId: number) {
   return solved.map((row) => row.oldItemId);
 }
 
-export async function clearSolvedOldItems(userId: number) {
-  return prisma.userSolvedOldItems.deleteMany({ where: { userId } });
+export async function clearSolvedOldItems(userId: number, db: Db = prisma) {
+  return db.userSolvedOldItems.deleteMany({ where: { userId } });
 }
 
 export async function getSolvedAbilityIds(userId: number) {
@@ -152,8 +177,9 @@ export async function addSolvedAbility(
   userId: number,
   abilityId: number,
   guessCount = 0,
+  db: Db = prisma,
 ) {
-  return prisma.userSolvedAbilities.create({
+  return db.userSolvedAbilities.create({
     data: { userId, abilityId, guessCount },
   });
 }
@@ -167,8 +193,8 @@ export async function addSolvedAbilities(
   });
 }
 
-export async function clearSolvedAbilities(userId: number) {
-  return prisma.userSolvedAbilities.deleteMany({ where: { userId } });
+export async function clearSolvedAbilities(userId: number, db: Db = prisma) {
+  return db.userSolvedAbilities.deleteMany({ where: { userId } });
 }
 
 export async function updateByToken(

@@ -1,4 +1,8 @@
 import type { champions, users } from "../../generated/prisma";
+import type { Db } from "../../models/v2/prismaClient";
+
+// Stands for the transaction `withLockedUser` passes on.
+export const txFixture = { fixture: "tx" } as unknown as Db;
 
 export const userFixture = (overrides: Partial<users> = {}): users => ({
   id: 7,
