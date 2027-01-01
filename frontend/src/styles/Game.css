@@ -29,7 +29,7 @@ small {
   justify-content: space-between;
 }
 
-.playerCount h5 {
+.playerCount h2 {
   font-size: 1.1em;
 }
 
@@ -40,6 +40,54 @@ small {
 
 .main {
   padding-bottom: 8em;
+}
+
+/* Keeps the text below off the first screen, where loading guesses would push it
+   around, without leaving a hole above it on a tall one. */
+.game-area {
+  min-height: min(100vh, 45rem);
+}
+
+/* Matches the tutorial's card. */
+.how-to-play {
+  max-width: 60rem;
+  margin: 3.5rem auto 0;
+  padding: 2rem;
+  border: 1px solid var(--secondary-color);
+  border-radius: 0.25rem;
+}
+
+.how-to-play h2 {
+  margin-bottom: 1rem;
+  color: #f0e6d2;
+}
+
+.how-to-play p {
+  max-width: 75ch;
+  margin-bottom: 1rem;
+}
+
+.how-to-play ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how-to-play a {
+  display: block;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--secondary-color);
+  border-radius: 0.25rem;
+  background: var(--navbar-bg-color);
+  color: var(--title-color);
+  text-decoration: none;
+}
+
+.how-to-play a:hover {
+  border-color: #f0e6d2;
 }
 
 .breakWord {
@@ -64,6 +112,10 @@ small {
 
 .championData:first-child {
   width: 10ch;
+}
+
+img.championData {
+  aspect-ratio: auto 1;
 }
 
 /* At some screen widths the column is narrower than the image's max-width. */
@@ -184,6 +236,21 @@ small {
 #spriteContainer img,
 #itemContainer img {
   width: 100%;
+}
+
+/* Holds the picture's place until it has loaded; `auto` then keeps its own ratio. */
+#spriteContainer img {
+  aspect-ratio: auto 1215 / 717;
+}
+
+#itemContainer img {
+  aspect-ratio: auto 1;
+}
+
+/* Chrome draws a broken-image icon in a sized image that has no source yet. */
+#spriteContainer img:not([src]),
+#itemContainer img:not([src]) {
+  visibility: hidden;
 }
 
 #itemContainer {

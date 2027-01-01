@@ -192,7 +192,7 @@ export default function StatsData() {
   }, []);
 
   if (msg.length > 0) {
-    return <h3 className="text-center">{msg}</h3>;
+    return <h2 className="h3 text-center">{msg}</h2>;
   }
 
   if (!otherStat) {
@@ -203,50 +203,50 @@ export default function StatsData() {
     <div className="statsWrapper">
       <div className="d-flex justify-content-between">
         <div>
-          <h5>Registered users</h5>
+          <h2 className="h5">Registered users</h2>
           <p>{otherStat.register_count}</p>
         </div>
         <div>
-          <h5>Actual players</h5>
+          <h2 className="h5">Actual players</h2>
           <p>{otherStat.player_count}</p>
         </div>
         <div>
-          <h5>Registered today</h5>
+          <h2 className="h5">Registered today</h2>
           <p>{otherStat.todays_player_count}</p>
         </div>
         <div>
-          <h5>Registered yesterday</h5>
+          <h2 className="h5">Registered yesterday</h2>
           <p>{otherStat.yesterdays_player_count}</p>
         </div>
         <div>
-          <h5>MAU</h5>
+          <h2 className="h5">MAU</h2>
           <p>{otherStat.mau}</p>
         </div>
         <div>
-          <h5>DAU/MAU</h5>
+          <h2 className="h5">DAU/MAU</h2>
           <p>{((otherStat.dau / otherStat.mau) * 100).toFixed(2)} %</p>
         </div>
       </div>
       <div className="d-flex justify-content-between pt-4 pb-4">
         <div>
-          <h5>Champion count</h5>
+          <h2 className="h5">Champion count</h2>
           <p>{otherStat.champion_count}</p>
         </div>
         <div>
-          <h5>Item count</h5>
+          <h2 className="h5">Item count</h2>
           <p>{otherStat.item_count}</p>
         </div>
         <div>
-          <h5>Old item count</h5>
+          <h2 className="h5">Old item count</h2>
           <p>{otherStat.old_item_count}</p>
         </div>
         <div>
-          <h5>Skin count</h5>
+          <h2 className="h5">Skin count</h2>
           <p>{otherStat.global_skin_count}</p>
         </div>
       </div>
       <div className="d-flex gap-3 flex-column">
-        <h4>Score distribution graph</h4>
+        <h2 className="h4">Score distribution graph</h2>
         <ResponsiveContainer width={"100%"} height={500}>
           <BarChart data={otherStat.score_count_graph}>
             <CartesianGrid strokeDasharray="2 2" stroke="#A9B3B9" />
@@ -261,7 +261,7 @@ export default function StatsData() {
           </BarChart>
         </ResponsiveContainer>
 
-        <h4>Top 50 players</h4>
+        <h2 className="h4">Top 50 players</h2>
         <ResponsiveContainer width={"100%"} height={500}>
           <LineChart data={otherStat.player_stats}>
             <CartesianGrid strokeDasharray="2 2" stroke="#A9B3B9" />
@@ -277,7 +277,7 @@ export default function StatsData() {
           </LineChart>
         </ResponsiveContainer>
 
-        <h4>Top 50 newest players from today</h4>
+        <h2 className="h4">Top 50 newest players from today</h2>
         <ResponsiveContainer width={"100%"} height={500}>
           <LineChart data={newPlayers}>
             <CartesianGrid strokeDasharray="2 2" stroke="#A9B3B9" />
@@ -293,7 +293,7 @@ export default function StatsData() {
           </LineChart>
         </ResponsiveContainer>
 
-        <h4>Gaining of users and players from past 30 days</h4>
+        <h2 className="h4">Gaining of users and players from past 30 days</h2>
 
         <ResponsiveContainer width={"100%"} height={500}>
           <LineChart data={userData}>
@@ -316,7 +316,7 @@ export default function StatsData() {
           </LineChart>
         </ResponsiveContainer>
 
-        <h4>Top 20 countries</h4>
+        <h2 className="h4">Top 20 countries</h2>
         <ResponsiveContainer width={"100%"} height={500}>
           <BarChart data={playerCountries} layout="vertical">
             <CartesianGrid strokeDasharray="2 2" stroke="#A9B3B9" />
@@ -330,7 +330,7 @@ export default function StatsData() {
           </BarChart>
         </ResponsiveContainer>
 
-        <h4>Requests per day and daily active users</h4>
+        <h2 className="h4">Requests per day and daily active users</h2>
         <ResponsiveContainer width={"100%"} height={500}>
           <ComposedChart data={data}>
             <CartesianGrid strokeDasharray="3 3" stroke="#A9B3B9" />

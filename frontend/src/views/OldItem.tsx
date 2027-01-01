@@ -1,16 +1,14 @@
-import { Helmet } from "react-helmet-async";
+import PageMeta from "../components/layout/PageMeta";
 import OldItemGame from "../components/games/OldItemGame";
 
 export default function Splash() {
   return (
     <div>
-      <Helmet>
-        <title>Infinite LoLdle - Guessing legacy items game</title>
-        <meta
-          name="description"
-          content="Infiniteloldle.com - Guess League of Legends legacy items by their icons."
-        />
-      </Helmet>
+      <PageMeta
+        title="Infinite LoLdle - Guessing legacy items game"
+        description="Infiniteloldle.com - Guess League of Legends legacy items by their icons."
+        path="/game/item/legacy"
+      />
       <OldItemGame />
     </div>
   );

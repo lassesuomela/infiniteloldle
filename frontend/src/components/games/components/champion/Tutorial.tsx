@@ -74,7 +74,7 @@ export default function Tutorial({ onClose }: { onClose: () => void }) {
       <div className="tutorial__round">
         <header>
           <img src="/champions/Ahri.webp" alt="" />
-          <h4>New here? Try one round</h4>
+          <h2 className="h4">New here? Try one round</h2>
           <button
             type="button"
             className="btn btn-outline-dark"
@@ -109,7 +109,7 @@ export default function Tutorial({ onClose }: { onClose: () => void }) {
         </ul>
 
         <div className="tutorial__answer">
-          {!isSolved && <h5>So who is it?</h5>}
+          {!isSolved && <h3 className="h5">So who is it?</h3>}
           <output>
             {isSolved ? (
               <>

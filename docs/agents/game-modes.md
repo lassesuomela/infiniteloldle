@@ -25,6 +25,8 @@ Current modes: `champion`, `splash`, `ability`, `item`, `oldItem`. Each one is w
 | ---- | ----- |
 | Page and route | `src/views/<Mode>.tsx`, `src/App.tsx` |
 | Navigation link | `src/components/layout/Header.tsx` |
+| How-to-play text, and links from the other modes | `src/components/games/components/ui/HowToPlay.tsx` |
+| Sitemap | `public/sitemap.xml`, `src/sitemap.test.ts` |
 | Game component | `src/components/games/<Mode>Game.tsx`: a config for `ImageGuessGame`, or `useGuessGame` with its own layout (see "Guessing games" in `frontend/AGENTS.md`). Add the mode to `games/games.test.tsx` |
 | Guess history | `src/components/games/history.ts` |
 | Reroll type | `src/utils/reroll.ts` (`RerollType`) |

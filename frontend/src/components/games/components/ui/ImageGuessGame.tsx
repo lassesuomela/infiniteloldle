@@ -6,6 +6,7 @@ import GuessForm, {
   type GuessSelectProps,
 } from "./GuessForm";
 import GuessImage from "./GuessImage";
+import HowToPlay from "./HowToPlay";
 import { type GuessGameConfig, useGuessGame } from "../core/useGuessGame";
 import { useGuessImage } from "../core/useGuessImage";
 import Victory from "./Victory";
@@ -40,53 +41,57 @@ export default function ImageGuessGame<Row, Option extends GuessOption>({
 
   return (
     <div className="container main pt-4 pb-5 mb-5">
-      <h3 className="text-center pb-3">{config.heading}</h3>
+      <div className="game-area">
+        <h1 className="h3 text-center pb-3">{config.heading}</h1>
 
-      <div
-        className="container d-flex justify-content-center shadow"
-        id={config.image.containerId}
-      >
-        <GuessImage
-          id={config.image.id}
-          alt={config.image.alt}
-          src={imageSrc}
-          guessCount={game.wrongGuesses}
-          isSolved={game.winner !== null}
-        />
+        <div
+          className="container d-flex justify-content-center shadow"
+          id={config.image.containerId}
+        >
+          <GuessImage
+            id={config.image.id}
+            alt={config.image.alt}
+            src={imageSrc}
+            guessCount={game.wrongGuesses}
+            isSolved={game.winner !== null}
+          />
+        </div>
+
+        <div className="d-flex justify-content-center mt-4 pt-3 mb-3">
+          <GuessForm
+            options={game.options}
+            selectProps={config.selectProps}
+            isSolved={game.winner !== null}
+            canReroll={game.canReroll}
+            onGuess={game.guess}
+            onNext={game.restart}
+            onReroll={game.reroll}
+          />
+        </div>
+
+        {config.clues && (
+          <ClueBox
+            key={game.round}
+            guessCount={game.guessCount}
+            gameType={config.clues.gameType}
+            clueEndpoints={config.clues.endpoints}
+          />
+        )}
+
+        <div id="championsImgs" className="container">
+          {game.rows.map((row) => config.renderRow(row, isColorBlindMode))}
+        </div>
+
+        {game.winner !== null && (
+          <Victory
+            {...config.getVictory(game.winner)}
+            title={game.title}
+            tries={game.guessCount}
+          />
+        )}
       </div>
 
-      <div className="d-flex justify-content-center mt-4 pt-3 mb-3">
-        <GuessForm
-          options={game.options}
-          selectProps={config.selectProps}
-          isSolved={game.winner !== null}
-          canReroll={game.canReroll}
-          onGuess={game.guess}
-          onNext={game.restart}
-          onReroll={game.reroll}
-        />
-      </div>
-
-      {config.clues && (
-        <ClueBox
-          key={game.round}
-          guessCount={game.guessCount}
-          gameType={config.clues.gameType}
-          clueEndpoints={config.clues.endpoints}
-        />
-      )}
-
-      <div id="championsImgs" className="container">
-        {game.rows.map((row) => config.renderRow(row, isColorBlindMode))}
-      </div>
-
-      {game.winner !== null && (
-        <Victory
-          {...config.getVictory(game.winner)}
-          title={game.title}
-          tries={game.guessCount}
-        />
-      )}
+      <HowToPlay mode={config.rerollType} />
     </div>
   );
 }

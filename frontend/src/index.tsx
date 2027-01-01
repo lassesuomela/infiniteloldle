@@ -7,8 +7,8 @@ import NewUser from "./utils/NewUser";
 
 NewUser();
 
-// index.html's description and canonical link are for readers that skip
-// JavaScript. Every view sets its own, so these would only contradict them.
+// These tags in index.html are for readers that skip JavaScript. Every view sets
+// its own, so these would only contradict them.
 document.head
   .querySelectorAll("[data-fallback]")
   .forEach((tag) => tag.remove());

@@ -40,7 +40,7 @@ function Tile({
 }) {
   return (
     <section className="versusStats__tile" aria-label={label}>
-      <h5>{label}</h5>
+      <h3 className="h5">{label}</h3>
       <p className="versusStats__value">{value}</p>
       <p className="versusStats__muted">
         {peak.at === null
@@ -151,7 +151,7 @@ export default function VersusStats() {
 
   return (
     <div className="versusStats">
-      <h4>Versus mode</h4>
+      <h2 className="h4">Versus mode</h2>
       {failed && (
         <p className="versusStats__muted">
           {stats

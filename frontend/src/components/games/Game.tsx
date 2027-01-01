@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Helmet } from "react-helmet-async";
+import PageMeta from "../layout/PageMeta";
 import { useSearchParams } from "react-router-dom";
 import type { ChampionGuessResponse } from "../../types/api";
 import { getBooleanFromLocalStorage } from "../../utils/localStorage";
@@ -15,6 +15,7 @@ import Tutorial from "./components/champion/Tutorial";
 import { useNewPlayerHelp } from "./components/core/useNewPlayerHelp";
 import ClueBox, { type ClueEndpoint } from "./components/ui/ClueBox";
 import GuessForm from "./components/ui/GuessForm";
+import HowToPlay from "./components/ui/HowToPlay";
 import { postGuess } from "./components/core/loaders";
 import { championPresentation, ChampionRows } from "./modes";
 import {
@@ -92,56 +93,55 @@ export default function Game() {
 
   return (
     <div className="container main pt-4 pb-5 mb-5">
-      <Helmet>
-        <title>
-          Infinite LoLdle - Ultimate LoL quiz - Champion guessing game
-        </title>
-        <meta
-          name="description"
-          content="The ultimate quiz game for League of Legends enthusiasts. Guess League of Legends champions infinitely."
-        />
-        <link rel="canonical" href="https://www.infiniteloldle.com/" />
-      </Helmet>
+      <PageMeta
+        title="Infinite LoLdle - Ultimate LoL quiz - Champion guessing game"
+        description="The ultimate quiz game for League of Legends enthusiasts. Guess League of Legends champions infinitely."
+        path="/"
+      />
 
-      <h3 className="text-center pb-3">{championPresentation.heading}</h3>
+      <div className="game-area">
+        <h1 className="h3 text-center pb-3">{championPresentation.heading}</h1>
 
-      <div className="d-flex justify-content-center mt-4 mb-3">
-        <GuessForm
-          className="mb-4"
-          options={game.options}
-          selectProps={championPresentation.selectProps}
-          isSolved={game.winner !== null}
-          canReroll={game.canReroll}
-          onGuess={guess}
-          onNext={game.restart}
-          onReroll={game.reroll}
-        />
+        <div className="d-flex justify-content-center mt-4 mb-3">
+          <GuessForm
+            className="mb-4"
+            options={game.options}
+            selectProps={championPresentation.selectProps}
+            isSolved={game.winner !== null}
+            canReroll={game.canReroll}
+            onGuess={guess}
+            onNext={game.restart}
+            onReroll={game.reroll}
+          />
+        </div>
+
+        {isTutorialOpen ? (
+          <Tutorial onClose={closeTutorial} />
+        ) : (
+          <ClueBox
+            key={game.round}
+            guessCount={game.guessCount}
+            gameType="champion"
+            clueEndpoints={clueEndpoints}
+            newPlayerThresholds={help?.clues}
+          />
+        )}
+
+        <ChampionRows rows={game.rows} />
+
+        {game.winner && (
+          <Victory
+            {...championPresentation.getVictory({
+              key: game.winner[0].championKey,
+              name: game.winner[0].guessedChampion,
+            })}
+            title={game.title}
+            tries={game.guessCount}
+          />
+        )}
       </div>
 
-      {isTutorialOpen ? (
-        <Tutorial onClose={closeTutorial} />
-      ) : (
-        <ClueBox
-          key={game.round}
-          guessCount={game.guessCount}
-          gameType="champion"
-          clueEndpoints={clueEndpoints}
-          newPlayerThresholds={help?.clues}
-        />
-      )}
-
-      <ChampionRows rows={game.rows} />
-
-      {game.winner && (
-        <Victory
-          {...championPresentation.getVictory({
-            key: game.winner[0].championKey,
-            name: game.winner[0].guessedChampion,
-          })}
-          title={game.title}
-          tries={game.guessCount}
-        />
-      )}
+      <HowToPlay mode="champion" />
     </div>
   );
 }

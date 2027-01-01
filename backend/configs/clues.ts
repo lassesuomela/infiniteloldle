@@ -1,3 +1,4 @@
+// The texts in frontend/src/components/games/components/ui/HowToPlay.tsx repeat these numbers.
 const clueConfig = {
   champion: {
     // Ability clue unlocks after N guesses

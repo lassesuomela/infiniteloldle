@@ -11,8 +11,8 @@
   text-align: left;
 }
 
-.tutorial h4,
-.tutorial h5,
+.tutorial h2,
+.tutorial h3,
 .tutorial strong,
 .tutorial__choices button {
   margin: 0;

@@ -1,8 +1,8 @@
 import "../styles/Versus.css";
 
 import { useEffect, useState } from "react";
-import { Helmet } from "react-helmet-async";
 import { useNavigate, useParams } from "react-router-dom";
+import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { useServerNow } from "../components/versus/connection/useServerNow";
 import { useVersusSocket } from "../components/versus/connection/useVersusSocket";
 import type { VersusExit } from "../components/versus/connection/versusReducer";
@@ -48,7 +48,7 @@ const EXITS: Record<
   },
 };
 
-const PAGE_URL = "https://www.infiniteloldle.com/game/versus";
+const PAGE_PATH = "/game/versus";
 const PAGE_TITLE =
   "Infinite LoLdle - Multiplayer LoL guessing game with friends";
 const PAGE_DESCRIPTION =
@@ -57,7 +57,7 @@ const PAGE_DATA = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "WebApplication",
   name: "Infinite LoLdle Versus",
-  url: PAGE_URL,
+  url: SITE_URL + PAGE_PATH,
   description: PAGE_DESCRIPTION,
   applicationCategory: "GameApplication",
   operatingSystem: "Web",
@@ -301,12 +301,13 @@ export default function Versus({
 
   return (
     <div className="versus">
-      <Helmet>
-        <title>{PAGE_TITLE}</title>
-        <meta name="description" content={PAGE_DESCRIPTION} />
-        <link rel="canonical" href={PAGE_URL} />
+      <PageMeta
+        title={PAGE_TITLE}
+        description={PAGE_DESCRIPTION}
+        path={PAGE_PATH}
+      >
         <script type="application/ld+json">{PAGE_DATA}</script>
-      </Helmet>
+      </PageMeta>
       {content()}
       {/* Said aloud, since a screen reader can't see the screen change. */}
       <output key={message.count} className="vs-sr" aria-live="polite">

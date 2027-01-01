@@ -232,6 +232,16 @@ describe.each(games)("$title game", (game) => {
     expect(screen.getByText("NameA", { selector: "span" })).toBeInTheDocument();
   });
 
+  it("has one main heading and explains the game", async () => {
+    renderGame(<game.Component />);
+    await act(async () => {});
+
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "How to play" }),
+    ).toBeInTheDocument();
+  });
+
   it("does not offer names that are already in the history", async () => {
     seed(1);
     const user = userEvent.setup();
