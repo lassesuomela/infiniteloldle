@@ -1,5 +1,6 @@
 import app from "../app";
 import request from "supertest";
+import * as images from "../services/images";
 
 describe("Testing routes needed for playing the game", () => {
   // token is not needed
@@ -46,7 +47,7 @@ describe("Testing routes needed for playing the game", () => {
       .catch(done);
   });
 
-  it("Fetching users item id with no token provided.", (done) => {
+  it("Fetching users item picture with no token provided.", (done) => {
     request(app)
       .get("/api/item")
 
@@ -108,18 +109,18 @@ describe("Testing routes needed for playing the game", () => {
   });
 
   // token is needed
-  it("Fetching users item id.", (done) => {
-    request(app)
+  it("Fetching users item picture.", async () => {
+    // CI has no game images.
+    const read = jest
+      .spyOn(images, "readBase64")
+      .mockResolvedValue("cGljdHVyZQ==");
+
+    const res = await request(app)
       .get("/api/item")
-      .set("Authorization", "Bearer " + token)
+      .set("Authorization", "Bearer " + token);
+    read.mockRestore();
 
-      .then((res) => {
-        expect(res.body.status).toBe("success");
-        expect(res.body).toHaveProperty("result");
-
-        done();
-      })
-      .catch(done);
+    expect(res.body).toEqual({ status: "success", result: "cGljdHVyZQ==" });
   });
 
   /* it("Fetching users old item id.", (done) => {

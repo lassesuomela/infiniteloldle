@@ -115,7 +115,7 @@ const games = [
     rerollUrl: "/user/item",
     threshold: 10,
     placeholder: "Type an item's name",
-    imageSrc: "/items/AAAA.webp",
+    imageSrc: "data:image/webp;base64,AAAA",
     storedRow: (name: string) => ({
       itemId: names.indexOf(name),
       name,

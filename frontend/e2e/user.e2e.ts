@@ -105,7 +105,7 @@ test.describe("user creation", () => {
         link: "Item",
         heading: "Which item is this?",
         sprite: "#spriteImg",
-        src: /^\/items\/\d+\.webp$/,
+        src: /^data:image\/webp;base64,.+/,
       },
       {
         link: "Legacy item",

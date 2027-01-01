@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { getAuthUser } from "../middleware/authUser";
 import { getToken } from "../middleware/token";
 import {
-  getCurrentItemId,
+  getCurrentItemSprite,
   getCurrentOldItemSprite,
 } from "../services/currentItem";
 import type { Cached } from "../services/responseCache";
@@ -26,12 +26,8 @@ export const getAbility = async (req: Request, res: Response<SpriteBody>) => {
 };
 
 // Not behind authUser: an unknown token answers 200 rather than 401 here.
-export const getItem = async (
-  req: Request,
-  res: Response<ApiSuccessBody<{ result: number }>>,
-) => {
-  const result = await getCurrentItemId(getToken(req));
-  res.json({ status: "success", result });
+export const getItem = async (req: Request, res: Response<SpriteBody>) => {
+  send(res, await getCurrentItemSprite(getToken(req)));
 };
 
 export const getOldItem = async (req: Request, res: Response<SpriteBody>) => {

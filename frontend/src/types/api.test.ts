@@ -183,7 +183,7 @@ describe("game API response types", () => {
     expectTypeOf<Success<ItemSpriteResponse>>().not.toBeNever();
     expectTypeOf<
       Success<ItemSpriteResponse>["result"]
-    >().toEqualTypeOf<number>();
+    >().toEqualTypeOf<string>();
     expectTypeOf<
       Failure<ItemSpriteResponse>["message"]
     >().toEqualTypeOf<string>();

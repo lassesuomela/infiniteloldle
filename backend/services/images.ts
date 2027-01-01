@@ -2,12 +2,12 @@ import { promises as fsp } from "fs";
 import path from "path";
 import sharp from "sharp";
 
-// `npm run build` copies images/ and old_items/ into dist/, so these stay relative.
+// `npm run build` copies images/, items/ and old_items/ into dist/, so these stay relative.
 const directories = {
   splash: "../images/champions/splash",
   abilities: "../images/champions/abilities",
   oldItems: "../old_items",
-  // Copies of frontend/public/items, so versus can send the picture without
+  // Copies of frontend/public/items, so the picture can be sent without
   // the item id that names it.
   items: "../items",
 };

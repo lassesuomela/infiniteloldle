@@ -725,14 +725,12 @@ export const endpoints: Endpoint[] = [
     method: "get",
     path: "/item",
     tag: "Item game",
-    summary: "Get the current item id",
-    description: "Riot id of the item the player has to name.",
+    summary: "Get the current item image",
+    description: "Image of the item the player has to name.",
     auth: "token",
-    ok: {
-      schema: schemas.itemSprite,
-      examples: { item: { status: "success", result: 1001 } },
-    },
+    ok: imageResponse,
     alsoOk: [failures({ unknownToken: "Item was not found for that token" })],
+    errors: notFound("File not found"),
   }),
   define({
     method: "post",

@@ -225,10 +225,6 @@ export const image = success({
   result: z.string().meta({ description: "Base64-encoded WebP image" }),
 });
 
-export const itemSprite = success({
-  result: z.int().meta({ description: "Riot item id of the current target" }),
-});
-
 export const clue = z.union([
   success({ clue: z.null(), message: z.string() }),
   success({

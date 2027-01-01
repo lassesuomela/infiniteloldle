@@ -82,7 +82,7 @@ Record every guess with `models/v2/gameTracking.recordGuess(...)` using `gameTra
 
 ## Images
 
-Sprites are read from disk and returned as base64 (cropped/processed with `sharp`) from `images/champions/{splash,abilities}` and `old_items/`. Versus also reads `items/` (copies of `frontend/public/items/`). `npm run build` copies them into `dist/`. They're not in git; see [../docs/agents/database.md](../docs/agents/database.md#data-population) for how to populate them.
+Sprites are read from disk and returned as base64 (cropped/processed with `sharp`) from `images/champions/{splash,abilities}`, `old_items/` and `items/`. `items/` holds copies of `frontend/public/items/`, read by `GET /api/item` and versus. A response before the round is solved must never hold an id, key or file name of the answer, only the picture (`tests/unit/roundPictures.test.ts`). `npm run build` copies the folders into `dist/`. They're not in git; see [../docs/agents/database.md](../docs/agents/database.md#data-population) for how to populate them.
 
 ## Environment
 

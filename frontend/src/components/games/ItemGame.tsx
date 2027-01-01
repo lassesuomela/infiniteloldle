@@ -8,8 +8,8 @@ import type { GuessOption } from "./components/ui/GuessForm";
 import ImageGuessGame, {
   type ImageGuessGameConfig,
 } from "./components/ui/ImageGuessGame";
-import { imageLoader, postGuess } from "./components/core/loaders";
-import { itemPresentation, itemSrc } from "./modes";
+import { base64Image, imageLoader, postGuess } from "./components/core/loaders";
+import { itemPresentation } from "./modes";
 
 const config: ImageGuessGameConfig<ItemResult, GuessOption> = {
   ...itemPresentation,
@@ -21,7 +21,7 @@ const config: ImageGuessGameConfig<ItemResult, GuessOption> = {
     clear: clearItemHistory,
   },
   getRowName: (result) => result.name,
-  fetchImage: imageLoader("/item", itemSrc),
+  fetchImage: imageLoader("/item", base64Image),
   submitGuess: async (guess) => {
     const data = await postGuess<ItemGuessResponse>("/item", guess);
     if (data.status !== "success") {
