@@ -69,6 +69,36 @@ describe("getClue", () => {
     expect(abilities.findById).not.toHaveBeenCalled();
   });
 
+  describe("for a new player with extra help", () => {
+    const helped = userFixture({ id: 8, score: 0, timestamp: "2/3/2027" });
+
+    beforeEach(() => {
+      process.env["NEW_PLAYER_HELP_SINCE"] = "2027-02-01";
+      jest.mocked(champion).findById.mockResolvedValue(subject);
+    });
+
+    afterEach(() => {
+      delete process.env["NEW_PLAYER_HELP_SINCE"];
+    });
+
+    it.each([
+      ["ability", championAbilityClue, 2],
+      ["splash", championSplashClue, 5],
+    ])("unlocks the champion %s clue earlier", async (_, clue, guesses) => {
+      redis.getGuessCount.mockResolvedValue(guesses - 1);
+      await expect(getClue(clue, helped)).resolves.toBeNull();
+      redis.getGuessCount.mockResolvedValue(guesses);
+      await expect(getClue(clue, helped)).resolves.not.toBeNull();
+      // The other half still waits.
+      await expect(getClue(clue, { ...helped, id: 9 })).resolves.toBeNull();
+    });
+
+    it("keeps the other modes as they are", async () => {
+      redis.getGuessCount.mockResolvedValue(splashAbilityClue.threshold - 1);
+      await expect(getClue(splashAbilityClue, helped)).resolves.toBeNull();
+    });
+  });
+
   it("fails when the guess count cannot be read", async () => {
     redis.getGuessCount.mockRejectedValue(new Error("redis down"));
 

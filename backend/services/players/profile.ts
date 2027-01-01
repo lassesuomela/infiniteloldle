@@ -1,4 +1,5 @@
 import * as userV2 from "../../models/v2/user";
+import { newPlayerHelp } from "./newPlayer";
 import { playerCacheKey, remember } from "../responseCache";
 
 async function loadPlayer(token: string) {
@@ -14,6 +15,7 @@ async function loadPlayer(token: string) {
     score,
     country,
     user_rank: rank,
+    newPlayerHelp: newPlayerHelp(user),
   };
 }
 

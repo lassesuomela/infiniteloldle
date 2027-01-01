@@ -2,6 +2,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import blurModeReducer from "../../store/blurModeSlice";
 import colorBlindReducer from "../../store/colorBlindSlice";
@@ -71,7 +72,9 @@ const renderGame = () =>
         },
       })}
     >
-      <Game />
+      <MemoryRouter>
+        <Game />
+      </MemoryRouter>
     </Provider>,
   );
 

@@ -87,6 +87,7 @@ describe("database-backed routes", () => {
         score: 2_000_000,
         country: "FI",
         user_rank: 1,
+        newPlayerHelp: null,
       },
     });
 

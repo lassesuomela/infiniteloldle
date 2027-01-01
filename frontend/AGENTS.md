@@ -23,6 +23,7 @@ Build a game from `components/games/components/` instead of copying another game
 - `useGuessGame`: the round itself (options, guesses, history, stats, win, Next, Reroll), for a game with its own layout (see `Game.tsx`).
 - `useGuessImage`, `GuessImage`, `GuessForm`, `ResultTile`, `Victory`, `ClueBox`: the parts.
 - `core/loaders.ts` and `selectPresets.tsx`: API calls and dropdown settings for champion and item games.
+- `useNewPlayerHelp` and `champion/Tutorial.tsx`: the extra help half of the new players get in champion mode. The backend decides who (`player.newPlayerHelp`); `/?tutorial=1` opens the tutorial for anyone. The tutorial's example is fixed text that was checked against the real champion data, so check it again if you change it.
 
 Define a game's config at module level: the hooks refetch when its functions change identity.
 

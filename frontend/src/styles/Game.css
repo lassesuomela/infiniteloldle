@@ -52,6 +52,16 @@ small {
   display: flex;
 }
 
+/* Holds the hidden release text, which otherwise widens the page on phones. */
+.champion-container {
+  position: relative;
+}
+
+.releaseMark {
+  margin: 0 0 0 0.25em;
+  font-size: 0.8em;
+}
+
 .championData:first-child {
   width: 10ch;
 }

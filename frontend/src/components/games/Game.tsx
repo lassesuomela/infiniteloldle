@@ -1,5 +1,8 @@
+import { useState } from "react";
 import { Helmet } from "react-helmet-async";
+import { useSearchParams } from "react-router-dom";
 import type { ChampionGuessResponse } from "../../types/api";
+import { getBooleanFromLocalStorage } from "../../utils/localStorage";
 import {
   addToChampionGuessHistory,
   type ChampionComparisonResult,
@@ -8,6 +11,8 @@ import {
   trimChampionGuessHistory,
 } from "./history";
 import type { ChampionOption } from "./components/champion/championOptions";
+import Tutorial from "./components/champion/Tutorial";
+import { useNewPlayerHelp } from "./components/core/useNewPlayerHelp";
 import ClueBox, { type ClueEndpoint } from "./components/ui/ClueBox";
 import GuessForm from "./components/ui/GuessForm";
 import { postGuess } from "./components/core/loaders";
@@ -58,8 +63,33 @@ const clueEndpoints: ClueEndpoint[] = [
   },
 ];
 
+const TUTORIAL_DONE = "tutorialDone";
+
 export default function Game() {
   const game = useGuessGame(config);
+  const help = useNewPlayerHelp(game.round);
+  const [params, setParams] = useSearchParams();
+  const [isTutorialDone, setIsTutorialDone] = useState(() =>
+    getBooleanFromLocalStorage(TUTORIAL_DONE),
+  );
+  const isTutorialOpen =
+    params.has("tutorial") ||
+    (help !== null &&
+      !isTutorialDone &&
+      game.rows.length === 0 &&
+      game.guessCount === 0);
+
+  const closeTutorial = () => {
+    localStorage.setItem(TUTORIAL_DONE, "true");
+    setIsTutorialDone(true);
+    if (params.has("tutorial")) setParams({}, { replace: true });
+  };
+
+  const guess = (name: string) => {
+    if (isTutorialOpen) closeTutorial();
+    game.guess(name);
+  };
+
   return (
     <div className="container main pt-4 pb-5 mb-5">
       <Helmet>
@@ -82,18 +112,23 @@ export default function Game() {
           selectProps={championPresentation.selectProps}
           isSolved={game.winner !== null}
           canReroll={game.canReroll}
-          onGuess={game.guess}
+          onGuess={guess}
           onNext={game.restart}
           onReroll={game.reroll}
         />
       </div>
 
-      <ClueBox
-        key={game.round}
-        guessCount={game.guessCount}
-        gameType="champion"
-        clueEndpoints={clueEndpoints}
-      />
+      {isTutorialOpen ? (
+        <Tutorial onClose={closeTutorial} />
+      ) : (
+        <ClueBox
+          key={game.round}
+          guessCount={game.guessCount}
+          gameType="champion"
+          clueEndpoints={clueEndpoints}
+          newPlayerThresholds={help?.clues}
+        />
+      )}
 
       <ChampionRows rows={game.rows} />
 

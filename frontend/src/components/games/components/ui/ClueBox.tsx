@@ -21,12 +21,15 @@ type ClueBoxProps = {
   guessCount: number;
   gameType: ClueGameType;
   clueEndpoints: ClueEndpoint[];
+  // A new player's own thresholds, which are shown from the first guess on.
+  newPlayerThresholds?: Record<string, number> | undefined;
 };
 
 export default function ClueBox({
   guessCount,
   gameType,
   clueEndpoints,
+  newPlayerThresholds,
 }: ClueBoxProps) {
   const [clueThresholds, setClueThresholds] = useState<ClueThresholds | null>(
     null,
@@ -96,12 +99,16 @@ export default function ClueBox({
   };
 
   const getThreshold = (thresholdKey: string): number => {
-    return clueThresholds?.[gameType]?.[thresholdKey] ?? 999;
+    return (
+      newPlayerThresholds?.[thresholdKey] ??
+      clueThresholds?.[gameType]?.[thresholdKey] ??
+      999
+    );
   };
 
   if (!configLoaded || !clueThresholds) return null;
 
-  if (guessCount < 2) return null;
+  if (guessCount < 2 && !newPlayerThresholds) return null;
 
   return (
     <div className="d-flex justify-content-center mb-4">
@@ -130,7 +137,9 @@ export default function ClueBox({
                     ? isActive
                       ? `Hide ${clueConfig.label}`
                       : `Show ${clueConfig.label}`
-                    : `${clueConfig.label} (${threshold - guessCount} more)`}
+                    : newPlayerThresholds
+                      ? `${clueConfig.label} in ${threshold - guessCount} ${threshold - guessCount === 1 ? "guess" : "guesses"}`
+                      : `${clueConfig.label} (${threshold - guessCount} more)`}
                 </button>
               );
             })}

@@ -16,4 +16,10 @@ const clueConfig = {
   },
 };
 
+// For a player in the help test who hasn't solved anything yet.
+export const newPlayerClues = {
+  abilityClueThreshold: 2,
+  splashClueThreshold: 5,
+};
+
 export default clueConfig;

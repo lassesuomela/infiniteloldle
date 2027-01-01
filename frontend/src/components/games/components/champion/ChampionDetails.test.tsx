@@ -45,6 +45,22 @@ describe("ChampionDetails", () => {
     ]);
   });
 
+  it.each([
+    ["<", "▼, the answer came out earlier"],
+    [">", "▲, the answer came out later"],
+    ["=", ""],
+  ] as const)("marks the release year %s with '%s'", (match, text) => {
+    const { container } = render(
+      <ChampionDetails
+        {...props}
+        similarites={{ ...props.similarites, sameReleaseYear: match }}
+      />,
+    );
+    expect(container.querySelector("#released")?.textContent).toBe(
+      `2011${text}`,
+    );
+  });
+
   it("keeps the column widths and ids", () => {
     const { container } = render(<ChampionDetails {...props} />);
     expect(
@@ -69,7 +85,7 @@ describe("ChampionDetails", () => {
       "Ranged",
       "Mage Assassin",
       "Middle",
-      "2011",
+      "2011▼, the answer came out earlier",
       "Ionia\nShurima",
       "Magic",
     ]);

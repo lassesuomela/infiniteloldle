@@ -40,4 +40,7 @@ export type MessageResponse = z.infer<typeof responses.message>;
 export type CreateUserResponse = z.infer<typeof responses.createUser>;
 export type Player = z.infer<typeof responses.player>;
 export type CheckUserResponse = z.infer<typeof responses.checkUser>;
+export type NewPlayerHelp = NonNullable<
+  Extract<CheckUserResponse, { status: "success" }>["player"]["newPlayerHelp"]
+>;
 export type ScoreboardResponse = z.infer<typeof responses.scoreboard>;
