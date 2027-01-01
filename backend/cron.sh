@@ -5,6 +5,19 @@ BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 export $(grep -v '^#' "$BASE_DIR/.env" | xargs)
 
+# Tells the Sentry cron monitor "data-import" how the run went. It also alerts
+# when a run never starts, which the scripts can't report themselves.
+check_in() {
+  [[ "${SENTRY_DSN:-}" =~ ^(https?)://([^:@]+)(:[^@]*)?@([^/]+)/([0-9]+)$ ]] || return 0
+  local url="${BASH_REMATCH[1]}://${BASH_REMATCH[4]}/api/${BASH_REMATCH[5]}/cron/data-import/${BASH_REMATCH[2]}/"
+  curl -fsS -m 10 --retry 2 -o /dev/null "$url?status=$1" || echo "Sentry check-in failed" >&2
+}
+finish() {
+  if [ "$1" -eq 0 ]; then check_in ok; else check_in error; fi
+}
+trap 'finish $?' EXIT
+check_in in_progress
+
 cd "$BASE_DIR"
 
 # tsx and prisma are dev dependencies, which NODE_ENV=production would leave out.

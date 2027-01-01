@@ -1,6 +1,6 @@
 # Champion data import
 
-`backend/cron/scripts/` adds the champions, skins, abilities and items that Riot has released since the last run, with their pictures. It only adds: existing rows are never changed, except `skinCount`. Old items are not imported.
+`backend/cron/scripts/` adds the champions, skins, abilities and items that Riot has released since the last run, with their pictures. It only adds: existing rows are never changed, except `skinCount`. Reworked champions are updated by a separate script, [by hand](#reworked-champions). Old items are not imported.
 
 ## Commands
 
@@ -13,6 +13,8 @@ Run in `backend/` with `DATABASE_URL` set and the Prisma client generated (`npm 
 | `npx tsx cron/scripts/saveNewAbilities.ts` | Adds missing abilities of saved champions |
 | `npx tsx cron/scripts/saveNewItems.ts` | Adds missing items and logs the saved ones that are no longer sold |
 | `npx tsx cron/scripts/checkData.ts` | Read-only. Lists missing rows, empty fields, missing pictures, text Riot has changed since and items no longer sold |
+| `npx tsx cron/scripts/updateReworks.ts` | Read-only. Lists reworked champions and what changed |
+| `npx tsx cron/scripts/updateReworks.ts --apply` | Gives them their new names and pictures |
 
 All exit with 1 when something failed or is missing. What failed is tried again on the next run.
 
@@ -70,6 +72,15 @@ Things that look odd but are needed:
 - Item names are unique in the database. Of several ids with one name the lowest is saved, and an item that got a new id keeps its old one.
 - Some saved values were set by hand and no source has them, such as `Melee,Ranged` for Jayce or `Bilgewater` for Fizz. That is why existing rows are left alone.
 
+## Reworked champions
+
+`updateReworks.ts` compares names and pictures with DDragon, because Riot's data doesn't say who was reworked and the names can stay the same (Xin Zhao). A champion counts as reworked with a new base splash, or with at least 3 abilities that have a new name or icon. Single new icons are common and are left out.
+
+- Pictures are compared at 32x32 with the ones in both image folders, so run it where the real pictures are. A picture that isn't on disk doesn't count as changed.
+- `--apply` renames the rows in place, so players keep their solved rounds, and replaces the icon, the ability icons and the splash of every saved skin. If a picture can't be downloaded, that champion is left as it was and the script exits with 1.
+- `checkByHand` lists a `resource` or `rangeType` that differs from DDragon. The script never changes them, because some were set by hand. Position, genre and damage type aren't compared.
+- Afterwards run `restart.sh`, since the pictures are copied into the images at build time. Versus keeps rendered pictures by name in the `loldle-pictures` volume and can show the old ones for up to a week, unless the volume is deleted while the API is stopped.
+
 ## Cron
 
 `backend/cron.sh` runs the four imports with `DATABASE_URL_CRON` from `backend/.env` and then `restart.sh`, because the pictures are copied into the images at build time. It restarts after a failed import too, since saved rows need their pictures, and then exits with 1.
@@ -81,8 +92,17 @@ PATH=/path/to/node/bin:/usr/local/bin:/usr/bin:/bin
 0 4 * * * /path/to/infiniteloldle/backend/cron.sh >> /var/log/loldle-import.log 2>&1
 ```
 
+### Sentry
+
+With `SENTRY_DSN` in `backend/.env`, failures are reported in two ways:
+
+- **Issues**: an import that throws or leaves something unsaved sends one issue tagged `job` (`utils/runJob.ts`). `checkData.ts` reports nothing, since it is run by hand.
+- **Cron monitor `data-import`**: `cron.sh` checks in at the start and the end. This catches what no import can report: `npm ci` or `restart.sh` failing, a run that hangs, and a run that never starts.
+
+Create the monitor once in Sentry (type Cron) with the slug `data-import`, the schedule and time zone of the crontab, and a maximum runtime long enough for the image build, such as 60 minutes. Check-ins don't create it.
+
 ## Not imported
 
 - **Species**: Universe has `races` for only 13 of 173 champions. The LoL wiki (`wiki.leagueoflegends.com`) has `|species=` in the infobox of every `Universe:<Champion>` page, as wikitext: former species are struck out (`<s>`), some are "Unknown". It needs a new column and a check by hand.
 - **Removed items**: items no longer sold stay in `items` and can still be the answer. Moving one to `old_items` is a manual step, because deleting it from `items` also deletes the players' `UserSolvedItems` rows for it.
-- **Changed text**: `checkData.ts` lists renamed skins, abilities and items. Reworked champions also need new pictures, which the import doesn't fetch, because the rows exist.
+- **Changed text**: `checkData.ts` lists renamed skins, abilities and items. Only reworked champions are updated, with [`updateReworks.ts`](#reworked-champions).

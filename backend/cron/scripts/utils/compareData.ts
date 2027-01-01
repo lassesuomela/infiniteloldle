@@ -23,7 +23,7 @@ const simplify = (name: string): string =>
 
 // DDragon names both forms of a two-part ability ("Javelin Toss / Takedown"),
 // the database may hold only one of them.
-const isSameName = (saved: string, upstream: string): boolean =>
+export const isSameName = (saved: string, upstream: string): boolean =>
   [upstream, ...upstream.split(/[/|]/)].some(
     (name) => simplify(name) === simplify(saved),
   );

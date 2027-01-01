@@ -59,3 +59,35 @@ export async function create({ skins, abilities, ...champion }: NewChampion) {
     },
   });
 }
+
+export type NewTexts = {
+  name?: string;
+  title?: string;
+  skins: { key: string; name: string }[];
+  abilities: { key: AbilityKey; name: string }[];
+};
+
+/** Renames in place, so the ids that solved rounds refer to stay the same. */
+export async function updateTexts(
+  championId: number,
+  { skins, abilities, ...champion }: NewTexts,
+) {
+  await prisma.champions.update({
+    where: { id: championId },
+    data: {
+      ...champion,
+      skins: {
+        update: skins.map(({ key, name }) => ({
+          where: { championId_key: { championId, key } },
+          data: { name },
+        })),
+      },
+      abilities: {
+        update: abilities.map(({ key, name }) => ({
+          where: { championId_key: { championId, key } },
+          data: { name },
+        })),
+      },
+    },
+  });
+}
