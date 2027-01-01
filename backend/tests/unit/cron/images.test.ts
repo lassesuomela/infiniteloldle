@@ -1,7 +1,8 @@
 import { promises as fsp } from "fs";
 import os from "os";
 import path from "path";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
+import { defined } from "../../helpers/defined";
 import * as clientData from "../../../cron/scripts/utils/clientData";
 import * as http from "../../../cron/scripts/utils/http";
 import {
@@ -129,5 +130,43 @@ describe("image store", () => {
       "backend/images/champions/abilities/Ahri_W.webp",
       "frontend/public/abilities/Ahri_W.webp",
     ]);
+  });
+
+  describe("hasChanged", () => {
+    const art = (background: string) =>
+      sharp({ create: { width: 120, height: 120, channels: 3, background } });
+    const icon = { key: "Q", iconUrl: "https://x/q" };
+    const fetched = async (drawing: Sharp) => {
+      getBuffer.mockResolvedValue(await drawing.png().toBuffer());
+      const [ability] = await images.fetchAbilityIcon("Ahri", icon);
+      return defined(ability);
+    };
+
+    it("is false for the same art in slightly other colours", async () => {
+      await images.write([await fetched(art("#336699"))]);
+
+      expect(await images.hasChanged(await fetched(art("#366a9c")))).toBe(
+        false,
+      );
+    });
+
+    it("is true for other art, also in only one of the copies", async () => {
+      const before = await fetched(art("#336699"));
+      const after = await fetched(art("#cc3311"));
+      await images.write([before]);
+      expect(await images.hasChanged(after)).toBe(true);
+
+      await fsp.writeFile(
+        path.join(root, "backend/images/champions/abilities/Ahri_Q.webp"),
+        after.webp,
+      );
+      expect(await images.hasChanged(after)).toBe(true);
+    });
+
+    it("is false when there is no picture to compare with", async () => {
+      expect(await images.hasChanged(await fetched(art("#336699")))).toBe(
+        false,
+      );
+    });
   });
 });
