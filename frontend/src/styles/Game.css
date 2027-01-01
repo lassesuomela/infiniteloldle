@@ -213,6 +213,12 @@ img.championData {
   aspect-ratio: auto 1;
 }
 
+/* Chrome draws a broken-image icon in a sized image that has no source yet. */
+#spriteContainer img:not([src]),
+#itemContainer img:not([src]) {
+  visibility: hidden;
+}
+
 #itemContainer {
   width: 30vw;
   height: auto;
