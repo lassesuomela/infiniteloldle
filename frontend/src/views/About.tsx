@@ -1,18 +1,16 @@
-import { Helmet } from "react-helmet-async";
+import PageMeta from "../components/layout/PageMeta";
 import AboutComponent from "../components/pages/About";
 
 export default function About() {
   return (
     <div className="container mb-5 pb-4">
-      <Helmet>
-        <title>Infinite LoLdle - Ultimate LoL quiz - About</title>
-        <meta
-          name="description"
-          content="Explore an endless world of knowledge and test your expertise as you guess and identify the champions."
-        />
-      </Helmet>
+      <PageMeta
+        title="Infinite LoLdle - Ultimate LoL quiz - About"
+        description="Explore an endless world of knowledge and test your expertise as you guess and identify the champions."
+        path="/about"
+      />
 
-      <h3 className="text-center pb-3 pt-4">About</h3>
+      <h1 className="h3 text-center pb-3 pt-4">About</h1>
 
       <div className="d-flex justify-content-center">
         <div className="card p-5 w-100 w-md-75 text-start">

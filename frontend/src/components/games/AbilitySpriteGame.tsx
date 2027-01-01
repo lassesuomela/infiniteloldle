@@ -5,28 +5,14 @@ import {
   getAbilityGuessHistory,
 } from "./history";
 import type { ChampionOption } from "./components/champion/championOptions";
-import {
-  championRow,
-  championVictory,
-} from "./components/champion/championRow";
 import ImageGuessGame, {
   type ImageGuessGameConfig,
 } from "./components/ui/ImageGuessGame";
-import {
-  base64Image,
-  fetchChampionOptions,
-  imageLoader,
-  postGuess,
-} from "./components/core/loaders";
-import { championSelect } from "./components/selectPresets";
+import { base64Image, imageLoader, postGuess } from "./components/core/loaders";
+import { abilityPresentation } from "./modes";
 
 const config: ImageGuessGameConfig<ChampionResult, ChampionOption> = {
-  heading: "Whose ability is this?",
-  image: {
-    containerId: "itemContainer",
-    id: "abilityImg",
-    alt: "Ability to guess",
-  },
+  ...abilityPresentation,
   rerollType: "ability",
   rerollThreshold: 15,
   history: {
@@ -35,7 +21,6 @@ const config: ImageGuessGameConfig<ChampionResult, ChampionOption> = {
     clear: clearAbilityHistory,
   },
   getRowName: (result) => result.name,
-  fetchOptions: fetchChampionOptions,
   fetchImage: imageLoader("/ability", base64Image),
   submitGuess: async (guess) => {
     const data = await postGuess<AbilityGuessResponse>("/ability", guess);
@@ -52,7 +37,6 @@ const config: ImageGuessGameConfig<ChampionResult, ChampionOption> = {
       guessCount: data.guessCount,
     };
   },
-  selectProps: { ...championSelect, placeholder: "Type champion name" },
   clues: {
     gameType: "ability",
     endpoints: [
@@ -64,8 +48,6 @@ const config: ImageGuessGameConfig<ChampionResult, ChampionOption> = {
       },
     ],
   },
-  renderRow: championRow,
-  getVictory: championVictory,
 };
 
 export default function AbilityGuessingGame() {

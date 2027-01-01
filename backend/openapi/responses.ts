@@ -31,6 +31,18 @@ export const player = success({
     user_rank: z
       .union([z.int(), z.literal("n/a")])
       .meta({ description: '"n/a" until the player has a score' }),
+    newPlayerHelp: z
+      .strictObject({
+        clues: z.strictObject({
+          abilityClueThreshold: z.int(),
+          splashClueThreshold: z.int(),
+        }),
+      })
+      .nullable()
+      .meta({
+        description:
+          "Extra help in champion mode, with the player's own clue thresholds. Null for everyone but the tested half of the new players",
+      }),
   }),
 });
 
@@ -112,6 +124,42 @@ export const stats = success({
   ),
 });
 
+const versusGauges = {
+  connections: z.int(),
+  players: z.int(),
+  rooms: z.int(),
+  playing: z.int(),
+};
+
+const versusPeak = z.strictObject({
+  value: z.int(),
+  at: z.string().nullable(),
+});
+
+export const versusStats = success({
+  live: z.strictObject({
+    ...versusGauges,
+    lobbies: z.int(),
+    finished: z.int(),
+  }),
+  limits: z.strictObject({ rooms: z.int(), connections: z.int() }),
+  peaks: z.strictObject({
+    connections: versusPeak,
+    players: versusPeak,
+    rooms: versusPeak,
+    playing: versusPeak,
+  }),
+  hourly: z.array(
+    z.strictObject({
+      hour: z.string(),
+      ...versusGauges,
+      roomsCreated: z.int(),
+      gamesStarted: z.int(),
+      refused: z.int(),
+    }),
+  ),
+});
+
 const match = z
   .union([z.boolean(), z.literal("partial")])
   .meta({ description: 'true, false or "partial"' });
@@ -187,10 +235,6 @@ export const oldItemGuess = success({
 
 export const image = success({
   result: z.string().meta({ description: "Base64-encoded WebP image" }),
-});
-
-export const itemSprite = success({
-  result: z.int().meta({ description: "Riot item id of the current target" }),
 });
 
 export const clue = z.union([

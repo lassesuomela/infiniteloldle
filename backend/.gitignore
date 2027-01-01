@@ -33,3 +33,6 @@ coverage/*
 *.jpeg
 *.webp
 /generated/prisma
+
+/load-reports
+cache/assets/images/versus

@@ -4,6 +4,8 @@
 #
 #   test                  rebuild the API image, fresh DB from backend/mysql-docker/db.sql, run npm test + typecheck inside it
 #   e2e [playwright args] same fresh stack with the API on 127.0.0.1:${E2E_API_PORT:-8082}, then run Playwright in frontend/
+#   load [--cold]         API on 127.0.0.1:8082 held to the production server's size, for load tests; --cold empties
+#                         the stored pictures. Keeps the database and pictures of an earlier load run
 #   reset [--sql <file>]  drop the DB volume and re-seed from db.sql or <file>
 #   exec-sql <file>       apply a SQL file to the agent DB (prisma db execute)
 #   diff                  print the SQL that takes the agent DB to backend/prisma/schema.prisma (prisma migrate diff)
@@ -21,6 +23,7 @@ E2E_COMPOSE_FILE="$ROOT/scripts/agent/docker-compose.agent.e2e.yml"
 # Must match docker-compose.agent.yml.
 PASSWORD="agent-throwaway"
 HOST_URL="mysql://root:${PASSWORD}@127.0.0.1:3307/loldle"
+LOAD_COMPOSE_FILE="$ROOT/scripts/agent/docker-compose.agent.load.yml"
 DEFAULT_SEED="$ROOT/backend/mysql-docker/db.sql"
 
 compose() {
@@ -29,6 +32,10 @@ compose() {
 
 compose_e2e() {
   docker compose -p loldle-agent -f "$COMPOSE_FILE" -f "$E2E_COMPOSE_FILE" "$@"
+}
+
+compose_load() {
+  docker compose -p loldle-agent -f "$COMPOSE_FILE" -f "$E2E_COMPOSE_FILE" -f "$LOAD_COMPOSE_FILE" "$@"
 }
 
 abs_path() {
@@ -71,6 +78,23 @@ cmd_e2e() {
   fi
   echo "agent-stack e2e: exit=$rc"
   return $rc
+}
+
+cmd_load() {
+  if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--cold" ) ]]; then
+    echo "usage: agent-stack.sh load [--cold]" >&2
+    exit 2
+  fi
+  export SEED_SQL="$DEFAULT_SEED"
+  export E2E_API_PORT="${E2E_API_PORT:-8082}"
+  compose_load up --build -d --wait --wait-timeout 300
+  if [[ "${1:-}" == "--cold" ]]; then
+    docker exec loldle-agent-api sh -c 'rm -rf /app/picture-cache/*'
+    # The pictures in memory and the background filler start over too.
+    compose_load restart loldle-agent-api
+    compose_load up -d --wait --wait-timeout 300
+  fi
+  echo "agent-stack load: API on http://127.0.0.1:${E2E_API_PORT}"
 }
 
 cmd_reset() {
@@ -127,14 +151,15 @@ cmd_placeholders() {
     UNION ALL SELECT 'frontend/public/old_items', old_item_key FROM old_items
     UNION ALL SELECT 'frontend/public/champions', championKey FROM champions
     UNION ALL SELECT 'frontend/public/40_40/champions', championKey FROM champions
-    UNION ALL SELECT 'frontend/public/items', CAST(itemId AS CHAR) FROM items"
+    UNION ALL SELECT 'frontend/public/items', CAST(itemId AS CHAR) FROM items
+    UNION ALL SELECT 'backend/items', CAST(itemId AS CHAR) FROM items"
   local rows
   rows="$(docker exec loldle-agent-mysql mysql -uroot "-p${PASSWORD}" -N -B loldle -e "$sql" 2> >(grep -v "Using a password" >&2))"
 
   local dir name
   while IFS=$'\t' read -r dir name; do
     [[ -z "$dir" ]] && continue
-    if [[ "$dir" == "frontend/public/items" ]]; then
+    if [[ "$dir" == "frontend/public/items" || "$dir" == "backend/items" ]]; then
       [[ "$name" =~ ^[0-9]+$ ]] || { echo "agent-stack placeholders: invalid item id: $name" >&2; exit 1; }
     else
       [[ "$name" =~ ^[A-Za-z0-9_()-]+$ && "$name" != "NULL" ]] || { echo "agent-stack placeholders: invalid key: $name" >&2; exit 1; }
@@ -164,9 +189,10 @@ case "${1:-}" in
   query) shift; cmd_query "$@" ;;
   placeholders) shift; cmd_placeholders "$@" ;;
   url) echo "$HOST_URL" ;;
-  down) compose down -v --remove-orphans ;;
+  load) shift; cmd_load "$@" ;;
+  down) compose_load down -v --remove-orphans ;;
   *)
-    sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac

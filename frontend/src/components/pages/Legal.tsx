@@ -1,9 +1,6 @@
-import { useState } from "react";
-import { CopyToClipboard } from "react-copy-to-clipboard";
+import CopyButton from "../CopyButton";
 
 export default function Legal() {
-  const [isCopied, setIsCopied] = useState(false);
-
   return (
     <div id="legal">
       <div id="disclaimer">
@@ -42,7 +39,7 @@ export default function Legal() {
           Policy.
         </p>
         <h3>Information We Collect</h3>
-        <h5>1. Account Registration Information</h5>
+        <h4 className="h5">1. Account Registration Information</h4>
         <p>
           When you register an account on Infiniteloldle.com, we collect the
           following information:
@@ -54,7 +51,7 @@ export default function Legal() {
             store users IP addresses in database])
           </li>
         </ul>
-        <h5>2. Automatically Collected Information</h5>
+        <h4 className="h5">2. Automatically Collected Information</h4>
         <p>
           We may automatically collect certain information about your use of
           Infiniteloldle.com, including:
@@ -64,18 +61,18 @@ export default function Legal() {
           <li>Token (that is used for authenticating the user)</li>
         </ul>
         <h3>Use of Collected Information</h3>
-        <h5>1. Account Creation and Authentication</h5>
+        <h4 className="h5">1. Account Creation and Authentication</h4>
         <p>
           The information collected during account registration, including the
           nickname and country code, is used to create your account and
           authenticate you when you access our services.
         </p>
-        <h5>2. Account Management</h5>
+        <h4 className="h5">2. Account Management</h4>
         <p>
           You have the option to delete your account at any time from settings
           and also you have the ability to change your nickname at any time.
         </p>
-        <h5>3. Keeping track of statistics</h5>
+        <h4 className="h5">3. Keeping track of statistics</h4>
         <p>
           Part of the token is used as unique value when keeping track of unique
           daily active users.
@@ -87,7 +84,7 @@ export default function Legal() {
           various purposes such as remembering user preferences, analyzing
           website usage, and personalizing the user experience.
         </p>
-        <h5>Technical:</h5>
+        <h4 className="h5">Technical:</h4>
         <table className="table table-striped">
           <thead>
             <tr>
@@ -112,7 +109,7 @@ export default function Legal() {
             </tr>
           </tbody>
         </table>
-        <h5>Advertisement or analytics:</h5>
+        <h4 className="h5">Advertisement or analytics:</h4>
         <table className="table table-striped">
           <thead>
             <tr>
@@ -274,7 +271,7 @@ export default function Legal() {
           for persistent data storage on the client-side. Here are how our site
           uses those:
         </p>
-        <h5>Technical:</h5>
+        <h4 className="h5">Technical:</h4>
         <table className="table table-striped">
           <thead>
             <tr>
@@ -307,7 +304,7 @@ export default function Legal() {
             </tr>
           </tbody>
         </table>
-        <h5>Advertisement or analytics:</h5>
+        <h4 className="h5">Advertisement or analytics:</h4>
         <table className="table table-striped">
           <thead>
             <tr>
@@ -351,7 +348,7 @@ export default function Legal() {
           </tbody>
         </table>
         <h3>Data Storage and Security</h3>
-        <h5>1. Data Retention</h5>
+        <h4 className="h5">1. Data Retention</h4>
         <p>
           We will retain your personal information for as long as you have an
           account. Because you are not able to play games in this site without
@@ -363,7 +360,7 @@ export default function Legal() {
           midnight this memory is wiped and count of unique users and count of
           requests is stored in database.
         </p>
-        <h5>2. Data Security</h5>
+        <h4 className="h5">2. Data Security</h4>
         <p>
           We employ reasonable security measures to protect your personal
           information from unauthorized access, disclosure, alteration, or
@@ -371,14 +368,14 @@ export default function Legal() {
           storage over the internet is entirely secure, and we cannot guarantee
           the absolute security of your data.
         </p>
-        <h5>3. Location of datacenters</h5>
+        <h4 className="h5">3. Location of datacenters</h4>
         <p>
           Datacenters which host our servers and the data in it for the site are
           currenlty located in EU. These locations are unlikely to change in the
           future.
         </p>
         <h3>Third-Party Services</h3>
-        <h5>1. Third-Party Analytics</h5>
+        <h4 className="h5">1. Third-Party Analytics</h4>
         <p>
           We may use third-party analytics tools and services to help us
           understand how users interact with Infiniteloldle.com. These tools may
@@ -396,7 +393,7 @@ export default function Legal() {
           Some of these services might be located outside of EU. Their privacy
           polices can be found from their sites.
         </p>
-        <h5>2. Third-Party Links</h5>
+        <h4 className="h5">2. Third-Party Links</h4>
         <p>
           Infiniteloldle.com may contain links to third-party websites or
           services. We are not responsible for the privacy practices or content
@@ -490,15 +487,10 @@ export default function Legal() {
           If you have any questions, concerns, or requests regarding this
           Privacy Policy or the privacy practices of Infiniteloldle.com, please
           contact us at: <strong>infiniteloldle@gmail.com</strong>.{" "}
-          <CopyToClipboard text="infiniteloldle@gmail.com">
-            <button
-              type="button"
-              className="btn btn-dark"
-              onClick={() => setIsCopied(true)}
-            >
-              {isCopied ? "Copied!" : "Copy"}
-            </button>
-          </CopyToClipboard>
+          <CopyButton
+            text="infiniteloldle@gmail.com"
+            className="btn btn-dark"
+          />
         </p>
         <p>
           Please review this Privacy Policy carefully. By using

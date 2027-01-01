@@ -9,7 +9,7 @@
   - `frontend`: `npm ci`, typecheck, and a build of the production Docker image, which also runs the Vite build.
   - `backend`: writes `backend/.env` from `TEST_*` secrets, starts `docker-compose.test.yml` with `--wait`, runs tests and typecheck inside `loldle-api`, and prints the container logs if anything fails.
   - `e2e`: no secrets. Runs `scripts/agent/agent-stack.sh reset`, `placeholders` (grey stand-in `.webp` files, since CI has no game images) and `e2e` (Playwright against the agent stack), uploads the `playwright-traces` artifact on failure, and stops the stack with `down`. About 10–15 minutes.
-- `backend.yml` (PRs to `main`) calls `ci.yml`. The PR checks are `ci / lint`, `ci / frontend`, `ci / backend` and `ci / e2e`.
+- `backend.yml` (PRs to `main` and `beta`) calls `ci.yml`. The PR checks are `ci / lint`, `ci / frontend`, `ci / backend` and `ci / e2e`.
 - `node.js.yml` (push to `main` touching `backend/` or `frontend/`) calls `ci.yml`, then deploys over SSH. `deploy` has `needs: ci`, so a failing `e2e` job blocks the deploy; re-run the failed job if it was flaky. The deploy fast-forwards the server checkout to exactly the tested commit (`git merge --ff-only <sha>`) and runs `backend/restart.sh`. Runs are queued (`concurrency: production-deploy`), so deploys never overlap or go out of order.
 
 Put new checks in `ci.yml` so PRs and deploys stay in sync. Workflows use `permissions: contents: read`; widen them per job only when a step needs it.
@@ -17,8 +17,8 @@ Put new checks in `ci.yml` so PRs and deploys stay in sync. Workflows use `permi
 ## Docker
 
 `backend/docker-compose.yml` defines the production stack:
-- `loldle-frontend`: nginx serving the Vite build, also the reverse proxy for `/api`. Config is in `frontend/nginx.conf`. TLS certs are mounted from the host.
-- `loldle-api`: Node 24
+- `loldle-frontend`: nginx serving the Vite build, also the reverse proxy for `/api` and for the versus websocket at `/socket.io/`. Config is in `frontend/nginx.conf`. TLS certs are mounted from the host. Each versus player holds two of nginx's `worker_connections`, and `worker_rlimit_nofile` must stay above that number, because the server's default is 1024 open files.
+- `loldle-api`: Node 24. Rendered versus pictures are kept in the `loldle-pictures` volume, so a deploy doesn't lose them. It only holds copies, so it can be deleted; the API then makes them again while no game needs the renderer. Nothing is stored while the disk has less than 2 GB free
 - `loldle-mysql`: built from `backend/mysql-docker`
 - `loldle-redis`
 

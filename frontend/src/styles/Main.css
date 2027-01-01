@@ -9,15 +9,41 @@ body {
   color: #fff;
 }
 
+/* A short room page would leave the footer halfway up the screen. */
+.app--room {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.app--room .app__page {
+  flex: 1 0 auto;
+}
+
+/* The phone chat bar is fixed to the bottom of a room. */
+@media (max-width: 767px) {
+  .footer--inline {
+    padding-bottom: 60px;
+  }
+}
+
 .navbar {
   background-color: var(--navbar-bg-color);
   font-size: 1.3em;
 }
 
 .navbar img {
+  width: auto;
   min-height: 3vw;
   max-height: 5vh;
   padding-right: 1em;
+}
+
+/* Until the icon font has loaded, an icon is its name in plain text. */
+.material-symbols-outlined {
+  width: 1em;
+  height: 1em;
+  overflow: clip;
 }
 
 #about a,
@@ -41,6 +67,7 @@ body {
   font-size: 1.4em;
 }
 
+h1,
 h2,
 h3,
 h4,

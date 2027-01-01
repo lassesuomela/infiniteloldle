@@ -8,24 +8,11 @@ import type { GuessOption } from "./components/ui/GuessForm";
 import ImageGuessGame, {
   type ImageGuessGameConfig,
 } from "./components/ui/ImageGuessGame";
-import {
-  base64Image,
-  imageLoader,
-  itemOptionsLoader,
-  postGuess,
-} from "./components/core/loaders";
-import ResultTile from "./components/ui/ResultTile";
-import { itemSelect } from "./components/selectPresets";
-
-const imageSrc = (id: string) => `/old_items/${id}.webp`;
+import { base64Image, imageLoader, postGuess } from "./components/core/loaders";
+import { oldItemPresentation } from "./modes";
 
 const config: ImageGuessGameConfig<OldItemResult, GuessOption> = {
-  heading: "Which legacy item is this?",
-  image: {
-    containerId: "itemContainer",
-    id: "spriteImg",
-    alt: "Item sprite.",
-  },
+  ...oldItemPresentation,
   rerollType: "oldItem",
   rerollThreshold: 10,
   history: {
@@ -34,7 +21,6 @@ const config: ImageGuessGameConfig<OldItemResult, GuessOption> = {
     clear: clearOldItemHistory,
   },
   getRowName: (result) => result.name,
-  fetchOptions: itemOptionsLoader("/oldItems"),
   fetchImage: imageLoader("/oldItem", base64Image),
   submitGuess: async (guess) => {
     const data = await postGuess<OldItemGuessResponse>("/oldItem", guess);
@@ -51,23 +37,6 @@ const config: ImageGuessGameConfig<OldItemResult, GuessOption> = {
       guessCount: data.guessCount,
     };
   },
-  selectProps: itemSelect,
-  renderRow: (result, isColorBlindMode) => (
-    <ResultTile
-      key={result.id}
-      id={`itemImg-${result.id}`}
-      imageSrc={imageSrc(result.id)}
-      alt={result.name}
-      tooltip={result.name}
-      isCorrect={result.isCorrect}
-      isColorBlindMode={isColorBlindMode}
-    />
-  ),
-  getVictory: (result) => ({
-    name: result.name,
-    imageSrc: imageSrc(result.id),
-    imageClassName: "itemImg",
-  }),
 };
 
 export default function OldItemGame() {

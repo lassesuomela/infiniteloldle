@@ -56,6 +56,26 @@ class Cache {
     }
   }
 
+  // `get` and `set` log and swallow failures. These two reject instead, for a
+  // caller that would otherwise overwrite data it only failed to read.
+  async getOrThrow(key: string): Promise<unknown> {
+    const value = await this.redis.get(key);
+    if (value === null) return null;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  }
+
+  async setOrThrow(
+    key: string,
+    value: unknown,
+    ttlInSeconds: number,
+  ): Promise<void> {
+    await this.redis.set(key, JSON.stringify(value), "EX", ttlInSeconds);
+  }
+
   async delete(key: string): Promise<void> {
     try {
       await this.redis.del(key);
@@ -98,6 +118,23 @@ class Cache {
     } catch (err) {
       logger.error({ err, key }, "Redis SADD error");
       return false;
+    }
+  }
+
+  async srem(key: string, member: string | number): Promise<void> {
+    try {
+      await this.redis.srem(key, member);
+    } catch (err) {
+      logger.error({ err, key }, "Redis SREM error");
+    }
+  }
+
+  async smembers(key: string): Promise<string[]> {
+    try {
+      return await this.redis.smembers(key);
+    } catch (err) {
+      logger.error({ err, key }, "Redis SMEMBERS error");
+      return [];
     }
   }
 

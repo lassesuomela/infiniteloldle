@@ -1,15 +1,14 @@
-import { useState } from "react";
-import { CopyToClipboard } from "react-copy-to-clipboard";
 import { useAppSelector } from "../../store/hooks";
+import { Link } from "react-router-dom";
+import CopyButton from "../CopyButton";
 
 export default function About() {
-  const [isCopied, setIsCopied] = useState(false);
   const isColorBlindMode = useAppSelector(
     (state) => state.colorBlindReducer.isColorBlindMode,
   );
   return (
     <div id="about">
-      <h3>Inspiration</h3>
+      <h2 className="h3">Inspiration</h2>
       <p>
         This site is inspired by{" "}
         <a href="https://loldle.net" target="_blank" rel="noreferrer">
@@ -17,7 +16,12 @@ export default function About() {
         </a>
         , a game where you have to guess League of Legends champions daily.
       </p>
-      <h3>How to play</h3>
+      <h2 className="h3">How to play</h2>
+
+      <p>
+        The quickest way to learn is{" "}
+        <Link to="/?tutorial=1">a one-round tutorial</Link>.
+      </p>
 
       <p>
         After you have created your nickname, you will be assigned a champion
@@ -39,7 +43,7 @@ export default function About() {
         you have guessed every single champion will your champion pool reset.
       </p>
 
-      <h4 className="pb-3">Meaning of the colors</h4>
+      <h3 className="h4 pb-3">Meaning of the colors</h3>
 
       <div className="d-flex pb-2 align-items-center">
         <div className={`demo ${isColorBlindMode ? "cb-" : ""}correct`}></div>
@@ -50,7 +54,7 @@ export default function About() {
         <div
           className={`demo ${isColorBlindMode ? "cb-" : ""}incorrect-greater`}
         ></div>
-        <p className="my-auto mx-auto">Correct value is higher</p>
+        <p className="my-auto mx-auto">Correct value is higher (▲)</p>
       </div>
 
       <div className="d-flex pb-2 align-items-center">
@@ -62,7 +66,7 @@ export default function About() {
         <div
           className={`demo ${isColorBlindMode ? "cb-" : ""}incorrect-less`}
         ></div>
-        <p className="my-auto mx-auto">Correct value is lower</p>
+        <p className="my-auto mx-auto">Correct value is lower (▼)</p>
       </div>
 
       <div className="d-flex">
@@ -70,7 +74,7 @@ export default function About() {
         <p className="my-auto mx-auto">Incorrect guess</p>
       </div>
 
-      <h4 className="pb-3 pt-4">Scoring system</h4>
+      <h3 className="h4 pb-3 pt-4">Scoring system</h3>
 
       <p>
         You will be rewarded one point for each correct guess you make. After
@@ -79,19 +83,11 @@ export default function About() {
         champion in the game will be available in your champion pool.
       </p>
 
-      <h4 className="pb-3 pt-4">Contact Us</h4>
+      <h3 className="h4 pb-3 pt-4">Contact Us</h3>
       <p>
         If you want to contact us regarding this site. You can do that by
         sending email to <strong>infiniteloldle@gmail.com</strong>.{" "}
-        <CopyToClipboard text="infiniteloldle@gmail.com">
-          <button
-            type="button"
-            className="btn btn-dark"
-            onClick={() => setIsCopied(true)}
-          >
-            {isCopied ? "Copied!" : "Copy"}
-          </button>
-        </CopyToClipboard>
+        <CopyButton text="infiniteloldle@gmail.com" className="btn btn-dark" />
       </p>
     </div>
   );

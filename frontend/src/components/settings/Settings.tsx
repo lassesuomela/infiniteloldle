@@ -1,6 +1,5 @@
 import { type FormEvent, useState } from "react";
 import Modal from "react-bootstrap/Modal";
-import { CopyToClipboard } from "react-copy-to-clipboard";
 import { Tooltip } from "react-tooltip";
 import Cookies from "universal-cookie";
 import api from "../../utils/api";
@@ -17,6 +16,7 @@ import {
   clearOldItemHistory,
   clearSkinHistory,
 } from "../games/history";
+import CopyButton from "../CopyButton";
 export default function Settings() {
   const [isShown, setIsShown] = useState(
     () =>
@@ -26,11 +26,9 @@ export default function Settings() {
   const [importMode, setImportMode] = useState(false);
   const [newNickname, setNewNickname] = useState("");
   const [newToken, setNewToken] = useState("");
-  const [isCopied, setIsCopied] = useState(false);
   const [isValidToken, setIsValidToken] = useState<boolean | null>(null);
 
   const ToggleState = () => {
-    setIsCopied(false);
     setExportMode(false);
     setImportMode(false);
     setIsShown(!isShown);
@@ -265,17 +263,10 @@ export default function Settings() {
                       {exportMode ? (
                         <>
                           <p>Copy token</p>
-                          <CopyToClipboard
+                          <CopyButton
                             text={localStorage.getItem("token") ?? ""}
-                          >
-                            <button
-                              type="button"
-                              className="btn btn-dark"
-                              onClick={() => setIsCopied(true)}
-                            >
-                              {isCopied ? "Copied!" : "Copy"}
-                            </button>
-                          </CopyToClipboard>
+                            className="btn btn-dark"
+                          />
                         </>
                       ) : (
                         ""

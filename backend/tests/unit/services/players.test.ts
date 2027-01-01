@@ -99,6 +99,7 @@ describe("getProfile", () => {
       score: 12,
       country: null,
       user_rank: 4,
+      newPlayerHelp: null,
     });
     expect(nodeCache.changeTTL).toHaveBeenCalledWith("/user:abc", 30);
   });

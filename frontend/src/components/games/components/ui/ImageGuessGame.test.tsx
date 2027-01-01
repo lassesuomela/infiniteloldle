@@ -1,5 +1,6 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithStore } from "../../testStore";
 import ImageGuessGame, { type ImageGuessGameConfig } from "./ImageGuessGame";
@@ -39,7 +40,11 @@ describe("ImageGuessGame", () => {
 
   it("builds a playable game from a config alone", async () => {
     const user = userEvent.setup();
-    renderWithStore(<ImageGuessGame config={config} />);
+    renderWithStore(
+      <MemoryRouter>
+        <ImageGuessGame config={config} />
+      </MemoryRouter>,
+    );
     await act(async () => {});
 
     expect(

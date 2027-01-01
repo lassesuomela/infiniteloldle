@@ -1,3 +1,4 @@
+// The texts in frontend/src/components/games/components/ui/HowToPlay.tsx repeat these numbers.
 const clueConfig = {
   champion: {
     // Ability clue unlocks after N guesses
@@ -14,6 +15,12 @@ const clueConfig = {
     // Ability clue unlocks after N guesses
     abilityClueThreshold: 8,
   },
+};
+
+// For a player in the help test who hasn't solved anything yet.
+export const newPlayerClues = {
+  abilityClueThreshold: 2,
+  splashClueThreshold: 5,
 };
 
 export default clueConfig;

@@ -6,6 +6,10 @@ export type GuessImageProps = {
   alt: string;
   guessCount: number;
   isSolved: boolean;
+  // A CSS length that replaces the blur derived from the guess count.
+  blurLength?: string;
+  // Versus rooms decide how a picture looks for everyone, on the server.
+  ignoreOwnSettings?: boolean;
 };
 
 export default function GuessImage({
@@ -14,15 +18,19 @@ export default function GuessImage({
   alt,
   guessCount,
   isSolved,
+  blurLength,
+  ignoreOwnSettings = false,
 }: GuessImageProps) {
-  const isMonochrome = useAppSelector(
+  const ownMonochrome = useAppSelector(
     (state) => state.monochromeReducer.isMonochrome,
   );
-  const randomRotate = useAppSelector(
+  const ownRotate = useAppSelector(
     (state) => state.randomRotateReducer.randomRotate,
   );
+  const isMonochrome = ownMonochrome && !ignoreOwnSettings;
+  const randomRotate = ownRotate && !ignoreOwnSettings;
 
-  const blur = `blur(${(0.6 ** guessCount).toFixed(3)}em)`;
+  const blur = `blur(${blurLength ?? `${(0.6 ** guessCount).toFixed(3)}em`})`;
   const filter = isMonochrome ? `${blur} grayscale(1)` : blur;
 
   return (

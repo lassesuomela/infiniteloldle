@@ -37,10 +37,13 @@ const makeStore = () =>
 
 let store = makeStore();
 
-const openModal = async (user: ReturnType<typeof userEvent.setup>) => {
+const openModal = async (
+  user: ReturnType<typeof userEvent.setup>,
+  props: { isOnlyColorBlind?: boolean } = {},
+) => {
   render(
     <Provider store={store}>
-      <Modifications />
+      <Modifications {...props} />
     </Provider>,
   );
   const opener = document.querySelector(
@@ -80,6 +83,19 @@ describe("Modifications", () => {
     expect(store.getState().colorBlindReducer.isColorBlindMode).toBe(true);
     expect(localStorage.getItem("isColorBlindMode")).toBe("true");
     expect(screen.getByRole("button", { name: "On" }).textContent).toBe("On");
+  });
+
+  it("can offer colorblind mode alone", async () => {
+    const user = userEvent.setup();
+    await openModal(user, { isOnlyColorBlind: true });
+
+    await user.click(await screen.findByRole("button", { name: "Off" }));
+
+    expect(store.getState().colorBlindReducer.isColorBlindMode).toBe(true);
+    expect(screen.queryByText("Difficulty")).toBeNull();
+    for (const name of ["Monochrome", "Rotate", "Simplify resource"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
   });
 
   describe.each([

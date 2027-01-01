@@ -237,6 +237,7 @@ export const endpoints: Endpoint[] = [
             score: 12,
             country: "FI",
             user_rank: 42,
+            newPlayerHelp: null,
           },
         },
       },
@@ -436,6 +437,49 @@ export const endpoints: Endpoint[] = [
     },
   }),
   define({
+    method: "get",
+    path: "/stats/versus",
+    tag: "Statistics",
+    summary: "Versus server statistics",
+    description:
+      "How busy versus is: the numbers right now, the server's limits, the all-time peaks, and hourly maxima and counts for the last 7 days (168 entries, oldest first).",
+    ok: {
+      schema: schemas.versusStats,
+      examples: {
+        stats: {
+          status: "success",
+          live: {
+            connections: 14,
+            players: 12,
+            rooms: 4,
+            playing: 2,
+            lobbies: 1,
+            finished: 1,
+          },
+          limits: { rooms: 500, connections: 2000 },
+          peaks: {
+            connections: { value: 61, at: "2026-12-20T19:04:10.000Z" },
+            players: { value: 55, at: "2026-12-20T19:04:10.000Z" },
+            rooms: { value: 18, at: "2026-12-19T20:41:30.000Z" },
+            playing: { value: 11, at: "2026-12-19T20:45:00.000Z" },
+          },
+          hourly: [
+            {
+              hour: "2026-12-21T13:00:00.000Z",
+              connections: 14,
+              players: 12,
+              rooms: 4,
+              playing: 2,
+              roomsCreated: 3,
+              gamesStarted: 2,
+              refused: 0,
+            },
+          ],
+        },
+      },
+    },
+  }),
+  define({
     method: "post",
     path: "/guess",
     tag: "Champion game",
@@ -520,7 +564,7 @@ export const endpoints: Endpoint[] = [
     path: "/clue/champion/splash",
     tag: "Champion game",
     summary: "Splash art clue",
-    description: `A crop of the current champion's splash art, unlocked after ${clueConfig.champion.splashClueThreshold} guesses.`,
+    description: `A crop of the current champion's splash art, unlocked after ${clueConfig.champion.splashClueThreshold} guesses, or fewer with \`newPlayerHelp\`.`,
     auth: "user",
     ok: clue("splash_art"),
     alsoOk: [
@@ -536,7 +580,7 @@ export const endpoints: Endpoint[] = [
     path: "/clue/champion/ability",
     tag: "Champion game",
     summary: "Ability icon clue",
-    description: `One of the current champion's ability icons, unlocked after ${clueConfig.champion.abilityClueThreshold} guesses.`,
+    description: `One of the current champion's ability icons, unlocked after ${clueConfig.champion.abilityClueThreshold} guesses, or fewer with \`newPlayerHelp\`.`,
     auth: "user",
     ok: clue("ability"),
     alsoOk: [
@@ -682,14 +726,12 @@ export const endpoints: Endpoint[] = [
     method: "get",
     path: "/item",
     tag: "Item game",
-    summary: "Get the current item id",
-    description: "Riot id of the item the player has to name.",
+    summary: "Get the current item image",
+    description: "Image of the item the player has to name.",
     auth: "token",
-    ok: {
-      schema: schemas.itemSprite,
-      examples: { item: { status: "success", result: 1001 } },
-    },
+    ok: imageResponse,
     alsoOk: [failures({ unknownToken: "Item was not found for that token" })],
+    errors: notFound("File not found"),
   }),
   define({
     method: "post",

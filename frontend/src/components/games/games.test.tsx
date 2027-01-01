@@ -1,5 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "../../utils/api";
 import AbilitySpriteGame from "./AbilitySpriteGame";
@@ -10,6 +12,9 @@ import SplashArtGame from "./SplashArtGame";
 import { renderWithStore } from "./testStore";
 
 vi.mock("../../utils/api");
+
+const renderGame = (game: ReactElement) =>
+  renderWithStore(<MemoryRouter>{game}</MemoryRouter>);
 
 const names = Array.from(
   { length: 17 },
@@ -57,7 +62,7 @@ const games = [
     guessUrl: "/guess",
     rerollUrl: "/user/champion",
     threshold: 15,
-    placeholder: "Type champions name",
+    placeholder: "Type a champion's name",
     imageSrc: null,
     storedRow: championRow,
     response: (name: string, correct: boolean) => ({
@@ -75,7 +80,7 @@ const games = [
     guessUrl: "/splash",
     rerollUrl: "/user/splash",
     threshold: 15,
-    placeholder: "Type champions name",
+    placeholder: "Type a champion's name",
     imageSrc: "data:image/webp;base64,AAAA",
     storedRow: championResult,
     response: (name: string, correct: boolean) => ({
@@ -95,7 +100,7 @@ const games = [
     guessUrl: "/ability",
     rerollUrl: "/user/ability",
     threshold: 15,
-    placeholder: "Type champion name",
+    placeholder: "Type a champion's name",
     imageSrc: "data:image/webp;base64,AAAA",
     storedRow: championResult,
     response: (name: string, correct: boolean) => ({
@@ -114,8 +119,8 @@ const games = [
     guessUrl: "/item",
     rerollUrl: "/user/item",
     threshold: 10,
-    placeholder: "Type items name",
-    imageSrc: "/items/AAAA.webp",
+    placeholder: "Type an item's name",
+    imageSrc: "data:image/webp;base64,AAAA",
     storedRow: (name: string) => ({
       itemId: names.indexOf(name),
       name,
@@ -137,7 +142,7 @@ const games = [
     guessUrl: "/oldItem",
     rerollUrl: "/user/oldItem",
     threshold: 10,
-    placeholder: "Type items name",
+    placeholder: "Type an item's name",
     imageSrc: "data:image/webp;base64,AAAA",
     storedRow: (name: string) => ({ id: name, name, isCorrect: false }),
     response: (name: string, correct: boolean) => ({
@@ -213,7 +218,7 @@ describe.each(games)("$title game", (game) => {
 
   it("loads the options and the image", async () => {
     const user = userEvent.setup();
-    renderWithStore(<game.Component />);
+    renderGame(<game.Component />);
     await flush();
 
     expect(screen.getByText(game.placeholder)).toBeInTheDocument();
@@ -227,10 +232,20 @@ describe.each(games)("$title game", (game) => {
     expect(screen.getByText("NameA", { selector: "span" })).toBeInTheDocument();
   });
 
+  it("has one main heading and explains the game", async () => {
+    renderGame(<game.Component />);
+    await act(async () => {});
+
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "How to play" }),
+    ).toBeInTheDocument();
+  });
+
   it("does not offer names that are already in the history", async () => {
     seed(1);
     const user = userEvent.setup();
-    renderWithStore(<game.Component />);
+    renderGame(<game.Component />);
     await flush();
 
     expect(rows("NameA")).toHaveLength(1);
@@ -242,7 +257,7 @@ describe.each(games)("$title game", (game) => {
   it("a wrong guess adds a row and stores it", async () => {
     respond("NameB", false);
     const user = userEvent.setup();
-    renderWithStore(<game.Component />);
+    renderGame(<game.Component />);
 
     await select(user, "NameB");
     await user.click(screen.getByRole("button", { name: "Guess" }));
@@ -260,7 +275,7 @@ describe.each(games)("$title game", (game) => {
   it("a correct guess shows Victory, and Next starts a new round", async () => {
     respond("NameB", true);
     const user = userEvent.setup();
-    renderWithStore(<game.Component />);
+    renderGame(<game.Component />);
 
     await select(user, "NameB");
     await user.click(screen.getByRole("button", { name: "Guess" }));
@@ -288,7 +303,7 @@ describe.each(games)("$title game", (game) => {
 
   it("offers Reroll only from the threshold on", async () => {
     seed(game.threshold - 1);
-    renderWithStore(<game.Component />);
+    renderGame(<game.Component />);
     await flush();
 
     expect(screen.queryByRole("button", { name: "Reroll" })).toBeNull();
@@ -297,7 +312,7 @@ describe.each(games)("$title game", (game) => {
   it("Reroll clears the history and asks the server for a new target", async () => {
     seed(game.threshold);
     const user = userEvent.setup();
-    renderWithStore(<game.Component />);
+    renderGame(<game.Component />);
     await flush();
 
     await user.click(screen.getByRole("button", { name: "Reroll" }));

@@ -12,7 +12,7 @@ import {
 } from "../../../services/modes/progress";
 import type { Progress } from "../../../services/modes/types";
 import { rerollTarget } from "../../../services/reroll";
-import { userFixture } from "../../helpers/fixtures";
+import { txFixture, userFixture } from "../../helpers/fixtures";
 
 jest.mock("../../../cache/cache");
 jest.mock("../../../models/v2/gameTracking");
@@ -28,6 +28,11 @@ const solvedEverything = (progress: Progress): Progress => ({
   allIds: async () => [1],
   solvedIds: async () => [1],
 });
+
+const lockAs = (current: ReturnType<typeof userFixture>) =>
+  users.withLockedUser.mockImplementation(async (_id, work) =>
+    work(txFixture, current),
+  );
 
 beforeEach(() => jest.resetAllMocks());
 
@@ -66,5 +71,63 @@ describe("rerollTarget", () => {
       "No skins found for champion",
     );
     expect(tracking.markCurrentRoundAsGaveUp).not.toHaveBeenCalled();
+  });
+
+  it("moves to another target when the current one is drawn", async () => {
+    const random = jest.spyOn(Math, "random").mockReturnValue(0);
+    const progress: Progress = {
+      ...itemProgress,
+      allIds: async () => [1, 2],
+      solvedIds: async () => [],
+    };
+    const user = userFixture({ currentItemId: 1 });
+
+    lockAs(user);
+    await rerollTarget(progress, user);
+    random.mockRestore();
+
+    expect(users.updateById).toHaveBeenCalledWith(
+      user.id,
+      {
+        currentItemId: 2,
+      },
+      txFixture,
+    );
+  });
+
+  it("keeps the current target when no other is unsolved", async () => {
+    const progress: Progress = {
+      ...itemProgress,
+      allIds: async () => [1],
+      solvedIds: async () => [],
+    };
+    const user = userFixture({ currentItemId: 1 });
+
+    lockAs(user);
+    await rerollTarget(progress, user);
+
+    expect(users.updateById).toHaveBeenCalledWith(
+      user.id,
+      {
+        currentItemId: 1,
+      },
+      txFixture,
+    );
+  });
+
+  it("changes nothing when the round ended in the meantime", async () => {
+    const progress: Progress = {
+      ...itemProgress,
+      allIds: async () => [1, 2, 3],
+      solvedIds: async () => [],
+    };
+    lockAs(userFixture({ currentItemId: 2 }));
+
+    await rerollTarget(progress, userFixture({ currentItemId: 1 }));
+
+    expect(tracking.markCurrentRoundAsGaveUp).not.toHaveBeenCalled();
+    expect(users.updateById).not.toHaveBeenCalled();
+    expect(tracking.startRound).not.toHaveBeenCalled();
+    expect(redis.delete).not.toHaveBeenCalled();
   });
 });

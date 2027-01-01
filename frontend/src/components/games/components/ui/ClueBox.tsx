@@ -21,17 +21,19 @@ type ClueBoxProps = {
   guessCount: number;
   gameType: ClueGameType;
   clueEndpoints: ClueEndpoint[];
+  // A new player's own thresholds, which are shown from the first guess on.
+  newPlayerThresholds?: Record<string, number> | undefined;
 };
 
 export default function ClueBox({
   guessCount,
   gameType,
   clueEndpoints,
+  newPlayerThresholds,
 }: ClueBoxProps) {
   const [clueThresholds, setClueThresholds] = useState<ClueThresholds | null>(
     null,
   );
-  const [configLoaded, setConfigLoaded] = useState(false);
   const [clueData, setClueData] = useState<Record<string, ClueData>>({});
   const [activeClue, setActiveClue] = useState<string | null>(null);
 
@@ -41,7 +43,6 @@ export default function ClueBox({
       .then((response) => {
         if (response.data.status === "success") {
           setClueThresholds(response.data.config.clue);
-          setConfigLoaded(true);
         }
       })
       .catch((error) => {
@@ -52,7 +53,6 @@ export default function ClueBox({
           ability: { splashClueThreshold: 8 },
           splash: { abilityClueThreshold: 8 },
         });
-        setConfigLoaded(true);
       });
   };
 
@@ -95,19 +95,24 @@ export default function ClueBox({
     }
   };
 
+  // Shown before the thresholds are known, so the box doesn't push the guesses down.
+  const isLoading = clueThresholds === null && !newPlayerThresholds;
+
   const getThreshold = (thresholdKey: string): number => {
-    return clueThresholds?.[gameType]?.[thresholdKey] ?? 999;
+    return (
+      newPlayerThresholds?.[thresholdKey] ??
+      clueThresholds?.[gameType]?.[thresholdKey] ??
+      999
+    );
   };
 
-  if (!configLoaded || !clueThresholds) return null;
-
-  if (guessCount < 2) return null;
+  if (guessCount < 2 && !newPlayerThresholds) return null;
 
   return (
     <div className="d-flex justify-content-center mb-4">
       <div className="card" id="clue-box">
         <div className="card-body text-center">
-          <h5 className="card-title">💡 Clues</h5>
+          <h2 className="h5 card-title">💡 Clues</h2>
 
           <div className="d-flex justify-content-center flex-wrap gap-2 mb-3 mt-4">
             {clueEndpoints.map((clueConfig) => {
@@ -130,7 +135,9 @@ export default function ClueBox({
                     ? isActive
                       ? `Hide ${clueConfig.label}`
                       : `Show ${clueConfig.label}`
-                    : `${clueConfig.label} (${threshold - guessCount} more)`}
+                    : newPlayerThresholds
+                      ? `${clueConfig.label} in ${threshold - guessCount} ${threshold - guessCount === 1 ? "guess" : "guesses"}`
+                      : `${clueConfig.label} (${isLoading ? "…" : threshold - guessCount} more)`}
                 </button>
               );
             })}

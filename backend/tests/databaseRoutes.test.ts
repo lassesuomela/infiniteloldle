@@ -3,6 +3,7 @@ import request from "supertest";
 import app from "../app";
 import * as userV2 from "../models/v2/user";
 import { prisma } from "../models/v2/prismaClient";
+import * as images from "../services/images";
 import { defined } from "./helpers/defined";
 
 const NO_USER = "Bearer nobody-has-this-token";
@@ -86,6 +87,7 @@ describe("database-backed routes", () => {
         score: 2_000_000,
         country: "FI",
         user_rank: 1,
+        newPlayerHelp: null,
       },
     });
 
@@ -95,15 +97,21 @@ describe("database-backed routes", () => {
     expect(unranked.body.player.user_rank).toBe("n/a");
   });
 
-  it("answers the current item of the player", async () => {
+  it("answers the picture of the player's current item", async () => {
+    // CI has no game images.
+    const read = jest
+      .spyOn(images, "readBase64")
+      .mockResolvedValue("cGljdHVyZQ==");
+
     const res = await request(app)
       .get("/api/item")
       .set("Authorization", fresh.auth);
 
-    expect(res.body).toEqual({
-      status: "success",
-      result: fresh.row.currentItemId,
-    });
+    expect(res.body).toEqual({ status: "success", result: "cGljdHVyZQ==" });
+    expect(read.mock.calls).toEqual([
+      ["items", `${fresh.row.currentItemId}.webp`],
+    ]);
+    read.mockRestore();
   });
 
   it("keeps the responses for a token nobody has", async () => {
