@@ -42,18 +42,51 @@ small {
   padding-bottom: 8em;
 }
 
-/* The text below the game starts off screen, so saved guesses don't push it around. */
+/* Keeps the text below off the first screen, where loading guesses would push it
+   around, without leaving a hole above it on a tall one. */
 .game-area {
-  min-height: 100vh;
+  min-height: min(100vh, 45rem);
 }
 
+/* Matches the tutorial's card. */
 .how-to-play {
-  max-width: 60ch;
-  margin: 2em auto 0;
+  max-width: 60rem;
+  margin: 2rem auto 0;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--secondary-color);
+  border-radius: 0.25rem;
+}
+
+.how-to-play h2 {
+  color: #f0e6d2;
+}
+
+.how-to-play p {
+  max-width: 75ch;
+  margin-bottom: 0.75rem;
+}
+
+.how-to-play ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .how-to-play a {
+  display: block;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--secondary-color);
+  border-radius: 0.25rem;
+  background: var(--navbar-bg-color);
   color: var(--title-color);
+  text-decoration: none;
+}
+
+.how-to-play a:hover {
+  border-color: #f0e6d2;
 }
 
 .breakWord {
