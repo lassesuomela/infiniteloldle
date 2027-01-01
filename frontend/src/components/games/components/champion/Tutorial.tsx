@@ -4,38 +4,44 @@ import { useState } from "react";
 import { useAppSelector } from "../../../../store/hooks";
 import { resultClass, type ResultMatch } from "../ui/resultClass";
 
-// Four of the columns the game answers to Ahri when the champion is Lux.
+// What the game answers to Ahri when the champion is Lux, by colour instead of in column order.
 const HINTS: {
   match: ResultMatch;
-  tile: string;
-  mark?: string;
+  tiles: { field: string; value: string; mark?: string }[];
   verdict: string;
   text: string;
 }[] = [
   {
     match: true,
-    tile: "Magic",
+    tiles: [
+      { field: "Gender", value: "Female" },
+      { field: "Resource", value: "Mana" },
+      { field: "Range type", value: "Ranged" },
+      { field: "Damage type", value: "Magic" },
+    ],
     verdict: "Right.",
-    text: "They deal magic damage too.",
+    text: "The hidden champion has all four of these too.",
   },
   {
     match: "partial",
-    tile: "Mage Assassin",
+    tiles: [
+      { field: "Genre", value: "Mage Assassin" },
+      { field: "Position", value: "Middle" },
+    ],
     verdict: "Partly right.",
-    text: "Only one of the two fits.",
+    text: "Each fits only in part.",
   },
   {
     match: false,
-    tile: "Ionia",
+    tiles: [{ field: "Region", value: "Ionia" }],
     verdict: "Wrong.",
-    text: "They're from somewhere else.",
+    text: "Not from Ionia.",
   },
   {
     match: "<",
-    tile: "2011",
-    mark: "▼",
+    tiles: [{ field: "Released", value: "2011", mark: "▼" }],
     verdict: "Earlier.",
-    text: "They came out before 2011. ▲ means later.",
+    text: "Out before 2011. ▲ means later.",
   },
 ];
 
@@ -67,6 +73,7 @@ export default function Tutorial({ onClose }: { onClose: () => void }) {
 
       <div className="tutorial__round">
         <header>
+          <img src="/champions/Ahri.webp" alt="" />
           <h4>New here? Try one round</h4>
           <button
             type="button"
@@ -75,22 +82,25 @@ export default function Tutorial({ onClose }: { onClose: () => void }) {
           >
             Skip
           </button>
+          <p>Someone guessed Ahri. The colours show how close she is.</p>
         </header>
 
-        <p className="tutorial__guess">
-          <img src="/champions/Ahri.webp" alt="" />
-          Someone guessed Ahri. The colours compare her with the hidden
-          champion:
-        </p>
         <ul>
-          {HINTS.map(({ match, tile, mark, verdict, text }) => (
-            <li key={tile}>
-              <div
-                className={`tutorial__tile ${resultClass(match, isColorBlindMode)}`}
-              >
-                {tile}
-                {mark && <i aria-hidden="true">{mark}</i>}
-              </div>
+          {HINTS.map(({ match, tiles, verdict, text }) => (
+            <li key={verdict}>
+              <dl>
+                {tiles.map(({ field, value, mark }) => (
+                  <div key={field}>
+                    <dt>{field}</dt>
+                    <dd className={resultClass(match, isColorBlindMode)}>
+                      <div>
+                        {value}
+                        {mark && <i aria-hidden="true">{mark}</i>}
+                      </div>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
               <p>
                 <strong>{verdict}</strong> {text}
               </p>
@@ -108,7 +118,7 @@ export default function Tutorial({ onClose }: { onClose: () => void }) {
               </>
             ) : (
               (WHY_NOT[tried[tried.length - 1] ?? ""] ??
-              "Pick the one that fits all four hints.")
+              "Pick the one that fits every hint.")
             )}
           </output>
         </div>

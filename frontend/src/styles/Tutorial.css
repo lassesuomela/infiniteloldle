@@ -75,60 +75,65 @@
 }
 
 .tutorial header {
-  display: flex;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 0 0.9rem;
 }
 
-.tutorial__guess {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.tutorial__guess img {
-  flex: none;
-  width: 3rem;
-  height: 3rem;
+.tutorial header img {
+  grid-row: span 2;
+  width: 100%;
 }
 
 .tutorial ul {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1.25rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.tutorial li {
+.tutorial li:nth-child(1) {
+  grid-column: span 4;
+}
+
+.tutorial li:nth-child(2) {
+  grid-column: span 2;
+}
+
+.tutorial dl {
   display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.75rem;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 0.35rem;
 }
 
-.tutorial li strong {
-  display: block;
+.tutorial dt {
+  color: #a9b3b9;
+  font-size: 0.875rem;
+  font-weight: normal;
 }
 
-.tutorial__tile {
+.tutorial dd {
   display: grid;
   place-content: center;
-  height: 3.75rem;
+  height: 3rem;
+  margin: 0;
   border: 1px solid var(--dark-color);
   box-shadow: inset 0 0 0.6em var(--dark-color);
   color: #212529;
-  line-height: 1.25;
+  line-height: 1.2;
   text-align: center;
   word-spacing: 100vw;
 }
 
-.tutorial__tile i {
+.tutorial dd i {
+  margin-left: 0.25em;
   font-size: 0.8em;
   font-style: normal;
-  line-height: 1;
 }
 
 .tutorial__choices {
@@ -152,8 +157,8 @@
 }
 
 .tutorial__choices img {
-  width: 3rem;
-  height: 3rem;
+  width: 2.5rem;
+  height: 2.5rem;
 }
 
 .tutorial__choices .tutorial__choice--wrong {
@@ -162,8 +167,10 @@
 }
 
 .tutorial__answer {
-  display: grid;
-  gap: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
 }
 
 .tutorial output strong {
@@ -191,8 +198,27 @@
     padding: 1rem;
   }
 
+  .tutorial header img {
+    grid-row: auto;
+  }
+
+  .tutorial header p {
+    grid-column: 1 / -1;
+    margin-top: 0.5rem;
+  }
+
   .tutorial ul {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 0.75rem;
+  }
+
+  .tutorial li:nth-child(1) {
+    grid-column: span 2;
+  }
+
+  .tutorial li:nth-child(1) dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
   }
 
   .tutorial__choices {
