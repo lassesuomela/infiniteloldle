@@ -51,26 +51,27 @@ small {
 /* Matches the tutorial's card. */
 .how-to-play {
   max-width: 60rem;
-  margin: 2rem auto 0;
-  padding: 1.25rem 1.5rem;
+  margin: 3.5rem auto 0;
+  padding: 2rem;
   border: 1px solid var(--secondary-color);
   border-radius: 0.25rem;
 }
 
 .how-to-play h2 {
+  margin-bottom: 1rem;
   color: #f0e6d2;
 }
 
 .how-to-play p {
   max-width: 75ch;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .how-to-play ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 1.25rem 0 0;
+  gap: 0.75rem;
+  margin: 1.75rem 0 0;
   padding: 0;
   list-style: none;
 }
