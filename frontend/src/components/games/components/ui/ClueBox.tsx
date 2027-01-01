@@ -114,7 +114,7 @@ export default function ClueBox({
     <div className="d-flex justify-content-center mb-4">
       <div className="card" id="clue-box">
         <div className="card-body text-center">
-          <h5 className="card-title">💡 Clues</h5>
+          <h2 className="h5 card-title">💡 Clues</h2>
 
           <div className="d-flex justify-content-center flex-wrap gap-2 mb-3 mt-4">
             {clueEndpoints.map((clueConfig) => {

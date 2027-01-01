@@ -141,7 +141,7 @@ export default function VersusCharts({ hourly }: { hourly: Hour[] }) {
       <p className="versusStats__muted">
         Last 7 days. The line charts show the highest value of each hour.
       </p>
-      <h5>Players and connections</h5>
+      <h3 className="h5">Players and connections</h3>
       <HourlyLines
         hourly={hourly}
         lines={[
@@ -150,7 +150,7 @@ export default function VersusCharts({ hourly }: { hourly: Hour[] }) {
         ]}
       />
 
-      <h5>Rooms</h5>
+      <h3 className="h5">Rooms</h3>
       <HourlyLines
         hourly={hourly}
         lines={[
@@ -159,7 +159,7 @@ export default function VersusCharts({ hourly }: { hourly: Hour[] }) {
         ]}
       />
 
-      <h5>Activity per day</h5>
+      <h3 className="h5">Activity per day</h3>
       <ResponsiveContainer width="100%" height={HEIGHT}>
         <BarChart data={perDay(hourly)} barGap={2}>
           <CartesianGrid stroke={GRID} vertical={false} />

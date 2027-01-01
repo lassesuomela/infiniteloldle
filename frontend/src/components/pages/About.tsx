@@ -8,7 +8,7 @@ export default function About() {
   );
   return (
     <div id="about">
-      <h3>Inspiration</h3>
+      <h2 className="h3">Inspiration</h2>
       <p>
         This site is inspired by{" "}
         <a href="https://loldle.net" target="_blank" rel="noreferrer">
@@ -16,7 +16,7 @@ export default function About() {
         </a>
         , a game where you have to guess League of Legends champions daily.
       </p>
-      <h3>How to play</h3>
+      <h2 className="h3">How to play</h2>
 
       <p>
         The quickest way to learn is{" "}
@@ -43,7 +43,7 @@ export default function About() {
         you have guessed every single champion will your champion pool reset.
       </p>
 
-      <h4 className="pb-3">Meaning of the colors</h4>
+      <h3 className="h4 pb-3">Meaning of the colors</h3>
 
       <div className="d-flex pb-2 align-items-center">
         <div className={`demo ${isColorBlindMode ? "cb-" : ""}correct`}></div>
@@ -74,7 +74,7 @@ export default function About() {
         <p className="my-auto mx-auto">Incorrect guess</p>
       </div>
 
-      <h4 className="pb-3 pt-4">Scoring system</h4>
+      <h3 className="h4 pb-3 pt-4">Scoring system</h3>
 
       <p>
         You will be rewarded one point for each correct guess you make. After
@@ -83,7 +83,7 @@ export default function About() {
         champion in the game will be available in your champion pool.
       </p>
 
-      <h4 className="pb-3 pt-4">Contact Us</h4>
+      <h3 className="h4 pb-3 pt-4">Contact Us</h3>
       <p>
         If you want to contact us regarding this site. You can do that by
         sending email to <strong>infiniteloldle@gmail.com</strong>.{" "}

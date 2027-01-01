@@ -15,6 +15,7 @@ import Tutorial from "./components/champion/Tutorial";
 import { useNewPlayerHelp } from "./components/core/useNewPlayerHelp";
 import ClueBox, { type ClueEndpoint } from "./components/ui/ClueBox";
 import GuessForm from "./components/ui/GuessForm";
+import HowToPlay from "./components/ui/HowToPlay";
 import { postGuess } from "./components/core/loaders";
 import { championPresentation, ChampionRows } from "./modes";
 import {
@@ -98,45 +99,49 @@ export default function Game() {
         path="/"
       />
 
-      <h3 className="text-center pb-3">{championPresentation.heading}</h3>
+      <div className="game-area">
+        <h1 className="h3 text-center pb-3">{championPresentation.heading}</h1>
 
-      <div className="d-flex justify-content-center mt-4 mb-3">
-        <GuessForm
-          className="mb-4"
-          options={game.options}
-          selectProps={championPresentation.selectProps}
-          isSolved={game.winner !== null}
-          canReroll={game.canReroll}
-          onGuess={guess}
-          onNext={game.restart}
-          onReroll={game.reroll}
-        />
+        <div className="d-flex justify-content-center mt-4 mb-3">
+          <GuessForm
+            className="mb-4"
+            options={game.options}
+            selectProps={championPresentation.selectProps}
+            isSolved={game.winner !== null}
+            canReroll={game.canReroll}
+            onGuess={guess}
+            onNext={game.restart}
+            onReroll={game.reroll}
+          />
+        </div>
+
+        {isTutorialOpen ? (
+          <Tutorial onClose={closeTutorial} />
+        ) : (
+          <ClueBox
+            key={game.round}
+            guessCount={game.guessCount}
+            gameType="champion"
+            clueEndpoints={clueEndpoints}
+            newPlayerThresholds={help?.clues}
+          />
+        )}
+
+        <ChampionRows rows={game.rows} />
+
+        {game.winner && (
+          <Victory
+            {...championPresentation.getVictory({
+              key: game.winner[0].championKey,
+              name: game.winner[0].guessedChampion,
+            })}
+            title={game.title}
+            tries={game.guessCount}
+          />
+        )}
       </div>
 
-      {isTutorialOpen ? (
-        <Tutorial onClose={closeTutorial} />
-      ) : (
-        <ClueBox
-          key={game.round}
-          guessCount={game.guessCount}
-          gameType="champion"
-          clueEndpoints={clueEndpoints}
-          newPlayerThresholds={help?.clues}
-        />
-      )}
-
-      <ChampionRows rows={game.rows} />
-
-      {game.winner && (
-        <Victory
-          {...championPresentation.getVictory({
-            key: game.winner[0].championKey,
-            name: game.winner[0].guessedChampion,
-          })}
-          title={game.title}
-          tries={game.guessCount}
-        />
-      )}
+      <HowToPlay mode="champion" />
     </div>
   );
 }

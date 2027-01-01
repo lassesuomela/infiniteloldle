@@ -10,7 +10,7 @@ export default function About() {
         path="/about"
       />
 
-      <h3 className="text-center pb-3 pt-4">About</h3>
+      <h1 className="h3 text-center pb-3 pt-4">About</h1>
 
       <div className="d-flex justify-content-center">
         <div className="card p-5 w-100 w-md-75 text-start">

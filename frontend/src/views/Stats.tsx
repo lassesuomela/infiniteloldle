@@ -11,7 +11,7 @@ export default function ScoreBoard() {
         path="/stats"
       />
 
-      <h3 className="text-center pb-3 pt-4">Statistics</h3>
+      <h1 className="h3 text-center pb-3 pt-4">Statistics</h1>
       <div className="text-center card p-5 pb-5">
         <StatsData />
       </div>
