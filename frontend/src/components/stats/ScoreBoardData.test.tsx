@@ -43,6 +43,25 @@ describe("ScoreBoardData", () => {
     vi.unstubAllGlobals();
   });
 
+  const placeholders = () =>
+    document.querySelectorAll('tbody tr[aria-hidden="true"]');
+
+  it("holds the place of the top 10 until the scores arrive", async () => {
+    render(<ScoreBoardData />);
+
+    expect(placeholders()).toHaveLength(10);
+    await screen.findByText("gamma");
+    expect(placeholders()).toHaveLength(0);
+  });
+
+  it("drops the placeholder rows when the scores can't be loaded", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.mocked(api.get).mockRejectedValue(new Error("down"));
+    render(<ScoreBoardData />);
+
+    await waitFor(() => expect(placeholders()).toHaveLength(0));
+  });
+
   it("shows a single country tooltip when hovering a flag", async () => {
     const user = userEvent.setup();
     render(<ScoreBoardData />);

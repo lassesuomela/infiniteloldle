@@ -12,7 +12,11 @@ import type {
 import { getCountryName } from "../../utils/resolveCountryCode";
 import { saveScore } from "../../utils/saveStats";
 
+// As many rows as the API answers with.
+const PLACEHOLDER_ROWS = Array.from({ length: 10 }, (_, i) => i + 1);
+
 export default function ScoreBoardData() {
+  const [isLoading, setIsLoading] = useState(true);
   const [players, setPlayers] = useState<Player[]>([]);
   const [playerData, setPlayerData] = useState<Player | null>(null);
   const [playerCount, setPlayerCount] = useState(0);
@@ -31,6 +35,9 @@ export default function ScoreBoardData() {
       })
       .catch((error) => {
         console.log(error);
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
 
     if (!localStorage.getItem("token")) {
@@ -62,7 +69,7 @@ export default function ScoreBoardData() {
 
   return (
     <>
-      <h3 className="text-center pb-3 pt-4">Leaderboard</h3>
+      <h1 className="h3 text-center pb-3 pt-4">Leaderboard</h1>
 
       <p className="text-center pb-3">
         The top League of Legends quiz players ranked by score. Compete daily,
@@ -83,6 +90,12 @@ export default function ScoreBoardData() {
               </tr>
             </thead>
             <tbody>
+              {isLoading &&
+                PLACEHOLDER_ROWS.map((rank) => (
+                  <tr key={rank} aria-hidden="true">
+                    <td colSpan={6}>&nbsp;</td>
+                  </tr>
+                ))}
               {players.map((player, i) => (
                 // The list is replaced as a whole and nicknames are not unique.
                 // oxlint-disable-next-line react/no-array-index-key
@@ -137,12 +150,12 @@ export default function ScoreBoardData() {
           <Tooltip id="country-tooltip" />
 
           <div className="playerCount">
-            <h5>
+            <h2 className="h5">
               Players: <span>{playerCount}</span>
-            </h5>
-            <h5>
+            </h2>
+            <h2 className="h5">
               Registered: <span>{registeredCount}</span>
-            </h5>
+            </h2>
           </div>
         </div>
       </div>
