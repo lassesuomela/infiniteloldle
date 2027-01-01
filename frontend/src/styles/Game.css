@@ -42,6 +42,20 @@ small {
   padding-bottom: 8em;
 }
 
+/* The text below the game starts off screen, so saved guesses don't push it around. */
+.game-area {
+  min-height: 100vh;
+}
+
+.how-to-play {
+  max-width: 60ch;
+  margin: 2em auto 0;
+}
+
+.how-to-play a {
+  color: var(--title-color);
+}
+
 .breakWord {
   word-spacing: 100vw;
 }
@@ -64,6 +78,10 @@ small {
 
 .championData:first-child {
   width: 10ch;
+}
+
+img.championData {
+  aspect-ratio: auto 1;
 }
 
 /* At some screen widths the column is narrower than the image's max-width. */
@@ -184,6 +202,15 @@ small {
 #spriteContainer img,
 #itemContainer img {
   width: 100%;
+}
+
+/* Holds the picture's place until it has loaded; `auto` then keeps its own ratio. */
+#spriteContainer img {
+  aspect-ratio: auto 1215 / 717;
+}
+
+#itemContainer img {
+  aspect-ratio: auto 1;
 }
 
 #itemContainer {

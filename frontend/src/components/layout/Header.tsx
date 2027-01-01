@@ -7,7 +7,13 @@ export default function Header() {
   return (
     <nav className="navbar navbar-expand-lg navbar-dark mb-5">
       <div className="container-fluid">
-        <img src={"/favicon.webp"} className="m-2" alt="Logo" />
+        <img
+          src="/favicon.webp"
+          className="m-2"
+          alt="Logo"
+          width={64}
+          height={64}
+        />
         <Link className="navbar-brand" to="/">
           Infinite LoLdle
         </Link>

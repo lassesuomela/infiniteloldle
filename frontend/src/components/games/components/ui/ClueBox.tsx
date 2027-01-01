@@ -34,7 +34,6 @@ export default function ClueBox({
   const [clueThresholds, setClueThresholds] = useState<ClueThresholds | null>(
     null,
   );
-  const [configLoaded, setConfigLoaded] = useState(false);
   const [clueData, setClueData] = useState<Record<string, ClueData>>({});
   const [activeClue, setActiveClue] = useState<string | null>(null);
 
@@ -44,7 +43,6 @@ export default function ClueBox({
       .then((response) => {
         if (response.data.status === "success") {
           setClueThresholds(response.data.config.clue);
-          setConfigLoaded(true);
         }
       })
       .catch((error) => {
@@ -55,7 +53,6 @@ export default function ClueBox({
           ability: { splashClueThreshold: 8 },
           splash: { abilityClueThreshold: 8 },
         });
-        setConfigLoaded(true);
       });
   };
 
@@ -98,6 +95,9 @@ export default function ClueBox({
     }
   };
 
+  // Shown before the thresholds are known, so the box doesn't push the guesses down.
+  const isLoading = clueThresholds === null && !newPlayerThresholds;
+
   const getThreshold = (thresholdKey: string): number => {
     return (
       newPlayerThresholds?.[thresholdKey] ??
@@ -105,8 +105,6 @@ export default function ClueBox({
       999
     );
   };
-
-  if (!configLoaded || !clueThresholds) return null;
 
   if (guessCount < 2 && !newPlayerThresholds) return null;
 
@@ -139,7 +137,7 @@ export default function ClueBox({
                       : `Show ${clueConfig.label}`
                     : newPlayerThresholds
                       ? `${clueConfig.label} in ${threshold - guessCount} ${threshold - guessCount === 1 ? "guess" : "guesses"}`
-                      : `${clueConfig.label} (${threshold - guessCount} more)`}
+                      : `${clueConfig.label} (${isLoading ? "…" : threshold - guessCount} more)`}
                 </button>
               );
             })}

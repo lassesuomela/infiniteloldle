@@ -33,9 +33,17 @@ body {
 }
 
 .navbar img {
+  width: auto;
   min-height: 3vw;
   max-height: 5vh;
   padding-right: 1em;
+}
+
+/* Until the icon font has loaded, an icon is its name in plain text. */
+.material-symbols-outlined {
+  width: 1em;
+  height: 1em;
+  overflow: clip;
 }
 
 #about a,
