@@ -158,7 +158,16 @@ export const player = z.object({
 export const checkUser = z.union([
   success({
     message: z.string(),
-    player: player.required({ user_rank: true }),
+    player: player.required({ user_rank: true }).extend({
+      newPlayerHelp: z
+        .object({
+          clues: z.object({
+            abilityClueThreshold: z.number(),
+            splashClueThreshold: z.number(),
+          }),
+        })
+        .nullable(),
+    }),
   }),
   apiError,
 ]);

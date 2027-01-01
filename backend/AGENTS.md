@@ -80,13 +80,19 @@ Request bodies are validated with **zod** before the controller runs.
 
 Record every guess with `models/v2/gameTracking.recordGuess(...)` using `gameTracking.GameTypes`. It needs the transaction from `withLockedUser()`. A daily job in `app.ts` marks abandoned rounds.
 
+## New player help
+
+Half of the accounts made since `NEW_PLAYER_HELP_SINCE` get a tutorial and earlier champion clues until their first solve in any mode, to find out if that keeps them playing. `services/players/newPlayer.ts` decides who (even user ids), `GET /user` sends their clue limits as `player.newPlayerHelp`, and `getClue` enforces the same limits.
+
+The other half must see the game without the help, or the test measures nothing. Don't change what only one half sees, or the start date, while it runs.
+
 ## Images
 
 Sprites are read from disk and returned as base64 (cropped/processed with `sharp`) from `images/champions/{splash,abilities}`, `old_items/` and `items/`. `items/` holds copies of `frontend/public/items/`, read by `GET /api/item` and versus. A response before the round is solved must never hold an id, key or file name of the answer, only the picture (`tests/unit/roundPictures.test.ts`). `npm run build` copies the folders into `dist/`. They're not in git; see [../docs/agents/database.md](../docs/agents/database.md#data-population) for how to populate them.
 
 ## Environment
 
-`DATABASE_URL` is for Prisma (`DB_PASSWORD` and `DB_DATABASE` are only read by docker compose). The rest are `REDIS_HOST`, `REDIS_PORT`, `NODE_ENV` (`dev`/`test` disables the WAF; `test` disables request tracking) and `DOCKER_APP_PORT` (default 8081). `PICTURE_CACHE_DIR` and `PICTURE_REFRESH_HOUR` (default 3, UTC in Docker) are optional; without the folder, versus pictures stay in memory and none are made ahead. `SENTRY_DSN` is optional; when unset, Sentry is disabled. `instrument.ts` initializes Sentry and is the first import in `app.ts`. `LOG_LEVEL` (optional: `trace|debug|info|warn|error|fatal|silent`, case-insensitive) overrides the log level. Unset or invalid, it defaults to `debug` for `NODE_ENV` `dev`/`development`, `silent` for `test` and `info` otherwise. Never hard-code secrets or DSNs.
+`DATABASE_URL` is for Prisma (`DB_PASSWORD` and `DB_DATABASE` are only read by docker compose). The rest are `REDIS_HOST`, `REDIS_PORT`, `NODE_ENV` (`dev`/`test` disables the WAF; `test` disables request tracking) and `DOCKER_APP_PORT` (default 8081). `PICTURE_CACHE_DIR` and `PICTURE_REFRESH_HOUR` (default 3, UTC in Docker) are optional; without the folder, versus pictures stay in memory and none are made ahead. `NEW_PLAYER_HELP_SINCE` (`YYYY-MM-DD`, optional) starts the [new player test](#new-player-help); when unset, nobody gets the help. `SENTRY_DSN` is optional; when unset, Sentry is disabled. `instrument.ts` initializes Sentry and is the first import in `app.ts`. `LOG_LEVEL` (optional: `trace|debug|info|warn|error|fatal|silent`, case-insensitive) overrides the log level. Unset or invalid, it defaults to `debug` for `NODE_ENV` `dev`/`development`, `silent` for `test` and `info` otherwise. Never hard-code secrets or DSNs.
 
 ## Logging
 

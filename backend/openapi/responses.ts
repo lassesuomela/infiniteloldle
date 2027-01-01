@@ -31,6 +31,18 @@ export const player = success({
     user_rank: z
       .union([z.int(), z.literal("n/a")])
       .meta({ description: '"n/a" until the player has a score' }),
+    newPlayerHelp: z
+      .strictObject({
+        clues: z.strictObject({
+          abilityClueThreshold: z.int(),
+          splashClueThreshold: z.int(),
+        }),
+      })
+      .nullable()
+      .meta({
+        description:
+          "Extra help in champion mode, with the player's own clue thresholds. Null for everyone but the tested half of the new players",
+      }),
   }),
 });
 

@@ -237,6 +237,7 @@ export const endpoints: Endpoint[] = [
             score: 12,
             country: "FI",
             user_rank: 42,
+            newPlayerHelp: null,
           },
         },
       },
@@ -563,7 +564,7 @@ export const endpoints: Endpoint[] = [
     path: "/clue/champion/splash",
     tag: "Champion game",
     summary: "Splash art clue",
-    description: `A crop of the current champion's splash art, unlocked after ${clueConfig.champion.splashClueThreshold} guesses.`,
+    description: `A crop of the current champion's splash art, unlocked after ${clueConfig.champion.splashClueThreshold} guesses, or fewer with \`newPlayerHelp\`.`,
     auth: "user",
     ok: clue("splash_art"),
     alsoOk: [
@@ -579,7 +580,7 @@ export const endpoints: Endpoint[] = [
     path: "/clue/champion/ability",
     tag: "Champion game",
     summary: "Ability icon clue",
-    description: `One of the current champion's ability icons, unlocked after ${clueConfig.champion.abilityClueThreshold} guesses.`,
+    description: `One of the current champion's ability icons, unlocked after ${clueConfig.champion.abilityClueThreshold} guesses, or fewer with \`newPlayerHelp\`.`,
     auth: "user",
     ok: clue("ability"),
     alsoOk: [

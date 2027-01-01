@@ -1,6 +1,7 @@
 import { Tooltip } from "react-tooltip";
 
 import type { ChampionComparison } from "../../../../types/api";
+import { releaseMark } from "./releaseMark";
 import { resultClass, type ResultMatch } from "../ui/resultClass";
 
 type ChampionDetailsProps = {
@@ -26,6 +27,8 @@ export default function ChampionDetails(props: ChampionDetailsProps) {
       ? "Mana"
       : "Manaless"
     : props.resource;
+
+  const mark = releaseMark(similarites.sameReleaseYear);
 
   const cells: {
     trait: keyof ChampionComparison;
@@ -131,6 +134,14 @@ export default function ChampionDetails(props: ChampionDetailsProps) {
               }
             >
               {cell.text}
+              {mark && cell.trait === "sameReleaseYear" && (
+                <>
+                  <span className="releaseMark" aria-hidden="true">
+                    {mark.symbol}
+                  </span>
+                  <span className="visually-hidden">, {mark.meaning}</span>
+                </>
+              )}
             </span>
           </div>
         ))}

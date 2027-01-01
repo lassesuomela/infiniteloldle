@@ -1,4 +1,5 @@
 import { useAppSelector } from "../../store/hooks";
+import { Link } from "react-router-dom";
 import CopyButton from "../CopyButton";
 
 export default function About() {
@@ -16,6 +17,11 @@ export default function About() {
         , a game where you have to guess League of Legends champions daily.
       </p>
       <h3>How to play</h3>
+
+      <p>
+        The quickest way to learn is{" "}
+        <Link to="/?tutorial=1">a one-round tutorial</Link>.
+      </p>
 
       <p>
         After you have created your nickname, you will be assigned a champion
@@ -48,7 +54,7 @@ export default function About() {
         <div
           className={`demo ${isColorBlindMode ? "cb-" : ""}incorrect-greater`}
         ></div>
-        <p className="my-auto mx-auto">Correct value is higher</p>
+        <p className="my-auto mx-auto">Correct value is higher (▲)</p>
       </div>
 
       <div className="d-flex pb-2 align-items-center">
@@ -60,7 +66,7 @@ export default function About() {
         <div
           className={`demo ${isColorBlindMode ? "cb-" : ""}incorrect-less`}
         ></div>
-        <p className="my-auto mx-auto">Correct value is lower</p>
+        <p className="my-auto mx-auto">Correct value is lower (▼)</p>
       </div>
 
       <div className="d-flex">

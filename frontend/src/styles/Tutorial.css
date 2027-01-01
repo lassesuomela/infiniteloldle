@@ -1,0 +1,216 @@
+.tutorial {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  max-width: 60rem;
+  margin: 0 auto 2rem;
+  overflow: hidden;
+  border: 1px solid var(--secondary-color);
+  border-radius: 0.25rem;
+  color: #fff;
+  font-family: Spiegel, sans-serif;
+  text-align: left;
+}
+
+.tutorial h4,
+.tutorial h5,
+.tutorial strong,
+.tutorial__choices button {
+  margin: 0;
+  color: #f0e6d2;
+  font-family: "Beaufort for LOL", serif;
+  font-weight: 700;
+}
+
+.tutorial p {
+  margin: 0;
+}
+
+/* The hidden champion */
+
+.tutorial__picture {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+}
+
+.tutorial__picture img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  filter: blur(22px) brightness(0.6);
+  transform: scale(1.25);
+  transition:
+    filter 0.7s ease-out,
+    transform 0.7s ease-out;
+}
+
+.tutorial__picture strong {
+  position: relative;
+  place-self: center;
+  font-size: 7rem;
+  line-height: 1;
+  text-shadow: 0 0 1.5rem rgb(0 0 0 / 60%);
+}
+
+.tutorial__picture--clear img {
+  filter: none;
+  transform: none;
+}
+
+.tutorial__picture--clear strong {
+  place-self: end stretch;
+  padding: 3rem 1.25rem 1rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 85%));
+  font-size: 2.5rem;
+}
+
+/* The round */
+
+.tutorial__round {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.tutorial header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.tutorial__guess {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tutorial__guess img {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+}
+
+.tutorial ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tutorial li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tutorial li strong {
+  display: block;
+}
+
+.tutorial__tile {
+  display: grid;
+  place-content: center;
+  height: 3.75rem;
+  border: 1px solid var(--dark-color);
+  box-shadow: inset 0 0 0.6em var(--dark-color);
+  color: #212529;
+  line-height: 1.25;
+  text-align: center;
+  word-spacing: 100vw;
+}
+
+.tutorial__tile i {
+  font-size: 0.8em;
+  font-style: normal;
+  line-height: 1;
+}
+
+.tutorial__choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.tutorial__choices button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem;
+  border: 1px solid var(--secondary-color);
+  border-radius: 0.25rem;
+  background: var(--navbar-bg-color);
+}
+
+.tutorial__choices button:hover:enabled {
+  border-color: #f0e6d2;
+}
+
+.tutorial__choices img {
+  width: 3rem;
+  height: 3rem;
+}
+
+.tutorial__choices .tutorial__choice--wrong {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.tutorial__answer {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.tutorial output strong {
+  display: block;
+  font-size: 1.25rem;
+}
+
+.tutorial__round > .btn {
+  justify-self: start;
+}
+
+@media (max-width: 991px) {
+  .tutorial {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 9rem auto;
+  }
+
+  .tutorial__picture strong {
+    font-size: 5rem;
+  }
+}
+
+@media (max-width: 599px) {
+  .tutorial__round {
+    padding: 1rem;
+  }
+
+  .tutorial ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tutorial__choices {
+    gap: 0.5rem;
+  }
+
+  .tutorial__choices button {
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .tutorial__round > .btn {
+    justify-self: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial__picture img {
+    transition: none;
+  }
+}
