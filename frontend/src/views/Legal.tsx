@@ -1,16 +1,14 @@
-import { Helmet } from "react-helmet-async";
+import PageMeta from "../components/layout/PageMeta";
 import LegalComponent from "../components/pages/Legal";
 
 export default function Legal() {
   return (
     <div className="container pb-5">
-      <Helmet>
-        <title>Infinite LoLdle - Legal disclaimer - Privacy policy</title>
-        <meta
-          name="description"
-          content="Infiniteloldle.com - Legal disclaimer and privacy policy section."
-        />
-      </Helmet>
+      <PageMeta
+        title="Infinite LoLdle - Legal disclaimer - Privacy policy"
+        description="Infiniteloldle.com - Legal disclaimer and privacy policy section."
+        path="/legal"
+      />
 
       <h3 className="text-center pb-3 pt-4">Legal</h3>
 

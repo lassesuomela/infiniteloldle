@@ -1,16 +1,14 @@
-import { Helmet } from "react-helmet-async";
+import PageMeta from "../components/layout/PageMeta";
 import ScoreBoardData from "../components/stats/ScoreBoardData";
 
 export default function ScoreBoard() {
   return (
     <div className="container">
-      <Helmet>
-        <title>Infinite LoLdle - Leaderboard</title>
-        <meta
-          name="description"
-          content="Check out the top League of Legends quiz players and their scores."
-        />
-      </Helmet>
+      <PageMeta
+        title="Infinite LoLdle - Leaderboard"
+        description="Check out the top League of Legends quiz players and their scores."
+        path="/leaderboard"
+      />
 
       <ScoreBoardData />
     </div>
